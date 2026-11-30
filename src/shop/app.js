@@ -650,6 +650,27 @@ function mechSheets(book){
           P.put(1, tv(Q, r, 1), Object.assign({ b: 1 }, o2)); P.put(2, tv(Q, r, col['screen / wall'] || 3), o2); P.put(3, tv(Q, r, col.position || 4), o2); P.put(4, tv(Q, r, col['post code'] || 5), Object.assign({ b: 1 }, o2)); P.put(5, len(v(Q, r, col['post height'] || 6)), o2); P.put(6, tv(Q, r, col['weld-on'] || 8) || tv(Q, r, col.brackets || 7), Object.assign({ b: 1 }, o2)); } }
       P.f.maxR = P.R();
       out.push({ sh: { name: 'MECH POSTS', state: 'visible', pa: '' }, sd: P.f, label: 'Posts' });
+      // ---- Angles tab: weld-on brackets cut from angle. 3x2 for DF (2 a post) and SF (1); 5x3 for FC posts (per-post count on the sheet).
+      // Lengths are typed on the Post Sheet's Angle cuts block; quantities are counted here from the post list so they're right even unrecalculated.
+      if (H != null){
+        var AR = null; for (r = 1; r <= 30 && AR == null; r++) for (c = 1; c <= 14; c++) if (/^angle cuts$/i.test(tv(Q, r, c))){ AR = { r: r, c: c }; break; }
+        var aLen = function(re){ if (!AR) return ''; for (var q3 = AR.r + 1; q3 <= AR.r + 6; q3++) if (re.test(tv(Q, q3, AR.c))) return v(Q, q3, AR.c + 1); return ''; };
+        var perFC = AR ? (+v(Q, AR.r + 3, AR.c + 2) || 1) : 1;
+        for (var q4 = AR ? AR.r + 1 : 0; AR && q4 <= AR.r + 6; q4++) if (/^5x3/i.test(tv(Q, q4, AR.c))) perFC = +v(Q, q4, AR.c + 2) || 1;
+        var n32 = 0, n53 = 0;
+        for (r = H + 1; r <= (Q.maxR || 400) && tv(Q, r, 1) !== ''; r++){ var code = tv(Q, r, col['post code'] || 5).toUpperCase(), wb = tv(Q, r, col['weld-on'] || 8).toUpperCase();
+          if (code === 'FC') n53 += perFC; else if (wb === 'DF') n32 += 2; else if (/^SF/.test(wb)) n32 += 1; }
+        var l32 = aLen(/^3x2/i), l53 = aLen(/^5x3/i);
+        var A = mk(5);
+        A.row(); A.put(1, 'MECH SCREEN · ANGLES', { b: 1 });
+        A.info('Job', info(Q, /^job:?$/i)); A.info('Colour', info(Q, /^colou?r:?$/i));
+        A.info('3x2 angle', l32 !== '' ? len(l32) : 'length not set on the Post Sheet', 'hilab'); A.info('5x3 angle', l53 !== '' ? len(l53) : 'length not set on the Post Sheet', 'hilab');
+        A.row(); A.row(); A.put(1, '1 · Angle cutting'); A.row(); ['Angle', 'For', 'Qty', '✓', 'Cut length'].forEach(function(t, i){ A.put(i + 1, t, { c: 1 }); });
+        [['3x2', 'DF (2 a post) · SF (1)', n32, l32], ['5x3', 'FC posts' + (perFC !== 1 ? ' (' + perFC + ' a post)' : ''), n53, l53]].forEach(function(x){ if (!x[2]) return;
+          A.row(); var o = { c: 1, b: 1 }; A.put(1, x[0], o); A.put(2, x[1], { c: 1 }); A.put(3, String(x[2]), o); A.put(4, ''); A.put(5, x[3] !== '' ? len(x[3]) : '—', o); });
+        A.f.maxR = A.R();
+        out.push({ sh: { name: 'MECH ANGLES', state: 'visible', pa: '' }, sd: A.f, label: 'Angles' });
+      }
     }
 
     // ---- Cuts tab: one section per screen / wall, a row per panel: panel ✓ (assembled) and channel cut ✓
