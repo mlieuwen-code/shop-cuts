@@ -310,6 +310,16 @@ svg.laysvg{width:100%;max-height:440px;display:block}
 .laykey i.k-mid{width:7px;height:7px;outline:2px solid var(--card)}
 /* welding: the At welding / Ready to weld card, and the weld tablet's Cut Sheet */
 .atweld{color:#8A3205;font-weight:800}
+table.sheet td.mcol{width:12%}
+/* mech screen cuts: fixed, even columns (the Panels done button sits over the empty heading cells) */
+table.sheet.mechcut{table-layout:fixed;width:100%}
+table.sheet.mechcut td{overflow:visible}
+table.sheet.mechcut td.mcol{width:11.5%}
+table.sheet.mechcut td.chk,table.sheet.mechcut td.mchk{width:62px}
+table.sheet.mechcut td.mpanel{width:auto}
+table.sheet.mechcut td.postsall{direction:rtl;white-space:nowrap}
+table.sheet.mechcut td.postsall .pcut{direction:ltr}
+@media (max-width:900px){table.sheet.mechcut td.chk,table.sheet.mechcut td.mchk{width:50px}table.sheet.mechcut td.mcol{width:10.5%}table.sheet.mechcut tr.data td{font-size:21px!important;padding-left:2px!important;padding-right:2px!important}}
 table.sheet td.hwrap{white-space:normal!important;line-height:1.15}
 @media (max-width:900px){table.sheet td.hwrap{max-width:78px}}
 table.sheet tr.scrrail td{background:#EEF1F4;padding:14px 10px}

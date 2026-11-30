@@ -696,9 +696,9 @@ function mechSheets(book){
     }
 
     // ---- Cuts tab: one section per screen / wall, a row per panel: panel ✓ (assembled) and channel cut ✓
-    var K = mk(8), HC = null, cc = {};
+    var K = mk(9), HC = null, cc = {}, DV = { cls: 'divl mcol' }, EV = { cls: 'mcol' };
     for (var r2 = 1; r2 <= 30 && HC == null; r2++) if (/^panel$/i.test(tv(C, r2, 1))) HC = r2;
-    K.row(); K.put(1, 'MECH SCREEN · CUT SHEET', { b: 1 });
+    K.row(); K.put(1, 'MECH SCREEN · CUT SHEET', { b: 1, cls: 'mpanel' }); [2, 5].forEach(function(c0){ K.put(c0, '', { cls: 'mchk' }); }); [3, 4, 6, 7, 8, 9].forEach(function(c0){ K.put(c0, '', { cls: 'mcol' }); });   // first row sets the fixed column widths
     K.info('Job', info(C, /^job:?$/i)); K.info('Colour', info(C, /^colou?r:?$/i)); K.info('Mount', info(C, /^mount type:?$/i));
     K.info('Channel', info(C, /^channel:?$/i), 'hilab'); K.info('Channel blocks', info(C, /^channel blocks:?$/i), 'hilab'); K.info('Post height', len(info(C, /^post height:?$/i)), 'hilab');
     K.info('Max spacing', info(C, /^max spacing:?$/i));
@@ -708,14 +708,15 @@ function mechSheets(book){
       if (!totPieces) totPieces = rows.reduce(function(t, x){ return t + (+v(C, x, cc.channels || 2) || 0); }, 0);
       K.info('Panels', rows.length + (totPieces ? ' · ' + totPieces + ' channel pieces' : ''));
       K.row(); K.row(); K.put(1, '1 · Panels'); K.row();
-      ['Panel', '✓', 'Channels', 'Channel cut', '✓', 'Left post', 'Right post', 'Brackets'].forEach(function(t, i){ K.put(i + 1, t, { c: 1 }); });
+      // left post + its bracket, then right post + its bracket, each pair set off by a black line
+      ['Panel', '✓', 'Channels', 'Channel cut', '✓', 'Left post', 'Left bracket', 'Right post', 'Right bracket'].forEach(function(t, i){ K.put(i + 1, t, { c: 1, cls: 'hwrap' + (i === 5 || i === 7 ? ' divl' : '') + (t !== '✓' && i ? ' mcol' : '') }); });
       var last = null, n = 0;
       rows.forEach(function(rr, i){
-        var nm = tv(C, rr, 1); if (nm !== last){ var cnt = rows.filter(function(x){ return tv(C, x, 1) === nm; }).length; K.row(); K.put(1, nm + ' · ' + cnt + ' panel' + (cnt === 1 ? '' : 's'), { b: 1, css: 'background:#E3EAF0;text-align:left;' }); K.f.merges.push({ r1: K.R(), r2: K.R(), c1: 1, c2: 8 }); last = nm; n = 0; }
+        var nm = tv(C, rr, 1); if (nm !== last){ var cnt = rows.filter(function(x){ return tv(C, x, 1) === nm; }).length; K.row(); K.put(1, nm + ' · ' + cnt + ' panel' + (cnt === 1 ? '' : 's'), { b: 1, css: 'background:#E3EAF0;text-align:left;' }); K.f.merges.push({ r1: K.R(), r2: K.R(), c1: 1, c2: 9 }); last = nm; n = 0; }
         n++; K.row(); var z = '', o = { c: 1, b: 1, css: z };
         var lb = tv(C, rr, cc['left bracket'] || 7), rb = tv(C, rr, cc['right bracket'] || 8);
-        K.put(1, nm + ' · ' + n, o); K.put(2, '', { css: z }); K.put(3, String(v(C, rr, cc.channels || 2)), o); K.put(4, len(v(C, rr, cc['channel cut'] || 3)), o); K.put(5, '', { css: z });
-        K.put(6, code(tv(C, rr, cc['left post'] || 5)), o); K.put(7, code(tv(C, rr, cc['right post'] || 6)), o); K.put(8, [lb || '—', rb || '—'].join(' · '), Object.assign({}, o, { cls: 'cpbrcell' }));
+        K.put(1, nm + ' · ' + n, o); K.put(2, '', { css: z }); K.put(3, String(v(C, rr, cc.channels || 2)), Object.assign({}, o, EV)); K.put(4, len(v(C, rr, cc['channel cut'] || 3)), Object.assign({}, o, EV)); K.put(5, '', { css: z });
+        K.put(6, code(tv(C, rr, cc['left post'] || 5)), Object.assign({}, o, DV)); K.put(7, lb || '—', Object.assign({}, o, EV)); K.put(8, code(tv(C, rr, cc['right post'] || 6)), Object.assign({}, o, DV)); K.put(9, rb || '—', Object.assign({}, o, EV));
       });
     }
     K.f.maxR = K.R();
@@ -1368,7 +1369,7 @@ function renderSheet(book, item, done){
   });
   var scr = SCREEN_RE.test(sh.name) && L.hdr != null;
   var rmk = cur && cur.f.remake && sh.name === 'CUT SHEET' ? cur.f.remake : null;
-  var h = (rmk ? '<div class="rmbanner"><b>↻ Remake · ' + esc(rmk.tags.join(', ')) + '</b>' + (rmk.note ? '<span>' + esc(rmk.note) + '</span>' : '') + '</div>' : '') + (scr ? screenHead(item) : '') + (L.fence ? fenceHead(book, item) : '') + (WELD && isTop() && /^(CUT SHEET|POST SHEET)$/.test(sh.name) ? '<div class="bpnote"><b>Top mount · weld-on base plates</b><span class="bpkey"><i>Cen</i> centred on the plate · <i>Off</i> offset: post at the outer end, plate reaches in under the rail · <i>Rev</i> reverse offset: plate sticks out past the end · <i>L / R</i> left / right end of the rail · <i>EC</i> corner turns right with the run, <i>IC</i> turns left · 4x4 plates for 2x2 posts</span>' + (sh.name === 'POST SHEET' ? 'Post lengths are in section 1. The plates to weld, and how many of each, are under Base plates. The Cuts tab shows which plate goes on each rail end.' : 'The L Post and R Post columns show which base plate goes on each end of the rail. The Posts tab has the post lengths and the plate totals.') + '</div>' : '') + '<table class="sheet' + (L.fence ? ' fence' : '') + (sh.name === 'CUT SHEET' && !L.fence ? ' railcut' : '') + '">';
+  var h = (rmk ? '<div class="rmbanner"><b>↻ Remake · ' + esc(rmk.tags.join(', ')) + '</b>' + (rmk.note ? '<span>' + esc(rmk.note) + '</span>' : '') + '</div>' : '') + (scr ? screenHead(item) : '') + (L.fence ? fenceHead(book, item) : '') + (WELD && isTop() && /^(CUT SHEET|POST SHEET)$/.test(sh.name) ? '<div class="bpnote"><b>Top mount · weld-on base plates</b><span class="bpkey"><i>Cen</i> centred on the plate · <i>Off</i> offset: post at the outer end, plate reaches in under the rail · <i>Rev</i> reverse offset: plate sticks out past the end · <i>L / R</i> left / right end of the rail · <i>EC</i> corner turns right with the run, <i>IC</i> turns left · 4x4 plates for 2x2 posts</span>' + (sh.name === 'POST SHEET' ? 'Post lengths are in section 1. The plates to weld, and how many of each, are under Base plates. The Cuts tab shows which plate goes on each rail end.' : 'The L Post and R Post columns show which base plate goes on each end of the rail. The Posts tab has the post lengths and the plate totals.') + '</div>' : '') + '<table class="sheet' + (L.fence ? ' fence' : '') + (sh.name === 'CUT SHEET' && !L.fence ? ' railcut' : '') + (item.mech ? ' mechcut' : '') + '">';
   var isCut = sh.name === 'CUT SHEET' && cur && Object.keys(cur.units || {}).length, lastUnit = null;
   var hiSheet = /^(COVER|POST SHEET)$/.test(sh.name);
   // Cut Sheet: a black line between the float lengths (Left / Right) and the posts (L Post …), so the two groups read apart
