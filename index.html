@@ -873,7 +873,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '11.30.741', toastT = null;
+var VERSION = '11.30.742', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1126,7 +1126,7 @@ function holdCard(have){
       var on = have.indexOf(f.id) >= 0, info = lsGet('shop-info:' + f.id), tag = info && info.u === f.updated ? info.label : '';
       return '<button type="button" class="job holdjob" data-h="' + k + '"><span class="ring holdring" aria-hidden="true">' + LOCK + '</span><span class="t"><b>' + esc(f.name.replace(/\.xls[xm]$/i, '')) + '</b>' +
         '<span class="s"><span class="holdtag">On hold · look only</span> · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) + (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span></span>' +
-        (tag && /^\d/.test(tag) ? '<span class="cnt"><b>' + tag.replace(/ .*/, '') + '</b>' + esc(tag.replace(/^\d+ /, '')) + '</span>' : '') + '</button>';
+        (tag && /^\d/.test(tag) ? tag.split('|').map(function(t1){ return '<span class="cnt"><b>' + t1.replace(/ .*/, '') + '</b>' + esc(t1.replace(/^\d+ /, '')) + '</span>'; }).join('') : '') + '</button>';
     }).join('') + '</div>';
 }
 var LOCK = '<svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-4px"><rect x="4.5" y="10.5" width="15" height="11" rx="2.5" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
@@ -1151,7 +1151,7 @@ function renderList(cached){
       var pr = prioRank(f.id);
       return '<button type="button" class="job' + (p >= 1 || (s && s.fin) ? ' done' : '') + '" data-k="' + k + '">' + ring(p) + '<span class="t"><b>' + (pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + esc(f.name.replace(/\.xls[xm]$/i, '')) + '</b>' +
         '<span class="s">' + jobStatus(s) + ' · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) +
-        (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span>' + noteLine(f.id) + '</span>' + (tag ? '<span class="cnt' + (/^\d/.test(tag) ? '' : ' warn') + '">' + (/^(\d+) (.+)$/.test(tag) ? '<b>' + tag.replace(/ .*/, '') + '</b>' + esc(tag.replace(/^\d+ /, '')) : esc(tag)) + '</span>' : '') + '</button>';
+        (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span>' + noteLine(f.id) + '</span>' + cntHtml(tag) + '</button>';
     });
     // Priority card (office's rush order), then In progress (most done first), then the rest, newest first
     // signed off Assembly: the shop is finished with it, so it drops to its own card at the bottom until the welder completes it
@@ -1200,7 +1200,7 @@ function renderWeldList(box, have, done){
     else st = 'Still in the shop · ' + jobStatus(x.s.total ? x.s : null) + (x.ws.d ? ' · ' + x.ws.d + ' welded' : '');
     return '<button type="button" class="job' + (x.ws.fin ? ' done' : '') + (isReady ? '' : ' wait') + '" data-w="' + i + '">' + (x.ws.fin ? '<span class="ring donering" aria-hidden="true">✓</span>' : WELD_BOXES && (isReady || x.ws.d) ? ring(x.p) : isReady ? '<span class="ring wring" aria-hidden="true">' + SPARK + '</span>' : '<span class="ring waitring" aria-hidden="true">…</span>') +
       '<span class="t"><b>' + (pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + esc(f.name.replace(/\.xls[xm]$/i, '')) + '</b><span class="s">' + st + (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span></span>' +
-      (tag ? '<span class="cnt' + (/^\d/.test(tag) ? '' : ' warn') + '">' + (/^(\d+) (.+)$/.test(tag) ? '<b>' + tag.replace(/ .*/, '') + '</b>' + esc(tag.replace(/^\d+ /, '')) : esc(tag)) + '</span>' : '') + '</button>';
+      cntHtml(tag) + '</button>';
   };
   box.innerHTML = (ready.length ? '<div class="prcard wcard"><div class="prhead"><span class="prflame" aria-hidden="true">' + SPARK + '</span>Ready to weld<span>· priority jobs first, then longest waiting</span></div>' + ready.map(function(x, i){ return card(x, i, true); }).join('') + '</div>'
       : '<div class="empty">Nothing is waiting on welding right now.</div>') +
@@ -1218,13 +1218,29 @@ function railLabel(book){
     if (n == null){ n = 0; for (var r = 9; r <= sd.maxR; r++){ var t = cellVal(sd, r, 1); if (t != null && t !== '' && !/total/i.test(String(t))) n++; } }
     return n + (n === 1 ? ' Rail' : ' Rails');
   });
+  // mech screens: posts and channel pieces, shown as two bubbles on the job card
+  var mcs = book.sheets.filter(function(s){ return s.name === 'Cut Sheet'; })[0], mps = book.sheets.filter(function(s){ return s.name === 'Post Sheet'; })[0];
+  if (mcs && mps) return Promise.all([parseSheet(book, mcs), parseSheet(book, mps)]).then(function(a){
+    if (!/^mech screen/i.test(String(cellVal(a[0], 1, 1) || ''))) return '';
+    var C = a[0], Q = a[1], tv = function(sd, r, c){ var x = cellVal(sd, r, c); return x == null ? '' : String(x).trim(); }, posts = 0, ch = 0, H = null, c2 = 2;
+    for (var r = 1; r <= 40; r++) if (/^total posts$/i.test(tv(Q, r, 1))) posts = +cellVal(Q, r, 2) || 0;
+    for (r = 1; r <= 30 && H == null; r++) if (/^panel$/i.test(tv(C, r, 1))) H = r;
+    if (H != null){ for (var c = 1; c <= 11; c++) if (/^channels$/i.test(tv(C, H, c))) c2 = c;
+      for (r = H + 1; r <= C.maxR; r++){ var a1 = tv(C, r, 1); if (!a1 || /^total|:$/i.test(a1)) continue; ch += +cellVal(C, r, c2) || 0; } }
+    return posts + (posts === 1 ? ' Post' : ' Posts') + '|' + ch + (ch === 1 ? ' Channel' : ' Channels');
+  });
   var scr = book.sheets.filter(function(s){ return s.name === 'Rail to Wall' || s.name === 'Wall to Wall'; });
   if (scr.length) return Promise.all(scr.map(function(sh){ return parseSheet(book, sh).then(function(sd){ var n = 0; for (var r = 7; r <= sd.maxR; r++){ var v = cellVal(sd, r, 1); if (v != null && v !== '' && !isNaN(+v)) n++; } return n; }); })).then(function(a){ var n = a.reduce(function(x, y){ return x + y; }, 0); return n + (n === 1 ? ' Screen' : ' Screens'); });
   return '';
 }
+// the count bubble(s) on a job card: "12 Rails", or "16 Posts|28 Channels" as two bubbles
+function cntHtml(tag){
+  if (!tag) return '';
+  return String(tag).split('|').map(function(t){ return '<span class="cnt' + (/^\d/.test(t) ? '' : ' warn') + '">' + (/^(\d+) (.+)$/.test(t) ? '<b>' + t.replace(/ .*/, '') + '</b>' + esc(t.replace(/^\d+ /, '')) : esc(t)) + '</span>'; }).join('');
+}
 function rememberInfo(f, book, count){
   return Promise.resolve(railLabel(book)).then(function(label){
-    lsSet('shop-info:' + f.id, { u: f.updated, label: label, lv: 2 });
+    lsSet('shop-info:' + f.id, { u: f.updated, label: label, lv: 3 });
     if (!count || book.raw) return;
     // the job list's ring needs the job's total box count, even on a tablet that hasn't opened the job yet
     return shopSheets(book).then(function(items){
@@ -1244,7 +1260,7 @@ function prefetch(){
     var f = todo.shift(); if (!f){ prefetching = false; return; }
     var info = lsGet('shop-info:' + f.id);
     fileGet(f.id).then(function(local){
-      if (local && local.updated >= f.updated && info && info.u === f.updated && info.lv === 2 && (lsGet(SUM + f.id) || {}).total && lsGet(WSUM + f.id)) return next();
+      if (local && local.updated >= f.updated && info && info.u === f.updated && info.lv === 3 && (lsGet(SUM + f.id) || {}).total && lsGet(WSUM + f.id)) return next();
       var got = local && local.updated >= f.updated ? Promise.resolve(local.b64) : apiNew('fabopen2', 'fabopen', { id: f.id }).then(function(r){ filePut({ id: f.id, name: f.name, updated: f.updated, b64: r.b64 }); return r.b64; });
       return got.then(function(b64){ return parseBook(b64); }).then(function(book){ return rememberInfo(f, book, true); }).then(function(){ if (!cur) renderList(false); next(); }, function(){ next(); });
     });
