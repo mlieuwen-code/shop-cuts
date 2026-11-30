@@ -873,7 +873,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '11.30.735', toastT = null;
+var VERSION = '11.30.738', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1478,6 +1478,8 @@ function mechSheets(book){
       return { f: f, row: function(){ return ++R; }, put: function(c, val, o){ f.cells[R + ':' + c] = Object.assign({ v: val }, o || {}); }, R: function(){ return R; }, YEL: YEL,
         info: function(lab, val, cls){ if (String(val).trim() === ''){ return; } R++; var z = R % 2 ? '' : YEL; f.cells[R + ':1'] = { v: lab, c: 1, css: z, cls: cls }; f.cells[R + ':2'] = { v: String(val), c: 1, b: 1, css: z, cls: cls ? cls.replace('hilab', 'hival') : '' }; f.merges.push({ r1: R, r2: R, c1: 2, c2: N }); } }; };
     var info = function(sd, re){ return sheetInfo(sd, re); };
+    var code = function(t){ t = String(t || '').trim(); return /^FCO$/i.test(t) ? 'Corner open' : /^FC$/i.test(t) ? 'Corner' : t; };   // FC reads as Corner in the shop
+    var label = function(sd, re){ for (var q = 1; q <= 40; q++) for (var cq = 1; cq <= 12; cq++) if (re.test(tv(sd, q, cq))) return v(sd, q, cq + 1); return ''; };
 
     // ---- Posts tab
     if (Q){
@@ -1489,9 +1491,10 @@ function mechSheets(book){
       // 1 · posts to cut (height × qty) and 2 · weld-on brackets, read from the sheet's summary blocks
       var cuts = [], brk = [];
       for (r = 1; r <= 40; r++){ if (/^post height$/i.test(tv(Q, r, 1)) && /^qty$/i.test(tv(Q, r, 2))) for (var q = r + 1; q <= r + 12 && tv(Q, q, 1) !== '' && !isNaN(+v(Q, q, 1)); q++) cuts.push({ h: v(Q, q, 1), n: v(Q, q, 2) });
-        if (/^bracket$/i.test(tv(Q, r, 5)) && /^qty$/i.test(tv(Q, r, 6))) for (var q2 = r + 1; q2 <= r + 12 && tv(Q, q2, 5) !== '' && !/^total$/i.test(tv(Q, q2, 5)); q2++) brk.push({ b: tv(Q, q2, 5), n: v(Q, q2, 6), note: tv(Q, q2, 7) }); }
+        if (/^bracket$/i.test(tv(Q, r, 5)) && /^qty$/i.test(tv(Q, r, 6))) for (var q2 = r + 1; q2 <= r + 12 && tv(Q, q2, 5) !== '' && !/^total$/i.test(tv(Q, q2, 5)); q2++) brk.push({ b: tv(Q, q2, 5), n: v(Q, q2, 6), note: tv(Q, q2, 7).replace(/\bFC\b/g, 'corner') }); }
       if (cuts.length) P.info('Post height', cuts.map(function(x){ return len(x.h); }).join(', '), 'hilab');
       P.info('Posts', String(tp || cuts.reduce(function(t, x){ return t + (+x.n || 0); }, 0)), 'hilab');
+      var bht = label(Q, /^bracket ht/i); if (bht !== '') P.info('Bracket height', len(bht), 'hilab');
       P.row(); P.row(); P.put(1, '1 · Post cutting'); P.row(); ['Post height', 'Qty', '✓'].forEach(function(t, i){ P.put(i + 1, t, { c: 1 }); });
       cuts.forEach(function(x, i){ P.row(); var o = { c: 1, b: 1, css: '' }; P.put(1, len(x.h), o); P.put(2, String(x.n), o); P.put(3, '', { css: o.css }); });
       if (brk.length){ P.row(); P.row(); P.put(1, '2 · Weld-on brackets'); P.row(); ['Bracket', 'Qty', '✓', 'Note'].forEach(function(t, i){ P.put(i + 1, t, { c: 1 }); });
@@ -1501,7 +1504,7 @@ function mechSheets(book){
       if (H != null){ for (c = 1; c <= 11; c++){ var hh = tv(Q, H, c).toLowerCase(); if (hh) col[hh] = c; }
         P.row(); P.row(); P.put(1, '3 · Post list'); P.row(); ['Post #', 'Panel', 'Position', 'Code', 'Height', 'Bracket'].forEach(function(t, i){ P.put(i + 1, t, { c: 1 }); });
         for (r = H + 1; r <= (Q.maxR || 400) && tv(Q, r, 1) !== ''; r++){ P.row(); var o2 = { c: 1, css: '' };
-          P.put(1, tv(Q, r, 1), Object.assign({ b: 1 }, o2)); P.put(2, tv(Q, r, col['screen / wall'] || 3), o2); P.put(3, tv(Q, r, col.position || 4), o2); P.put(4, tv(Q, r, col['post code'] || 5), Object.assign({ b: 1 }, o2)); P.put(5, len(v(Q, r, col['post height'] || 6)), o2); P.put(6, tv(Q, r, col['weld-on'] || 8) || tv(Q, r, col.brackets || 7), Object.assign({ b: 1 }, o2)); } }
+          P.put(1, tv(Q, r, 1), Object.assign({ b: 1 }, o2)); P.put(2, tv(Q, r, col['screen / wall'] || 3), o2); P.put(3, tv(Q, r, col.position || 4), o2); P.put(4, code(tv(Q, r, col['post code'] || 5)), Object.assign({ b: 1 }, o2)); P.put(5, len(v(Q, r, col['post height'] || 6)), o2); P.put(6, tv(Q, r, col['weld-on'] || 8) || tv(Q, r, col.brackets || 7), Object.assign({ b: 1 }, o2)); } }
       P.f.maxR = P.R();
       out.push({ sh: { name: 'MECH POSTS', state: 'visible', pa: '' }, sd: P.f, label: 'Posts' });
       // ---- Angles tab: weld-on brackets cut from angle. 3x2 for DF (2 a post) and SF (1); 5x3 for FC posts (per-post count on the sheet).
@@ -1511,16 +1514,19 @@ function mechSheets(book){
         var aLen = function(re){ if (!AR) return ''; for (var q3 = AR.r + 1; q3 <= AR.r + 6; q3++) if (re.test(tv(Q, q3, AR.c))) return v(Q, q3, AR.c + 1); return ''; };
         var perFC = AR ? (+v(Q, AR.r + 3, AR.c + 2) || 1) : 1;
         for (var q4 = AR ? AR.r + 1 : 0; AR && q4 <= AR.r + 6; q4++) if (/^5x3/i.test(tv(Q, q4, AR.c))) perFC = +v(Q, q4, AR.c + 2) || 1;
-        var n32 = 0, n53 = 0;
-        for (r = H + 1; r <= (Q.maxR || 400) && tv(Q, r, 1) !== ''; r++){ var code = tv(Q, r, col['post code'] || 5).toUpperCase(), wb = tv(Q, r, col['weld-on'] || 8).toUpperCase();
-          if (code === 'FC') n53 += perFC; else if (wb === 'DF') n32 += 2; else if (/^SF/.test(wb)) n32 += 1; }
-        var l32 = aLen(/^3x2/i), l53 = aLen(/^5x3/i);
+        var n32 = 0, n53 = 0, big = '5x3';
+        var fromList = brk.filter(function(x){ return /^(SF|DF|3x5|5x3)/i.test(x.b); });
+        if (fromList.length){ fromList.forEach(function(x){ if (/^(3x5|5x3)/i.test(x.b)){ n53 += +x.n || 0; big = x.b.replace(/[LR]$/i, ''); } else n32 += +x.n || 0; }); }
+        else for (r = H + 1; r <= (Q.maxR || 400) && tv(Q, r, 1) !== ''; r++){ var pc = tv(Q, r, col['post code'] || 5).toUpperCase(), wb = tv(Q, r, col['weld-on'] || 8).toUpperCase();
+          if (pc === 'FC') n53 += perFC; else if (wb === 'DF') n32 += 2; else if (/^SF/.test(wb)) n32 += 1; }
+        // cut length: the Angle cuts block if there is one, else the bracket height (every angle is cut to it)
+        var bh2 = label(Q, /^bracket ht/i), l32 = aLen(/^3x2/i), l53 = aLen(/^(5x3|3x5)/i); if (l32 === '') l32 = bh2; if (l53 === '') l53 = bh2;
         var A = mk(5);
         A.row(); A.put(1, 'MECH SCREEN · ANGLES', { b: 1 });
         A.info('Job', info(Q, /^job:?$/i)); A.info('Colour', info(Q, /^colou?r:?$/i));
-        A.info('3x2 angle', l32 !== '' ? len(l32) : 'length not set on the Post Sheet', 'hilab'); A.info('5x3 angle', l53 !== '' ? len(l53) : 'length not set on the Post Sheet', 'hilab');
+        if (l32 !== '' && l32 === l53) A.info('Angle length', len(l32), 'hilab'); else { A.info('3x2 angle', l32 !== '' ? len(l32) : 'length not set on the Post Sheet', 'hilab'); A.info(big + ' angle', l53 !== '' ? len(l53) : 'length not set on the Post Sheet', 'hilab'); }
         A.row(); A.row(); A.put(1, '1 · Angle cutting'); A.row(); ['Angle', 'For', 'Qty', '✓', 'Cut length'].forEach(function(t, i){ A.put(i + 1, t, { c: 1 }); });
-        [['3x2', 'DF (2 a post) · SF (1)', n32, l32], ['5x3', 'FC posts' + (perFC !== 1 ? ' (' + perFC + ' a post)' : ''), n53, l53]].forEach(function(x){ if (!x[2]) return;
+        [['3x2', 'DF (2 a post) · SF (1)', n32, l32], [big, 'Corner posts', n53, l53]].forEach(function(x){ if (!x[2]) return;
           A.row(); var o = { c: 1, b: 1 }; A.put(1, x[0], o); A.put(2, x[1], { c: 1 }); A.put(3, String(x[2]), o); A.put(4, ''); A.put(5, x[3] !== '' ? len(x[3]) : '—', o); });
         A.f.maxR = A.R();
         out.push({ sh: { name: 'MECH ANGLES', state: 'visible', pa: '' }, sd: A.f, label: 'Angles' });
@@ -1547,7 +1553,7 @@ function mechSheets(book){
         n++; K.row(); var z = '', o = { c: 1, b: 1, css: z };
         var lb = tv(C, rr, cc['left bracket'] || 7), rb = tv(C, rr, cc['right bracket'] || 8);
         K.put(1, nm + ' · ' + n, o); K.put(2, '', { css: z }); K.put(3, String(v(C, rr, cc.channels || 2)), o); K.put(4, len(v(C, rr, cc['channel cut'] || 3)), o); K.put(5, '', { css: z });
-        K.put(6, tv(C, rr, cc['left post'] || 5), o); K.put(7, tv(C, rr, cc['right post'] || 6), o); K.put(8, [lb || '—', rb || '—'].join(' · '), Object.assign({}, o, { cls: 'cpbrcell' }));
+        K.put(6, code(tv(C, rr, cc['left post'] || 5)), o); K.put(7, code(tv(C, rr, cc['right post'] || 6)), o); K.put(8, [lb || '—', rb || '—'].join(' · '), Object.assign({}, o, { cls: 'cpbrcell' }));
       });
     }
     K.f.maxR = K.R();
