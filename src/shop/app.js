@@ -640,7 +640,7 @@ function mechSheets(book){
       return { f: f, row: function(){ return ++R; }, put: function(c, val, o){ f.cells[R + ':' + c] = Object.assign({ v: val }, o || {}); }, R: function(){ return R; }, YEL: YEL,
         info: function(lab, val, cls){ if (String(val).trim() === ''){ return; } R++; var z = R % 2 ? '' : YEL; f.cells[R + ':1'] = { v: lab, c: 1, css: z, cls: cls }; f.cells[R + ':2'] = { v: String(val), c: 1, b: 1, css: z, cls: cls ? cls.replace('hilab', 'hival') : '' }; f.merges.push({ r1: R, r2: R, c1: 2, c2: N }); } }; };
     var info = function(sd, re){ return sheetInfo(sd, re); };
-    var code = function(t){ t = String(t || '').trim(); return /^(MO|FCO)$/i.test(t) ? 'Open' : /^FC$/i.test(t) ? 'Corner' : t; };   // FC reads as Corner in the shop
+    var code = function(t){ t = String(t || '').trim(); return /^(MO|FCO)$/i.test(t) ? 'Open' : /^E$/i.test(t) ? 'End' : /^M$/i.test(t) ? 'Mid' : /^FC$/i.test(t) ? 'Corner' : t; };   // FC reads as Corner in the shop
     var label = function(sd, re){ for (var q = 1; q <= 40; q++) for (var cq = 1; cq <= 12; cq++) if (re.test(tv(sd, q, cq))) return v(sd, q, cq + 1); return ''; };
 
     // ---- Posts tab
