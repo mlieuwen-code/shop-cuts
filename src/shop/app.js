@@ -1394,7 +1394,8 @@ function renderSheet(book, item, done){
   var floatTag = {}; if (sh.name === 'CUT SHEET' && cur) Object.keys(cur.units || {}).forEach(function(u){ cur.units[u].secs.forEach(function(s){ if (/^yes$/i.test(String(s.ns).trim())) floatTag[String(s.tag).trim()] = 1; }); });
   // Shop Welds: a Weld box in front of every rail tag; the shop's own boxes are shown small and can't be changed here
   var wmap = {}, wcol = false; if (WELD && sh.name === 'CUT SHEET' && cur) weldRows(item).forEach(function(x){ wmap[x.row] = x.key; wcol = true; });
-  var NC = L.cols.length + (wcol ? 1 : 0);
+  var tapBox = sh.name === 'SLEEVES' && Object.keys(L.rowTap || {}).length > 0;   // Angles (sleeve cut list): a visible box at the end of each row
+  var NC = L.cols.length + (wcol ? 1 : 0) + (tapBox ? 1 : 0);
   // Shop Welds, top mount jobs: the base plate codes stand out (L Post / R Post on the Cut Sheet, the plate list on the Post Sheet)
   var bpC = {}, bpFrom = Infinity, bpTo = Infinity;
   if (WELD && isTop()){
@@ -1500,6 +1501,7 @@ function renderSheet(book, item, done){
       var bd = cls.indexOf('bp') >= 0 ? bpDesc(t) : '';
       h += '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + (style ? ' style="' + style + '"' : '') + attr + '>' + (bd ? '<span class="bpw">' + bpIcon(t, bpC[c] || '') + '<span>' + (big ? measure(t) : esc(t)) + '<small class="bpd">' + esc(bd) + '</small></span></span>' : (big ? measure(t) : esc(t))) + '</td>';
     });
+    if (tapBox) h += L.rowTap[r] ? '<td class="chk' + (rowDone ? ' on' : '') + '" data-key="' + pre + 'r' + r + '"><span class="box" role="checkbox" aria-checked="' + !!rowDone + '" aria-label="Cut">✓</span></td>' : r === L.hdr ? '<td class="c b">✓</td>' : '<td></td>';
     h += '</tr>';
   });
   if (sorted && unitsInOrder.length){
