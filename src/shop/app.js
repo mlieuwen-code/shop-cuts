@@ -1373,9 +1373,18 @@ function tickKind(key){
 }
 function stamp(kind){ var a = kind === 'asm' ? (cur.tla = cur.tla || []) : (cur.tl = cur.tl || []); a.push(Date.now()); }
 // Cut Sheet keys by column: Top rail + Channel boxes (cutting) and Rail tag boxes (assembly)
+// mech screen jobs have no Cut Sheet: Cutting complete = every channel cut, post, bracket and angle box (not the per-post Post list);
+// Assembly complete = every panel box on the Cuts tab. Signing off assembly sends the job to the weld tablet (weld-on brackets).
+function mechItems(){ return cur ? cur.items.filter(function(x){ return /^MECH /.test(x.sh.name); }) : []; }
+function mechKeys(kind){ var out = [];
+  mechItems().forEach(function(it){ Object.keys(it.L.chk).forEach(function(k){ var h = it.L.chk[k].head || '', asm = it.sh.name === 'MECH CUTS' && /^panel$/i.test(h);
+    if (it.sh.name === 'MECH POSTS' && /^bracket$/i.test(h)) return;
+    if (asm === (kind === 'asm')) out.push(it.sh.name + '|c' + k); }); });
+  return out; }
 function screenItems(){ return cur ? cur.items.filter(function(x){ return SCREEN_RE.test(x.sh.name) || x.virt; }) : []; }
 function cutKeys(kind){
   var it = cutItem();
+  if (!it && mechItems().length) return mechKeys(kind);
   if (!it){
     var out = []; screenItems().forEach(function(si){ Object.keys(si.L.chk).forEach(function(k){ var asm = si.L.chk[k].head === 'Assembled'; if (asm === (kind === 'asm')) out.push(si.sh.name + '|c' + k); }); });
     return out;
@@ -2131,7 +2140,8 @@ function stageCard(st, all, rec){
 }
 function renderFin(){
   var box = el('fin'), ci = cutItem(), it = cur.items[cur.tab];
-  var onIt = ci ? it === ci : !!(it && (SCREEN_RE.test(it.sh.name) || it.virt));   // screen jobs: under the Screens and Posts tabs
+  var mech = !ci && mechItems().length > 0;
+  var onIt = ci ? it === ci : mech ? !!(it && /^MECH (CUTS|POSTS)$/.test(it.sh.name)) : !!(it && (SCREEN_RE.test(it.sh.name) || it.virt));   // mech jobs: under the Cuts and Posts tabs   // screen jobs: under the Screens and Posts tabs
   if ((!WELD && !onIt) || cur.f.remake){ box.hidden = true; return; }   // remakes clear themselves when every box is ticked   // the weld tablet shows its sign-off under every tab
   var h = '', when = function(rec){ var at = new Date(rec.at); return esc(rec.by) + ' · ' + esc(at.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })) + ', ' + esc(at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); };
   if (WELD){
@@ -2140,6 +2150,7 @@ function renderFin(){
     else if (allW) h = '<div class="fin"><div class="fh"><span class="fbox"></span><div><b>Still in the shop</b><span>Welding complete can be signed off here once Assembly complete is signed off in Shop Cuts.</span></div></div></div>';
   } else {
     var SCR_ASK = { fin: ['Every top rail, channel and post is ticked. Who finished cutting?', 'Some cut boxes were unticked after cutting was signed off.'], asm: ['Every screen is ticked as assembled. Who finished assembly?', 'Some screens were unticked after assembly was signed off.'] };
+    if (mech) SCR_ASK = { fin: ['Every channel, post, bracket and angle is ticked. Who finished cutting?', 'Some cut boxes were unticked after cutting was signed off.'], asm: ['Every panel is ticked as assembled. Who finished assembly? This sends the job to welding for the weld-on brackets.', 'Some panels were unticked after assembly was signed off.'] };
     STAGES.forEach(function(st){ if (!ci) st = Object.assign({}, st, { ask: SCR_ASK[st.k][0], un: SCR_ASK[st.k][1] }); var all = allDone(cutKeys(st.kind)); if (all || cur[st.k]) h += stageCard(st, all, cur[st.k]); });
     // welding is the last stage and is signed off on the weld tablet; here it only shows where the job is at
     if (cur.w.fin) h += '<div class="fin complete"><div class="fh"><span class="fbox on">✓</span><div><b>Welding complete</b><span>' + when(cur.w.fin) + '</span></div></div></div>';
