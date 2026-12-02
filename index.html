@@ -918,7 +918,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.2.1247', toastT = null;
+var VERSION = '12.2.1256', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1742,7 +1742,57 @@ function shopSheets(book){
     var cs0 = book.sheets.filter(function(x){ return x.name === 'Cut Sheet'; })[0];
     return parseSheet(book, cs0).then(function(sd){ return /^mech screen/i.test(String(cellVal(sd, 1, 1) || '')) ? mechSheets(book) : shopSheets2(book); });
   }
-  return shopSheets2(book);
+  return shopSheets2(book).then(function(list){
+    // fence cut sheets (the fence template has no post sheet): build a Posts tab from the cut sheet's Left / Right post columns
+    var cs = list.filter(function(it){ return it.sh.name === 'CUT SHEET'; })[0];
+    if (!cs || list.some(function(it){ return it.label === 'Posts'; }) || !/fence/i.test(String(cellVal(cs.sd, 1, 1) || ''))) return list;
+    var fp = fencePostTab(cs.sd); if (fp) list.splice(list.indexOf(cs), 0, fp);
+    return list;
+  });
+}
+// ---- Fence Posts tab: 1 · Post cutting (by height), 2 · Posts (type, height, blocks each side from the post top, step) ----
+function fencePostTab(C){
+  var v = function(r, c){ var x = cellVal(C, r, c); return x == null ? '' : x; }, tv = function(r, c){ return String(v(r, c)).trim(); };
+  var len = function(x){ return x === '' || x == null ? '' : typeof x === 'number' ? fmt16(x) : String(x).trim(); };
+  var H = null, col = {}, r, c;
+  for (r = 1; r <= 30 && H == null; r++) for (c = 1; c <= 20; c++) if (/^unit$/i.test(tv(r, c))){ H = r; break; }
+  if (H == null) return null;
+  for (c = 1; c <= 20; c++){ var h = tv(H, c).toLowerCase(); if (h) col[h] = c; }
+  var cL = col['left post'], cR = col['right post'], cRh = col['r post ht'], cLh = col['l post ht'];
+  if (!cL || !cR || !cRh) return null;
+  var lab = function(re){ for (var q = 1; q < H; q++) for (var k = 1; k <= 20; k++) if (re.test(tv(q, k))) return v(q, k + 1) !== '' ? v(q, k + 1) : v(q, k + 2); return ''; };
+  var units = []; for (r = H + 1; r <= (C.maxR || 300); r++){ if (tv(r, 1) === '' || isNaN(+v(r, 1)) && !/\d/.test(tv(r, 1))) { if (units.length && tv(r, 1) === '') break; continue; }
+    units.push({ u: tv(r, 1), L: tv(r, cL), R: tv(r, cR), Lh: cLh ? v(r, cLh) : '', Rh: v(r, cRh), step: col.step ? tv(r, col.step) : '', top: col['post top to ch top'] ? v(r, col['post top to ch top']) : '', bot: col['post top to bottom ch'] ? v(r, col['post top to bottom ch']) : '' }); }
+  if (!units.length) return null;
+  var open = function(t){ return !t || /^open$/i.test(t); };
+  var blk = function(u){ return u ? [u.top, u.bot].filter(function(x){ return x !== ''; }).map(len).join(' · ') : ''; };
+  var posts = [];
+  units.forEach(function(u, i){
+    if (!open(u.L) && (i === 0 || !open(units[i - 1].R) === false || true) && (i === 0 || open(units[i - 1].R))) posts.push({ type: u.L, h: u.Lh, left: null, right: u, step: '' });
+    if (!open(u.R)) posts.push({ type: u.R, h: u.Rh, left: u, right: units[i + 1] && open(units[i + 1].L) ? units[i + 1] : null, step: u.step });
+  });
+  if (!posts.length) return null;
+  var f = { cells: {}, hr: {}, hc: {}, w: {}, merges: [], maxR: 0, maxC: 7 }, R = 0, YEL = 'background:#FFF2CC;';
+  var row = function(){ return ++R; }, put = function(c, val, o){ f.cells[R + ':' + c] = Object.assign({ v: val }, o || {}); };
+  var info = function(k, val, cls){ if (String(val).trim() === '') return; R++; var z = R % 2 ? '' : YEL; f.cells[R + ':1'] = { v: k, c: 1, css: z, cls: cls }; f.cells[R + ':2'] = { v: String(val), c: 1, b: 1, css: z, cls: cls ? cls.replace('hilab', 'hival') : '' }; f.merges.push({ r1: R, r2: R, c1: 2, c2: 4 }); };
+  row(); put(1, 'FENCE · POSTS', { b: 1 });
+  info('Job', lab(/^job:?$/i)); info('Colour', lab(/^colou?r:?$/i)); info('Mount', lab(/^mount:?$/i));
+  info('Post', lab(/^post wall:?$/i), 'hilab'); info('Std post height', len(lab(/^std post ht:?$/i)), 'hilab'); info('Post top to rails', lab(/^post top to rails:?$/i), 'hilab');
+  info('Posts', posts.length);
+  // 1 · cutting, grouped by height
+  var byH = {}; posts.forEach(function(p, i){ var k = len(p.h); (byH[k] = byH[k] || []).push(i + 1); });
+  row(); row(); put(1, '1 · Post cutting'); row();
+  ['Post height', '✓', 'Qty', 'Posts'].forEach(function(t, i){ put(i + 1, t, { c: 1 }); });
+  Object.keys(byH).sort(function(a, b){ return cpNum(b) - cpNum(a); }).forEach(function(k, i){ row(); var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
+    put(1, k, o); put(2, '', { css: z }); put(3, byH[k].length, o); put(4, byH[k].map(function(n){ return 'P' + n; }).join(', '), { c: 1, css: z }); f.merges.push({ r1: R, r2: R, c1: 4, c2: 7 }); });
+  // 2 · every post: type, height, blocks on each side (post top to channel top · to bottom channel), step
+  row(); row(); put(1, '2 · Posts'); row();
+  ['Post', 'Type', 'Height', '✓', 'Left side blocks', 'Right side blocks', 'Step'].forEach(function(t, i){ put(i + 1, t, { c: 1, cls: 'hwrap' }); });
+  posts.forEach(function(p, i){ row(); var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
+    put(1, 'P' + (i + 1), o); put(2, p.type, o); put(3, len(p.h), o); put(4, '', { css: z }); put(5, blk(p.left) || '—', o); put(6, blk(p.right) || '—', o); put(7, p.step || '', o); });
+  row(); put(1, 'Blocks are measured down from the top of the post: to the top channel · to the bottom channel. Left / right as seen standing on the deck side.', { cls: 'hwrap' }); f.merges.push({ r1: R, r2: R, c1: 1, c2: 7 });
+  f.maxR = R;
+  return { sh: { name: 'FENCE POSTS', state: 'visible', pa: '' }, sd: f, label: 'Posts' };
 }
 function shopSheets2(book){
   var list = [];
