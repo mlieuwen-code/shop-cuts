@@ -866,7 +866,10 @@ function fencePostTab(C){
     units.push({ u: tv(r, 1), L: tv(r, cL), R: tv(r, cR), Lh: cLh ? v(r, cLh) : '', Rh: v(r, cRh), step: col.step ? tv(r, col.step) : '', top: col['post top to ch top'] ? v(r, col['post top to ch top']) : '', bot: col['post top to bottom ch'] ? v(r, col['post top to bottom ch']) : '' }); }
   if (!units.length) return null;
   var open = function(t){ return !t || /^open$/i.test(t); };
-  var blk = function(u){ return u ? [u.top, u.bot].filter(function(x){ return x !== ''; }).map(len).join(' · ') : ''; };
+  // dn: how far this side's blocks sit below the post's standard blocks (a transition post's low side)
+  var blk = function(u, dn){ return u ? [u.top, u.bot].filter(function(x){ return x !== ''; }).map(function(x){ return len(typeof x === 'number' ? x + (dn || 0) : x); }).join(' · ') : ''; };
+  // a transition post: "9 High" means the fence steps up 9 to the right, so the right side keeps the standard blocks and the left side drops 9; "9 Low" the other way round
+  var stepOf = function(t){ var m = /^\s*(\d+(?:\.\d+)?(?:\s+\d+\s*\/\s*\d+)?)\s*"?\s*(high|up|low|down)\b/i.exec(t || ''); return m ? { n: cpNum(m[1].replace(/\s*\/\s*/, '/')), up: /high|up/i.test(m[2]) } : null; };
   var posts = [];
   units.forEach(function(u, i){
     if (!open(u.L) && (i === 0 || !open(units[i - 1].R) === false || true) && (i === 0 || open(units[i - 1].R))) posts.push({ type: u.L, h: u.Lh, left: null, right: u, step: '' });
@@ -890,7 +893,8 @@ function fencePostTab(C){
   row(); row(); put(1, '2 · Posts'); row();
   ['Post', 'Type', 'Height', '✓', 'Left side blocks', 'Right side blocks', 'Step'].forEach(function(t, i){ put(i + 1, t, { c: 1, cls: 'hwrap' }); });
   posts.forEach(function(p, i){ row(); var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
-    put(1, 'P' + (i + 1), o); put(2, p.type, o); put(3, len(p.h), o); put(4, '', { css: z }); put(5, blk(p.left) || '—', o); put(6, blk(p.right) || '—', o); put(7, p.step || '', o); });
+    put(1, 'P' + (i + 1), o); put(2, p.type, o); put(3, len(p.h), o); put(4, '', { css: z }); var st = /^tran/i.test(p.type) ? stepOf(p.step) : null;
+    put(5, blk(p.left, st && st.up ? st.n : 0) || '—', o); put(6, blk(p.right, st && !st.up ? st.n : 0) || '—', o); put(7, p.step || '', o); });
   row(); put(1, 'Blocks are measured down from the top of the post: to the top channel · to the bottom channel. Left / right as seen standing on the deck side.', { cls: 'hwrap' }); f.merges.push({ r1: R, r2: R, c1: 1, c2: 7 });
   f.maxR = R;
   return { sh: { name: 'FENCE POSTS', state: 'visible', pa: '' }, sd: f, label: 'Posts' };
