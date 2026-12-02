@@ -596,7 +596,7 @@ function railScreens(sd){
   R++;
   R++; put(1, '1 · Cuts');
   R++; ['Rail', 'Top rail', '✓', 'Glass channel', '✓', 'Double channel', '✓', 'Left end', 'Right end'].forEach(function(t, i){ put(i + 1, t, { c: 1, cls: 'hwrap' }); });
-  rails.forEach(function(rr, i){ R++; var z = i % 2 ? YEL : '', o = { c: 1, b: 1, css: z };
+  rails.forEach(function(rr, i){ R++; var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
     put(1, String(v(rr, 1)).trim(), o); put(2, len(get(rr, 'top rail')), o); put(3, '', { css: z });
     put(4, len(get(rr, 'glass channel')), o); put(5, '', { css: z });
     put(6, len(String(get(rr, 'double channel')).split('·')[0]), o); put(7, '', { css: z });
@@ -622,7 +622,7 @@ function customFake(sd, fas){
   R++; head.forEach(function(t, i){ put(i + 1, t, { c: 1 }); });
   rails.forEach(function(rl){
     R++; put(1, 'Rail ' + rl.tag + ' · ' + rl.posts.length + ' post' + (rl.posts.length === 1 ? '' : 's'), { b: 1, css: 'background:#E3EAF0;text-align:left;' }); fake.merges.push({ r1: R, r2: R, c1: 1, c2: N });
-    rl.posts.forEach(function(p, i){ R++; var z = i % 2 ? YEL : '', o = { c: 1, b: 1, css: z };
+    rl.posts.forEach(function(p, i){ R++; var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
       put(1, p.n, o); put(2, p.pos, o); put(3, p.type, o); put(4, len(p.cut), o); put(5, '', { css: z }); put(6, len(p.bl), o); put(7, len(p.br), o); put(8, '', { css: z });
       if (fas){ put(9, fasBracket(p.type).label, Object.assign({}, o, { cls: 'cpbrcell' })); put(10, '', { css: z }); } });
   });
@@ -854,11 +854,11 @@ function fencePosts(book, item){
   R++;
   R++; put(1, '1 · Post cutting');
   R++; ['Category', 'Qty', '✓', 'Cut length'].forEach(function(t, i){ put(i + 1, t, { c: 1 }); });
-  cuts.forEach(function(g, i){ R++; var z = i % 2 ? YEL : ''; put(1, fenceType(g.p.type), { c: 1, b: 1, css: z }); put(2, String(g.n), { c: 1, b: 1, css: z }); put(3, '', { css: z }); put(4, len(g.p.cut), { c: 1, b: 1, css: z }); });
+  cuts.forEach(function(g, i){ R++; var z = i % 2 ? YEL : 'background:#fff;'; put(1, fenceType(g.p.type), { c: 1, b: 1, css: z }); put(2, String(g.n), { c: 1, b: 1, css: z }); put(3, '', { css: z }); put(4, len(g.p.cut), { c: 1, b: 1, css: z }); });
   R++;
   R++; put(1, '2 · Blocking');
   R++; ['Category', 'Qty', '✓', 'Top channel', 'Bottom channel'].concat(hasLow ? ['Step side', 'Step top channel', 'Step bottom channel'] : []).concat(hasOther ? ['Other side'] : []).forEach(function(t, i){ put(i + 1, t, { c: 1 }); });
-  blks.forEach(function(g, i){ R++; var z = i % 2 ? YEL : '', c = 6, lo = g.p.ls ? ' hival' : '';
+  blks.forEach(function(g, i){ R++; var z = i % 2 ? YEL : 'background:#fff;', c = 6, lo = g.p.ls ? ' hival' : '';
     put(1, fenceType(g.p.type), { c: 1, b: 1, css: z }); put(2, String(g.n), { c: 1, b: 1, css: z }); put(3, '', { css: z }); put(4, len(g.p.top), { c: 1, b: 1, css: z }); put(5, len(g.p.bot), { c: 1, b: 1, css: z });
     if (hasLow){ put(c++, g.p.ls || '', { c: 1, b: 1, css: z }); put(c++, len(g.p.lt), { c: 1, b: 1, css: z, cls: lo.trim() }); put(c++, len(g.p.lb), { c: 1, b: 1, css: z, cls: lo.trim() }); }
     if (hasOther) put(c, len(g.p.other), { c: 1, b: 1, css: z }); });
@@ -1469,7 +1469,7 @@ function renderSheet(book, item, done){
       if (sh.name === 'POST SHEET' && isTop() && /^weld-on plate$/i.test(t.trim()) && /^(Mid|EC|IC|Joint|E)-Cen(-[LR])?$/i.test(L.txt(r, L.cols[0]).trim())) t = 'WELD-ON Centered';
       var attr = sp ? (sp.rs > 1 ? ' rowspan="' + sp.rs + '"' : '') + (sp.cs > 1 ? ' colspan="' + sp.cs + '"' : '') : '';
       if (L.vchk && L.vchk[c] && !L.chk[k]){ h += r === L.hdr ? '<td class="c b vhd' + (L.div && L.div[c] ? ' divl' : '') + '">' + esc((L.vhead && L.vhead[c]) || '✓') + '</td>' : '<td></td>'; return; }
-      if (L.chk[k]){ var key = pre + 'c' + k; h += '<td class="chk' + (done[key] ? ' on' : '') + (WELD ? ' ro' : '') + '" data-key="' + esc(key) + '"' + attr + '><span class="box" role="checkbox" aria-checked="' + !!done[key] + '" aria-label="Done">✓</span></td>'; return; }
+      if (L.chk[k]){ var key = pre + 'c' + k; h += '<td class="chk' + (done[key] ? ' on' : '') + (WELD ? ' ro' : '') + '" data-key="' + esc(key) + '"' + attr + (cell && /background:/.test(cell.css || '') ? ' style="' + esc(cell.css) + '"' : '') + '><span class="box" role="checkbox" aria-checked="' + !!done[key] + '" aria-label="Done">✓</span></td>'; return; }
       var cls = [], blkParts = null;
       // Cover and Post Sheet: post height and block height stand out (label + the value beside it)
       if (hiSheet && (L.hdr == null || r < L.hdr)){
