@@ -3,7 +3,7 @@ src=open('deps/field-artifact-snapshot.html',encoding='utf-8').read().split('\n'
 jszip='\n'.join(src[111:124])
 D='shop/'; O='out/shop-app/'; os.makedirs(O, exist_ok=True)
 WEBAPP='https://script.google.com/macros/s/AKfycbzfJwNBkDvCyr3_mzOfKA5q_bELUvgF2WyBoN8fEH86KNsbvvuhpJL575SkwAcsx3zj0A/exec'
-head=open(D+'head.html').read(); body=open(D+'body.html').read(); app=open(D+'app.js').read().replace('__WEBAPP__', WEBAPP)
+head=open(D+'head.html').read(); body=open(D+'body.html').read(); _ap=open(D+'app.js').read().rstrip(); assert _ap.endswith('})();'); app=(_ap[:-5] + open(D+'parts.js').read() + '\n})();\n').replace('__WEBAPP__', WEBAPP)   # small parts module goes inside the app's scope
 # the bird's-eye layout drawing, shared with the field app (read-only here)
 _fa=open('live/app.js').read()
 _h=_fa[_fa.index('var JOINT_CODES'):_fa.index('function layoutSvg(u){')]
@@ -86,6 +86,9 @@ function api(action, extra){
   if (action === 'complete' || action === 'uncomplete') return Promise.resolve({ ok: true, preview: true });
   if (action === 'prioset') return Promise.resolve({ ok: true, prio: extra.prio });
   if (action === 'noteset') return Promise.resolve({ ok: true });   // preview keeps notes on this device only
+  if (action === 'parts') return Promise.resolve({ ok: true, parts: shopParts });   // preview: small parts orders stay on this device
+  if (action === 'partsadd'){ var np = shopParts.concat([{ id: Math.random().toString(36).slice(2, 10), item: extra.item, qty: extra.qty, job: extra.job || '', note: extra.note || '', by: extra.by || '', at: Date.now() }]); return Promise.resolve({ ok: true, parts: np }); }
+  if (action === 'partsdone'){ var lp = shopParts.map(function(p){ p = Object.assign({}, p); if (p.id === extra.pid){ if (extra.undo) delete p.done; else p.done = { by: extra.by || '', at: Date.now() }; } return p; }).filter(function(p){ return !(extra.remove && p.id === extra.pid); }); return Promise.resolve({ ok: true, parts: lp }); }
   if (action === 'orderset') return Promise.resolve({ ok: true, order: extra.order });
   if (action === 'remakeset') return Promise.resolve({ ok: true, remakes: extra.remakes });   // preview keeps the priority on this device only
   return getMcp().then(function(mcp){
