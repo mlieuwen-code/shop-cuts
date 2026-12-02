@@ -366,6 +366,30 @@ table.sheet .cpnote{display:inline-block;background:#16445F;color:#fff;border-ra
 #pdfv .pdfpages{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px}
 #pdfv .pdfpage{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(15,30,41,.15);max-width:100%;height:auto!important}
 body.pdfopen{overflow:hidden}
+#pdfv .mtabs{position:sticky;top:84px;z-index:1;margin:-4px 0 0}
+#pdfv .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#pdfv .mcard{background:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;border:3px solid transparent}
+#pdfv .mcard.mdone{border-color:#2E9E5B;background:#F1FAF4}
+#pdfv .mhd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}#pdfv .mhd b{font-size:22px;font-weight:900}
+#pdfv .mlen{font-size:30px;font-weight:900;color:#0F1E29}
+#pdfv .mbody{display:flex;gap:10px;align-items:center}#pdfv .mfig{width:170px;flex:0 0 170px;height:auto}
+#pdfv .mset{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pdfv .mset div{background:#F3F6F9;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column}
+#pdfv .mset span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#5B6B78}
+#pdfv .mset b{font-size:26px;font-weight:900;line-height:1.1}#pdfv .mset em{font-style:normal;font-size:14px;font-weight:700;color:#3B4A56}
+#pdfv .mtape{font-size:15px;font-weight:600;color:#3B4A56;line-height:1.35}
+#pdfv .msq{background:#F3F6F9;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:4px}#pdfv .msq b{font-size:22px}#pdfv .msq span{font-weight:700;color:#3B4A56}
+#pdfv .mwarn{background:#FFF2CC;border-left:5px solid #E0A400;border-radius:8px;padding:8px 10px;font-size:15px;font-weight:800;color:#5A4300}
+#pdfv .mcut{min-height:56px;border-radius:14px;border:2px solid #C9D3DC;background:#fff;font-size:18px;font-weight:900;cursor:pointer;color:#0F1E29}
+#pdfv .mcut.on{background:#2E9E5B;border-color:#2E9E5B;color:#fff}
+#pdfv table.mtbl tr.data:not(.rowdone) td:not(.chk.on){background:inherit}
+#pdfv table.mtbl td.mlc{color:#1F8FD6;text-decoration:underline;text-decoration-thickness:3px}
+#pdfv .mhow{display:flex;flex-direction:column;gap:10px}
+#pdfv .mstep{display:flex;gap:12px;background:#fff;border-radius:14px;padding:12px 14px;align-items:flex-start}
+#pdfv .mstep .mn{flex:0 0 40px;height:40px;border-radius:50%;background:#16445F;color:#fff;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center}
+#pdfv .mstep b{font-size:19px;font-weight:900}#pdfv .mstep p{margin:4px 0 0;font-size:16px;font-weight:600;line-height:1.4;color:#3B4A56}
+@media (max-width:900px){#pdfv .mgrid{grid-template-columns:1fr}#pdfv .mtabs{top:84px}}
+
 .holdcard{background:#EEF1F4;border-color:#7D8C99;margin-top:6px}
 .holdcard .prhead{color:#3B4A56}.holdcard .prhead span:not(.prflame){color:#5B6B78}
 .holdcard .job{opacity:.92}.holdring{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:#DDE3E9;color:#5B6B78;flex:none}
@@ -886,7 +910,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.2.453', toastT = null;
+var VERSION = '12.2.733', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1052,6 +1076,8 @@ function showPdf(f, b64){
       if (show && !drawn){ drawn = true; pdfDraw(doc, pages); }
     };
     return pdfLines(doc).then(function(lines){
+      var mj = miterParse(lines);   // a post bottom miter sheet (rock posts): its own tabs
+      if (mj){ pdfCur = { f: f, miter: mj, tab: 'saw', st: decodeProg(lsGet(progKey(f.id))) }; pdfRender(); pdfSync(); return; }
       var blocks = pdfBlocks(lines);
       if (!blocks.some(function(b){ return b.rows; })){ v.querySelector('.pdftog').click(); v.querySelector('.pdftog').hidden = true; return; }   // nothing to tick: just the pages
       pdfCur = { f: f, blocks: blocks, st: decodeProg(lsGet(progKey(f.id))) };
@@ -1104,6 +1130,7 @@ function pdfBlocks(lines){
 var pdfCur = null, pdfTimer = null;
 function pdfRender(){
   var v = el('pdfv'), box = v && v.querySelector('.pdflist'); if (!box || !pdfCur) return;
+  if (pdfCur.miter) return miterRender(v, box);
   var st = pdfCur.st, all = 0, got = 0;
   var h = pdfCur.blocks.map(function(b){
     if (b.text) return b.title ? '<h3 class="pdfh">' + esc(b.text) + '</h3>' : '<p class="pdfnote">' + esc(b.text) + '</p>';
@@ -1116,10 +1143,107 @@ function pdfRender(){
   var sub = el('pdfSub'); if (sub) sub.textContent = got + ' of ' + all + ' ticked';
   lsSet('pdfsum:' + pdfCur.f.id, { done: got, total: all });
   box.onclick = function(e){ var tr = e.target.closest('tr[data-pk]'); if (!tr || !pdfCur) return;
-    var k = tr.getAttribute('data-pk'), t = nowSec(), st2 = pdfCur.st; st2.un = st2.un || {};
-    if (st2.done[k]){ delete st2.done[k]; st2.un[k] = t; } else { st2.done[k] = t; delete st2.un[k]; }
-    st2.t = Date.now(); lsSet(progKey(pdfCur.f.id), encodeProg(st2)); var y = v.scrollTop; pdfRender(); v.scrollTop = y;
-    clearTimeout(pdfTimer); pdfTimer = setTimeout(pdfSync, 800); };
+    pdfToggle(tr.getAttribute('data-pk')); };
+}
+function pdfToggle(k){
+  var v = el('pdfv'), t = nowSec(), st2 = pdfCur.st; st2.un = st2.un || {};
+  if (st2.done[k]){ delete st2.done[k]; st2.un[k] = t; } else { st2.done[k] = t; delete st2.un[k]; }
+  st2.t = Date.now(); lsSet(progKey(pdfCur.f.id), encodeProg(st2)); var y = v.scrollTop; pdfRender(); v.scrollTop = y;
+  clearTimeout(pdfTimer); pdfTimer = setTimeout(pdfSync, 800);
+}
+// ---- Post bottom miters (posts on rock): a PDF with a "Cut blank / Face down / To fence" table, a block table, How to cut and Watch for.
+// Tabs for the shop: Saw setup (a card per post), Cut list, Corner check, Blocks, How to. Ticks: cut, corners checked, blocks on.
+function miterParse(lines){
+  var tx = function(l){ return l.cells.map(function(c){ return c.t; }).join(' '); };
+  var hi = -1; lines.forEach(function(l, i){ if (hi < 0 && l.cells.some(function(c){ return /^face down$/i.test(c.t); }) && l.cells.some(function(c){ return /^to fence$/i.test(c.t); })) hi = i; });
+  if (hi < 0) return null;
+  var table = function(i){ var head = lines[i].cells, rows = [];
+    for (var j = i + 1; j < lines.length && lines[j].cells.length >= 3 && lines[j].page === lines[i].page; j++){
+      var o = {}; lines[j].cells.forEach(function(c){ var k = 0; head.forEach(function(h, q){ if (h.x <= c.x + 6) k = q; }); var n = head[k].t.toLowerCase(); o[n] = (o[n] ? o[n] + ' ' : '') + c.t; }); rows.push(o); }
+    return { rows: rows, end: j }; };
+  var t1 = table(hi), M = { title: tx(lines[0]), sub: hi > 1 ? tx(lines[1]) : '', posts: [], steps: [], watch: [], blkIntro: '', blkTitle: '' };
+  var num = function(s){ var m = /(\d+)/.exec(s || ''); return m ? +m[1] : null; };
+  t1.rows.forEach(function(r){ var name = r.post || ''; if (!/^post\b/i.test(name)) return;
+    M.posts.push({ name: name, n: num(name), blank: r['cut blank'] || '', down: r['face down'] || '', fence: r['to fence'] || '', miter: r.miter || '', mlong: r['miter long pt'] || '', bevel: r.bevel || '', lc: (r['long corner'] || '').toUpperCase(),
+      c: { NW: r.nw || '', NE: r.ne || '', SE: r.se || '', SW: r.sw || '' }, notes: [] }); });
+  var bi = -1; lines.forEach(function(l, i){ if (bi < 0 && l.cells.some(function(c){ return /^block faces$/i.test(c.t); })) bi = i; });
+  if (bi >= 0){ var hd = lines[bi].cells.map(function(c){ return c.t; }); M.blkHead = hd;
+    if (bi >= 2 && /blocks/i.test(tx(lines[bi - 2]))) M.blkTitle = tx(lines[bi - 2]);
+    if (bi >= 1 && !/blocks$/i.test(tx(lines[bi - 1]))) M.blkIntro = tx(lines[bi - 1]);
+    table(bi).rows.forEach(function(r){ var p = M.posts.filter(function(x){ return x.name === r.post; })[0] || M.posts.filter(function(x){ return x.n === num(r.post); })[0]; if (!p) return;
+      p.faces = r['block faces'] || ''; p.blk = hd.slice(2).map(function(h){ return { h: h, v: r[h.toLowerCase()] || '' }; }); }); }
+  // How to cut: "1. ROUGH CUT" headings with the text under them; Watch for: the sentences after that heading
+  var mode = null;
+  lines.forEach(function(l, i){ if (i < t1.end && i >= hi) return; var t = tx(l);
+    if (/^how to cut$/i.test(t)){ mode = 'how'; return; } if (/^watch for$/i.test(t)){ mode = 'watch'; return; }
+    if (/^[A-Z][A-Z ]+$/.test(t) && !/^\d/.test(t)){ mode = null; return; }
+    if (mode === 'how'){ var m = /^(\d+)\.\s*(.+)$/.exec(t); if (m) M.steps.push({ n: +m[1], h: m[2], t: '' }); else if (M.steps.length) M.steps[M.steps.length - 1].t += (M.steps[M.steps.length - 1].t ? ' ' : '') + t; }
+    else if (mode === 'watch') M.watch.push(t); });
+  // per-post notes: "Post 1: …" / "Posts 4, 5 and 7: …"
+  M.watch.join(' ').replace(/\.\s+(?=[A-Z])/g, '.\n').split('\n').forEach(function(sen){ var m = /^Posts?\s+([\d,\s]+(?:and\s+\d+)?)\s*:\s*(.+)$/i.exec(sen.trim()); if (!m) return;
+    (m[1].match(/\d+/g) || []).forEach(function(d){ M.posts.forEach(function(p){ if (p.n === +d) p.notes.push(m[2].replace(/^./, function(c){ return c.toUpperCase(); })); }); }); });
+  return M.posts.length ? M : null;
+}
+var MITER_OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
+// the cut end as it lies on the saw: Face down on the table, To fence against the fence, the long corner dotted
+function miterFig(p){
+  var d = p.down.toUpperCase(), f = p.fence.toUpperCase(); if (!MITER_OPP[d] || !MITER_OPP[f]) return '';
+  var side = {}; side[d] = 'b'; side[f] = 'r'; side[MITER_OPP[d]] = 't'; side[MITER_OPP[f]] = 'l';
+  var X = 52, Y = 34, S = 86, pos = { b: [X + S / 2, Y + S + 30], r: [X + S + 22, Y + S / 2 + 8], t: [X + S / 2, Y - 10], l: [X - 20, Y + S / 2 + 8] };
+  var lab = Object.keys(side).map(function(k){ var q = pos[side[k]], big = side[k] === 'b' || side[k] === 'r';
+    return '<text x="' + q[0] + '" y="' + q[1] + '" text-anchor="middle" font-size="' + (big ? 26 : 17) + '" font-weight="900" fill="' + (big ? '#0F1E29' : '#8A99A6') + '">' + k + '</text>'; }).join('');
+  var lc = p.lc, dot = '';
+  if (lc.length === 2 && side[lc[0]] && side[lc[1]]){ var ss = side[lc[0]] + side[lc[1]], cx = /l/.test(ss) ? X : /r/.test(ss) ? X + S : null, cy = /t/.test(ss) ? Y : /b/.test(ss) ? Y + S : null;
+    if (cx != null && cy != null) dot = '<circle cx="' + cx + '" cy="' + cy + '" r="9" fill="#1F8FD6" stroke="#fff" stroke-width="3"/>'; }
+  return '<svg class="mfig" viewBox="0 0 210 172" role="img" aria-label="' + esc(d + ' down, ' + f + ' to the fence') + '">' +
+    '<line x1="8" y1="' + (Y + S) + '" x2="' + (X + S + 52) + '" y2="' + (Y + S) + '" stroke="#0F1E29" stroke-width="5"/><text x="10" y="' + (Y + S + 18) + '" font-size="12" font-weight="700" fill="#5B6B78">table</text>' +
+    '<line x1="' + (X + S) + '" y1="4" x2="' + (X + S) + '" y2="' + (Y + S) + '" stroke="#0F1E29" stroke-width="5"/><text x="' + (X + S + 8) + '" y="16" font-size="12" font-weight="700" fill="#5B6B78">fence</text>' +
+    '<rect x="' + X + '" y="' + Y + '" width="' + S + '" height="' + S + '" fill="#E4E9EE" stroke="#0F1E29" stroke-width="2.5"/>' + lab + dot + '</svg>';
+}
+function miterRender(v, box){
+  var M = pdfCur.miter, st = pdfCur.st, P = M.posts, on = function(k){ return !!st.done[k]; };
+  var kc = function(p){ return 'M:cut:' + p.name; }, kk = function(p){ return 'M:chk:' + p.name; }, kb = function(p){ return 'M:blk:' + p.name; };
+  var cnt = function(f){ return P.filter(function(p){ return on(f(p)); }).length; }, hasB = P.some(function(p){ return p.faces != null; });
+  var nC = cnt(kc), nK = cnt(kk), nB = hasB ? cnt(kb) : 0, all = P.length * (hasB ? 3 : 2), got = nC + nK + nB;
+  var tabs = [['saw', 'Saw setup', nC], ['list', 'Cut list', nC], ['chk', 'Corner check', nK]].concat(hasB ? [['blk', 'Blocks', nB]] : []).concat([['how', 'How to', null]]);
+  var T = pdfCur.tab; if (!tabs.some(function(t){ return t[0] === T; })) T = pdfCur.tab = 'saw';
+  var bar = '<div class="tabs mtabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (t[0] === T ? ' on' : '') + (t[2] != null && t[2] === P.length ? ' full' : '') + '" data-mtab="' + t[0] + '">' + t[1] + (t[2] != null ? '<small>' + t[2] + '/' + P.length + '</small>' : '') + '</button>'; }).join('') + '</div>';
+  var fr = function(t){ return measure(String(t || '').replace(/(\d+)\s+(\d+\/\d+)/g, '$1\u00a0$2')); };
+  var deg = function(t){ return esc(String(t || '').replace(/\s*deg\b/i, '°')); };
+  var bx = function(k, lab){ var o = on(k); return '<td class="chk' + (o ? ' on' : '') + '" data-pk="' + esc(k) + '"><span class="box" role="checkbox" aria-checked="' + o + '" aria-label="' + lab + '">✓</span></td>'; };
+  var square = function(p){ return /^square$/i.test(p.mlong) || (/^any$/i.test(p.down) && parseFloat(p.miter) === 0); };
+  var notes = function(p){ return p.notes.map(function(n){ return '<div class="mwarn">' + esc(n) + '</div>'; }).join(''); };
+  var body = '';
+  if (T === 'saw'){
+    body = (M.sub ? '<p class="pdfnote">' + esc(M.sub) + '</p>' : '') + '<div class="mgrid">' + P.map(function(p){ var o = on(kc(p)), sq = square(p);
+      return '<div class="mcard' + (o ? ' mdone' : '') + '"><div class="mhd"><b>' + esc(p.name) + '</b><span class="mlen">' + fr(p.blank) + '</span></div>' +
+        (sq ? '<div class="msq"><b>Square cut</b><span>No miter, no bevel. Any face down.</span></div>' :
+        '<div class="mbody">' + miterFig(p) + '<div class="mset">' +
+          '<div><span>Face down</span><b>' + esc(p.down) + '</b></div><div><span>To fence</span><b>' + esc(p.fence) + '</b></div>' +
+          '<div><span>Miter</span><b>' + deg(p.miter) + '</b><em>' + (parseFloat(p.miter) ? 'long pt ' + esc(p.mlong === 'front' ? 'front (toward you)' : p.mlong === 'fence' ? 'at the fence' : p.mlong) : 'no miter') + '</em></div>' +
+          '<div><span>Bevel</span><b>' + deg(p.bevel) + '</b><em>' + (parseFloat(p.bevel) ? 'blade left · long corner ' + esc(p.lc) : 'no bevel') + '</em></div></div></div>' +
+          '<div class="mtape">Hook the tape on <b>' + esc(p.lc) + '</b> (blue dot), measure <b>' + fr(p.blank) + '</b> toward TOP, cut the top square.</div>') +
+        notes(p) + '<button type="button" class="mcut' + (o ? ' on' : '') + '" data-pk="' + esc(kc(p)) + '">' + (o ? '✓ Cut' : 'Tap when cut') + '</button></div>'; }).join('') + '</div>';
+  } else if (T === 'list'){
+    body = '<div class="pdftbl"><table class="sheet pdfsheet mtbl"><tr class="hdr"><td class="c b">Post</td><td class="c b">✓</td><td class="c b">Cut blank</td><td class="c b">Face down</td><td class="c b">To fence</td><td class="c b">Miter</td><td class="c b">Miter long pt</td><td class="c b">Bevel</td><td class="c b">Long corner</td></tr>' +
+      P.map(function(p, i){ var o = on(kc(p)); return '<tr class="data' + (o ? ' rowdone' : '') + '"' + ' style="background:' + (i % 2 ? '#FFF2CC' : '#fff') + '"><td class="c b big">' + esc(p.name) + '</td>' + bx(kc(p), 'Cut') + '<td class="c b big">' + fr(p.blank) + '</td><td class="c b big">' + esc(p.down) + '</td><td class="c b big">' + esc(p.fence) + '</td><td class="c b">' + deg(p.miter) + '</td><td class="c">' + esc(p.mlong) + '</td><td class="c b">' + deg(p.bevel) + '</td><td class="c b big">' + esc(p.lc.length === 2 ? p.lc : p.lc.toLowerCase()) + '</td></tr>'; }).join('') + '</table></div>';
+  } else if (T === 'chk'){
+    body = '<p class="pdfnote">Measure each corner from the square top end. The long corner (blue) should match the Cut blank.</p><div class="pdftbl"><table class="sheet pdfsheet mtbl"><tr class="hdr"><td class="c b">Post</td><td class="c b">Cut blank</td><td class="c b">NW</td><td class="c b">NE</td><td class="c b">SE</td><td class="c b">SW</td><td class="c b">✓</td></tr>' +
+      P.map(function(p, i){ var o = on(kk(p)); return '<tr class="data' + (o ? ' rowdone' : '') + '"' + ' style="background:' + (i % 2 ? '#FFF2CC' : '#fff') + '"><td class="c b big">' + esc(p.name) + '</td><td class="c">' + fr(p.blank) + '</td>' +
+        ['NW', 'NE', 'SE', 'SW'].map(function(c){ return '<td class="c b big' + (p.lc === c ? ' mlc' : '') + '">' + fr(p.c[c]) + '</td>'; }).join('') + bx(kk(p), 'Checked') + '</tr>'; }).join('') + '</table></div>';
+  } else if (T === 'blk'){
+    var bh = (M.blkHead || []).slice(2);
+    body = (M.blkIntro ? '<p class="pdfnote">' + esc(M.blkIntro) + '</p>' : '') + '<div class="pdftbl"><table class="sheet pdfsheet mtbl"><tr class="hdr"><td class="c b">Post</td><td class="c b">✓</td><td class="c b">Block faces</td>' + bh.map(function(h){ return '<td class="c b">' + esc(h) + '</td>'; }).join('') + '</tr>' +
+      P.map(function(p, i){ var o = on(kb(p)); return '<tr class="data' + (o ? ' rowdone' : '') + '"' + ' style="background:' + (i % 2 ? '#FFF2CC' : '#fff') + '"><td class="c b big">' + esc(p.name) + '</td>' + bx(kb(p), 'Blocks on') + '<td class="c b big">' + esc(p.faces || '—') + '</td>' + (p.blk || []).map(function(b){ return '<td class="c b big">' + fr(b.v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+  } else {
+    body = '<div class="mhow">' + M.steps.map(function(s){ return '<div class="mstep"><span class="mn">' + s.n + '</span><div><b>' + esc(s.h) + '</b><p>' + esc(s.t) + '</p></div></div>'; }).join('') + '</div>' +
+      (M.watch.length ? '<h3 class="pdfh">Watch for</h3>' + M.watch.map(function(w){ return '<p class="pdfnote mwatch">' + esc(w) + '</p>'; }).join('') : '');
+  }
+  box.innerHTML = noteBanner(pdfCur.f.id) + bar + body + (T !== 'how' ? '<div class="pdfhint">Tap a box when it’s done. Tap again to undo.</div>' : '');
+  var sub = el('pdfSub'); if (sub) sub.textContent = got + ' of ' + all + ' ticked';
+  lsSet('pdfsum:' + pdfCur.f.id, { done: got, total: all });
+  box.onclick = function(e){ var t = e.target.closest('[data-mtab]'); if (t){ pdfCur.tab = t.getAttribute('data-mtab'); pdfRender(); v.scrollTop = 0; return; }
+    var k = e.target.closest('[data-pk]'); if (k) pdfToggle(k.getAttribute('data-pk')); };
 }
 // ticks shared between tablets the same way as a job's: merged box by box, the latest change wins
 function pdfSync(){
