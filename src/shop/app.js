@@ -590,7 +590,8 @@ function railScreens(sd){
   info('Screen post height', len(setting(/^screen post ht/i)), 'hilab');
   info('Glass channel block', len(setting(/^glass channel block ht/i)), 'hilab');
   info('Double channel', dd !== '' ? len(dd) + '" down' : '', 'hilab');
-  info('Post profile', setting(/^post profile/i), 'hilab');
+  if (setting(/^end post profile/i) !== '' || setting(/^mid post profile/i) !== ''){ info('End post profile', setting(/^end post profile/i), 'hilab'); info('Mid post profile', setting(/^mid post profile/i), 'hilab'); }
+  else info('Post profile', setting(/^post profile/i), 'hilab');
   var np = rails.reduce(function(t, rr){ return t + (+get(rr, 'posts') || 0); }, 0);
   info('Posts', (np ? np + ' · ' : '') + 'cut on the Custom posts tab');
   R++;
@@ -602,7 +603,7 @@ function railScreens(sd){
     put(6, len(String(get(rr, 'double channel')).split('·')[0]), o); put(7, '', { css: z });
     put(8, len(get(rr, 'left end')), o); put(9, len(get(rr, 'right end')), o); });
   fake.maxR = R;
-  var prof = {}; rails.forEach(function(rr){ prof[String(v(rr, 1)).trim()] = String(get(rr, 'profile') || setting(/^post profile/i) || '').trim(); });
+  var prof = {}; rails.forEach(function(rr){ prof[String(v(rr, 1)).trim()] = String(get(rr, 'profile') || setting(/^(end )?post profile/i) || '').trim(); });
   return { fake: fake, dd: +dd || 0, tags: rails.map(function(rr){ return String(v(rr, 1)).trim(); }), prof: prof };
 }
 // a value from a sheet's info block: the first filled cell to the right of a label

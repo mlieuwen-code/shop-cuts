@@ -886,7 +886,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.2.425', toastT = null;
+var VERSION = '12.2.453', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1457,7 +1457,8 @@ function railScreens(sd){
   info('Screen post height', len(setting(/^screen post ht/i)), 'hilab');
   info('Glass channel block', len(setting(/^glass channel block ht/i)), 'hilab');
   info('Double channel', dd !== '' ? len(dd) + '" down' : '', 'hilab');
-  info('Post profile', setting(/^post profile/i), 'hilab');
+  if (setting(/^end post profile/i) !== '' || setting(/^mid post profile/i) !== ''){ info('End post profile', setting(/^end post profile/i), 'hilab'); info('Mid post profile', setting(/^mid post profile/i), 'hilab'); }
+  else info('Post profile', setting(/^post profile/i), 'hilab');
   var np = rails.reduce(function(t, rr){ return t + (+get(rr, 'posts') || 0); }, 0);
   info('Posts', (np ? np + ' · ' : '') + 'cut on the Custom posts tab');
   R++;
@@ -1469,7 +1470,7 @@ function railScreens(sd){
     put(6, len(String(get(rr, 'double channel')).split('·')[0]), o); put(7, '', { css: z });
     put(8, len(get(rr, 'left end')), o); put(9, len(get(rr, 'right end')), o); });
   fake.maxR = R;
-  var prof = {}; rails.forEach(function(rr){ prof[String(v(rr, 1)).trim()] = String(get(rr, 'profile') || setting(/^post profile/i) || '').trim(); });
+  var prof = {}; rails.forEach(function(rr){ prof[String(v(rr, 1)).trim()] = String(get(rr, 'profile') || setting(/^(end )?post profile/i) || '').trim(); });
   return { fake: fake, dd: +dd || 0, tags: rails.map(function(rr){ return String(v(rr, 1)).trim(); }), prof: prof };
 }
 // a value from a sheet's info block: the first filled cell to the right of a label
