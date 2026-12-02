@@ -602,7 +602,8 @@ function railScreens(sd){
     put(6, len(String(get(rr, 'double channel')).split('·')[0]), o); put(7, '', { css: z });
     put(8, len(get(rr, 'left end')), o); put(9, len(get(rr, 'right end')), o); });
   fake.maxR = R;
-  return { fake: fake, dd: +dd || 0, tags: rails.map(function(rr){ return String(v(rr, 1)).trim(); }) };
+  var prof = {}; rails.forEach(function(rr){ prof[String(v(rr, 1)).trim()] = String(get(rr, 'profile') || setting(/^post profile/i) || '').trim(); });
+  return { fake: fake, dd: +dd || 0, tags: rails.map(function(rr){ return String(v(rr, 1)).trim(); }), prof: prof };
 }
 // a value from a sheet's info block: the first filled cell to the right of a label
 function sheetInfo(sd, re){
@@ -733,10 +734,13 @@ function shopSheets(book){
 }
 function shopSheets2(book){
   var list = [];
+  // privacy screens: read each screen rail's post profile first, so the custom posts know which end posts are 3x2
+  var scrSh = book.sheets.filter(function(s){ return s.name === 'SCREENS'; })[0];
+  return (scrSh ? parseSheet(book, scrSh) : Promise.resolve(null)).then(function(ssd){ var rs0 = ssd ? railScreens(ssd) : null; SCR_PROF = (rs0 && rs0.prof) || {};
   return Promise.all(SHOP.map(function(d){
     var sh = book.sheets.filter(function(s){ return s.name === d.n; })[0]; if (!sh) return null;
     return parseSheet(book, sh).then(function(sd){ if (d.always || (d.has && d.has(sd)) || (sh.state === 'visible' && !(d.has === screenUnits))) return { sh: sh, sd: sd, label: d.label, view: d.view }; return null; });
-  })).then(function(a){
+  })); }).then(function(a){
     list = a.filter(Boolean).map(function(it){ var fp = it.sh.name === 'POST SHEET' ? fencePosts(book, it) : null; return fp ? Object.assign({}, it, { sd: fp, sh: Object.assign({}, it.sh, { pa: '' }), fence: 1 }) : it; });
     var cpi = list.map(function(x){ return x.sh.name; }).indexOf('CUSTOM POST CUT');
     if (cpi >= 0){ var ctx = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0], cf = customFake(list[cpi].sd, ctx && /fascia/i.test(String(sheetInfo(ctx.sd, /^mount$/i)))); if (cf) list[cpi] = Object.assign({}, list[cpi], { sd: cf, sh: Object.assign({}, list[cpi].sh, { pa: '' }), cpFake: 1 }); else list.splice(cpi, 1); }   // no custom posts: no tab
@@ -1544,8 +1548,12 @@ function customRails(sd){
       cut: cpNum(get(r, 'post cut')), bl: cpNum(get(r, 'block l')), br: cpNum(get(r, 'block r'))
     });
   }
+  // a 3x2 privacy screen: its two end posts are 3x2 (the mids stay 2x2), so their type reads "3x2 DFL" etc.
+  rails.forEach(function(rl){ if (!/3x2/i.test(SCR_PROF[rl.tag] || '')) return; var n = rl.posts.length;
+    rl.posts.forEach(function(p, i){ if ((i === 0 || i === n - 1 || /end/i.test(p.pos)) && !/3x2/i.test(p.type)) p.type = '3x2 ' + p.type; }); });
   return rails.filter(function(x){ return x.posts.length; });
 }
+var SCR_PROF = {};
 // the rail's line on the CUT SHEET: channel pieces (L→R), top rail and the end labels
 function cutLine(tag){
   var it = cur && cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0]; if (!it) return null;
@@ -1589,6 +1597,7 @@ var FAS_BR = { E: 'df', F: 'sf', I6: 'sf', M: 'df', EC: 'df', IC: 'sf', FC: 'fc'
 function fasBracket(type){
   var k = String(type || '').toUpperCase().replace(/-[LR]$/, '').replace(/\s+/g, ''), fam = FAS_BR[k] || (/M$/.test(k) ? 'df' : 'df');
   var weld = /^3X2/.test(k) || fam === 'fc';
+  if (/^3X2/.test(k) && !FAS_BR[k]) return { fam: 'df', weld: true, label: 'L 2x3 angle · weld-on' };   // 3x2 screen end posts
   return { fam: fam, weld: weld, label: (fam === 'fc' ? 'FC 5x3 angle flange' : fam === 'sf' ? 'Single flange' : 'Double flange') + ' · ' + (weld ? 'weld-on' : 'screw-on') };
 }
 function cutInfo(re){
