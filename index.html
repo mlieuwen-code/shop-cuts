@@ -383,6 +383,8 @@ body.pdfopen{overflow:hidden}
 #pdfv .mcut{min-height:56px;border-radius:14px;border:2px solid #C9D3DC;background:#fff;font-size:18px;font-weight:900;cursor:pointer;color:#0F1E29}
 #pdfv .mcut.on{background:#2E9E5B;border-color:#2E9E5B;color:#fff}
 #pdfv table.mtbl tr.data:not(.rowdone) td:not(.chk.on){background:inherit}
+#pdfv td.mtopc{padding:4px!important;width:160px}#pdfv .mtop{width:150px;height:150px;display:block;margin:0 auto}
+#pdfv .mkey .mkb{display:inline-block;width:18px;height:10px;background:#1F8FD6;border:1.5px solid #0F1E29;vertical-align:middle}#pdfv .mkey .mkr{display:inline-block;width:26px;height:0;border-top:6px dashed #9FB0BE;vertical-align:middle}
 #pdfv table.mtbl td.mlc{color:#1F8FD6;text-decoration:underline;text-decoration-thickness:3px}
 #pdfv .mhow{display:flex;flex-direction:column;gap:10px}
 #pdfv .mstep{display:flex;gap:12px;background:#fff;border-radius:14px;padding:12px 14px;align-items:flex-start}
@@ -910,7 +912,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.2.733', toastT = null;
+var VERSION = '12.2.743', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1200,6 +1202,18 @@ function miterFig(p){
     '<line x1="' + (X + S) + '" y1="4" x2="' + (X + S) + '" y2="' + (Y + S) + '" stroke="#0F1E29" stroke-width="5"/><text x="' + (X + S + 8) + '" y="16" font-size="12" font-weight="700" fill="#5B6B78">fence</text>' +
     '<rect x="' + X + '" y="' + Y + '" width="' + S + '" height="' + S + '" fill="#E4E9EE" stroke="#0F1E29" stroke-width="2.5"/>' + lab + dot + '</svg>';
 }
+// looking down on the post from the top: N up, E right (the faces as marked, clockwise). Channel blocks on the block faces, with the rail running off them.
+function miterTop(p){
+  var F = String(p.faces || '').toUpperCase().match(/\b[NESW]\b/g) || [], X = 45, Y = 45, S = 40;
+  var blk = F.map(function(k){ var w = 18, d = 9, r = { N: [X + (S - w) / 2, Y - d, w, d], S: [X + (S - w) / 2, Y + S, w, d], E: [X + S, Y + (S - w) / 2, d, w], W: [X - d, Y + (S - w) / 2, d, w] }[k];
+    var rl = { N: [X + S / 2, Y - d, X + S / 2, 0], S: [X + S / 2, Y + S + d, X + S / 2, 130], E: [X + S + d, Y + S / 2, 130, Y + S / 2], W: [X - d, Y + S / 2, 0, Y + S / 2] }[k];
+    return '<line x1="' + rl[0] + '" y1="' + rl[1] + '" x2="' + rl[2] + '" y2="' + rl[3] + '" stroke="#9FB0BE" stroke-width="7" stroke-dasharray="6 4"/><rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" fill="#1F8FD6" stroke="#0F1E29" stroke-width="1.5"/>'; }).join('');
+  var lab = ['N', 'E', 'S', 'W'].map(function(k){ var on = F.indexOf(k) >= 0;
+    var q = on ? { N: [X + S / 2 + 18, Y - 12], S: [X + S / 2 + 18, Y + S + 24], E: [X + S + 16, Y + S / 2 - 14], W: [X - 16, Y + S / 2 - 14] }[k] : { N: [X + S / 2, Y - 9], S: [X + S / 2, Y + S + 21], E: [X + S + 14, Y + S / 2 + 6], W: [X - 14, Y + S / 2 + 6] }[k];
+    return '<text x="' + q[0] + '" y="' + q[1] + '" text-anchor="middle" font-size="' + (on ? 17 : 14) + '" font-weight="900" fill="' + (on ? '#0F1E29' : '#8A99A6') + '">' + k + '</text>'; }).join('');
+  return '<svg class="mtop" viewBox="0 0 130 130" role="img" aria-label="' + esc('Top view, blocks on ' + (F.join(' and ') || 'no faces')) + '">' + blk +
+    '<rect x="' + X + '" y="' + Y + '" width="' + S + '" height="' + S + '" fill="#E4E9EE" stroke="#0F1E29" stroke-width="2.5"/>' + lab + '</svg>';
+}
 function miterRender(v, box){
   var M = pdfCur.miter, st = pdfCur.st, P = M.posts, on = function(k){ return !!st.done[k]; };
   var kc = function(p){ return 'M:cut:' + p.name; }, kk = function(p){ return 'M:chk:' + p.name; }, kb = function(p){ return 'M:blk:' + p.name; };
@@ -1233,8 +1247,8 @@ function miterRender(v, box){
         ['NW', 'NE', 'SE', 'SW'].map(function(c){ return '<td class="c b big' + (p.lc === c ? ' mlc' : '') + '">' + fr(p.c[c]) + '</td>'; }).join('') + bx(kk(p), 'Checked') + '</tr>'; }).join('') + '</table></div>';
   } else if (T === 'blk'){
     var bh = (M.blkHead || []).slice(2);
-    body = (M.blkIntro ? '<p class="pdfnote">' + esc(M.blkIntro) + '</p>' : '') + '<div class="pdftbl"><table class="sheet pdfsheet mtbl"><tr class="hdr"><td class="c b">Post</td><td class="c b">✓</td><td class="c b">Block faces</td>' + bh.map(function(h){ return '<td class="c b">' + esc(h) + '</td>'; }).join('') + '</tr>' +
-      P.map(function(p, i){ var o = on(kb(p)); return '<tr class="data' + (o ? ' rowdone' : '') + '"' + ' style="background:' + (i % 2 ? '#FFF2CC' : '#fff') + '"><td class="c b big">' + esc(p.name) + '</td>' + bx(kb(p), 'Blocks on') + '<td class="c b big">' + esc(p.faces || '—') + '</td>' + (p.blk || []).map(function(b){ return '<td class="c b big">' + fr(b.v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+    body = (M.blkIntro ? '<p class="pdfnote">' + esc(M.blkIntro) + '</p>' : '') + '<p class="pdfnote mkey"><span class="mkb"></span> Channel block &nbsp; <span class="mkr"></span> Rail &nbsp;·&nbsp; Top view: looking down on the top of the post, N up</p><div class="pdftbl"><table class="sheet pdfsheet mtbl"><tr class="hdr"><td class="c b">Post</td><td class="c b">✓</td><td class="c b">Top view</td><td class="c b">Block faces</td>' + bh.map(function(h){ return '<td class="c b">' + esc(h) + '</td>'; }).join('') + '</tr>' +
+      P.map(function(p, i){ var o = on(kb(p)); return '<tr class="data' + (o ? ' rowdone' : '') + '"' + ' style="background:' + (i % 2 ? '#FFF2CC' : '#fff') + '"><td class="c b big">' + esc(p.name) + '</td>' + bx(kb(p), 'Blocks on') + '<td class="c mtopc">' + miterTop(p) + '</td><td class="c b big">' + esc(p.faces || '—') + '</td>' + (p.blk || []).map(function(b){ return '<td class="c b big">' + fr(b.v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
   } else {
     body = '<div class="mhow">' + M.steps.map(function(s){ return '<div class="mstep"><span class="mn">' + s.n + '</span><div><b>' + esc(s.h) + '</b><p>' + esc(s.t) + '</p></div></div>'; }).join('') + '</div>' +
       (M.watch.length ? '<h3 class="pdfh">Watch for</h3>' + M.watch.map(function(w){ return '<p class="pdfnote mwatch">' + esc(w) + '</p>'; }).join('') : '');
