@@ -71,8 +71,8 @@ function api(action, extra){
 var jobs = [], doneJobs = null, DONE_DAYS = 50, holdJobs = lsGet('shop-hold') || [], pdfJobs = lsGet('shop-pdfs') || [], jobNotes = lsGet('shop-notes') || {};
 // the manager's note on a job: shown on its card and at the top of the job on every tab
 function noteOf(id){ var n = jobNotes[id]; return n && n.t ? n.t : ''; }
-function noteLine(id){ var t = noteOf(id); return t ? '<span class="jnote"><b>Note</b>' + esc(t) + '</span>' : ''; }
-function noteBanner(id){ var t = noteOf(id); return t ? '<div class="jobnote"><b>Note</b><span>' + esc(t) + '</span></div>' : ''; }
+function noteLine(id){ var t = noteOf(id); return t ? '<span class="jnote"><b>Special instructions</b>' + esc(t) + '</span>' : ''; }
+function noteBanner(id){ var t = noteOf(id); return t ? '<div class="jobnote"><b>Special instructions</b><span>' + esc(t) + '</span></div>' : ''; }
 // priority order set from the manager screen (file ids, most urgent first); other jobs follow, newest first
 var prio = lsGet('shop-prio') || [];
 // the office's own order for the other jobs (manager screen); used inside In progress and Not started, ahead of the automatic order
@@ -2300,14 +2300,14 @@ function noteBtn(id){ var has = !!noteOf(id); return '<button type="button" clas
 function noteEditor(id){
   var t = noteOf(id);
   return (t && noteEdit !== id ? '<div class="pnoteshow">' + esc(t) + '</div>' : '') + (noteEdit !== id ? '' :
-    '<div class="pnoteed"><textarea id="noteTa" maxlength="300" rows="2" placeholder="Instruction for the shop, e.g. Cut the 10s first, glass comes Tuesday">' + esc(t) + '</textarea>' +
-    '<div class="pnoterow"><button type="button" class="rmsend" data-note="' + esc(id) + '" data-na="save">Save note</button>' + (t ? '<button type="button" class="pclear" data-note="' + esc(id) + '" data-na="clear">Remove note</button>' : '') + '</div></div>');
+    '<div class="pnoteed"><textarea id="noteTa" maxlength="300" rows="2" placeholder="Special instructions for the shop, e.g. Cut the 10s first, glass comes Tuesday">' + esc(t) + '</textarea>' +
+    '<div class="pnoterow"><button type="button" class="rmsend" data-note="' + esc(id) + '" data-na="save">Save instructions</button>' + (t ? '<button type="button" class="pclear" data-note="' + esc(id) + '" data-na="clear">Remove</button>' : '') + '</div></div>');
 }
 function saveNote(id, text){
   text = String(text || '').trim().slice(0, 300);
   var prev = jobNotes[id]; if (text) jobNotes[id] = { t: text, at: Date.now() }; else delete jobNotes[id];
   lsSet('shop-notes', jobNotes); noteEdit = null; renderPrio(); renderList(false);
-  api('noteset', { id: id, note: text }).then(function(r){ if (r && r.notes){ jobNotes = r.notes; lsSet('shop-notes', jobNotes); } toast(text ? '✓ Note saved · the tablets show it within a minute' : '✓ Note removed'); renderPrio(); },
+  api('noteset', { id: id, note: text }).then(function(r){ if (r && r.notes){ jobNotes = r.notes; lsSet('shop-notes', jobNotes); } toast(text ? '✓ Instructions saved · the tablets show them within a minute' : '✓ Instructions removed'); renderPrio(); },
     function(e){ if (prev) jobNotes[id] = prev; else delete jobNotes[id]; lsSet('shop-notes', jobNotes); renderPrio(); toast('Couldn’t save the note (' + (e.message || 'no signal') + ')'); });
 }
 function renderPrio(){
@@ -2322,13 +2322,20 @@ function renderPrio(){
     return '<div class="prow"><span class="pnum">' + (i + 1) + '</span><span class="pname">' + nm(ids[id]) + '</span>' +
       '<button type="button" class="pbtn" data-pa="up" data-pi="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">▲</button>' +
       '<button type="button" class="pbtn" data-pa="down" data-pi="' + i + '"' + (i < on.length - 1 ? '' : ' disabled') + ' aria-label="Move down">▼</button>' +
-      noteBtn(id) + '<button type="button" class="pbtn px" data-pa="off" data-pi="' + i + '" aria-label="Take off the priority list">✕</button></div>' + noteEditor(id);
+      '<button type="button" class="pbtn px" data-pa="off" data-pi="' + i + '" aria-label="Take off the priority list">✕</button></div>' + (noteOf(id) ? '<div class="pnoteshow">' + esc(noteOf(id)) + '</div>' : '');
   }).join('') : '<div class="pempty">No priorities set, so the tablets show the newest job first. Add jobs below.</div>';
   el('prioRest').innerHTML = rest.length ? rest.map(function(f){
     return '<div class="prow rest"><span class="pname">' + nm(f) + '</span><span class="pday">' + (f.rm ? 'remake' : 'saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' }))) + '</span>' +
-      noteBtn(f.id) + '<button type="button" class="pbtn padd" data-pa="add" data-id="' + esc(f.id) + '">+ Add</button></div>' + noteEditor(f.id);
+      '<button type="button" class="pbtn padd" data-pa="add" data-id="' + esc(f.id) + '">+ Add</button></div>' + (noteOf(f.id) ? '<div class="pnoteshow">' + esc(noteOf(f.id)) + '</div>' : '');
   }).join('') : '<div class="pempty">Every job and remake is on the list.</div>';
   el('prioClear').hidden = !on.length;
+  // Special instructions: every job (Excel and PDF), jobs with instructions first
+  var all = pdfs.concat(jobs.slice().sort(function(a, b){ return b.updated - a.updated; }));
+  all.sort(function(a, b){ return (noteOf(b.id) ? 1 : 0) - (noteOf(a.id) ? 1 : 0); });
+  if (el('insList')) el('insList').innerHTML = all.length ? all.map(function(f){ var t = noteOf(f.id), ed = noteEdit === f.id;
+    return '<div class="prow rest insrow' + (t ? ' has' : '') + '"><span class="pname">' + nm(f) + '</span>' +
+      '<button type="button" class="pbtn insbtn' + (t ? ' has' : '') + '" data-note="' + esc(f.id) + '">' + (ed ? 'Close' : t ? '✎ Edit' : '+ Add instructions') + '</button></div>' + noteEditor(f.id);
+  }).join('') : '<div class="pempty">No jobs in Ready To Fab.</div>';
   return on;
 }
 function renderOrder(){
