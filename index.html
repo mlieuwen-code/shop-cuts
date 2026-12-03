@@ -918,7 +918,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.2.1259', toastT = null;
+var VERSION = '12.3.712', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -2922,10 +2922,31 @@ function counts(it){
   if (WELD){ if (it.sh.name !== 'CUT SHEET') return { d: 0, n: 0 }; var wk = weldRows(it); return { d: wk.filter(function(x){ return cur.w.done[x.key]; }).length, n: wk.length }; }
   var ks = itemKeys(it), d = ks.filter(function(k){ return cur.done[it.sh.name + '|' + k]; }).length; return { d: d, n: ks.length }; }
 // tab badge: on the Screens and Custom posts tabs count whole screens / posts (a row is done when all its boxes are), not boxes
+// tab badges count things, not boxes: the Posts tab counts posts, every other tab counts rows (rails, units, panels, screens)
 function tabCounts(it){
-  if (WELD || !(it.railScr || it.cpFake)) return counts(it);
-  var rows = {}; Object.keys(it.L.chk).forEach(function(k){ var r = k.split(':')[0]; (rows[r] = rows[r] || []).push(it.sh.name + '|c' + k); });
+  if (WELD || it.view) return counts(it);
+  var keys = Object.keys(it.L.chk); if (!keys.length) return counts(it);
+  if (it.label === 'Posts') return postCounts(it, keys);
+  var rows = {}; keys.forEach(function(k){ var r = k.split(':')[0]; (rows[r] = rows[r] || []).push(it.sh.name + '|c' + k); });
   var rs = Object.keys(rows); return { n: rs.length, d: rs.filter(function(r){ return rows[r].every(function(k){ return cur.done[k]; }); }).length };
+}
+// Posts: each section (cutting, blocking, bracketing…) has a ✓ header row; a row's Qty says how many posts it is (1 if there's no Qty column).
+// Total = the posts in the cutting sections; done = the posts that are through every section (the least-finished section decides).
+function postCounts(it, keys){
+  var L = it.L, T = function(r, c){ return String(L.txt(r, c) || '').trim(); }, secs = {};
+  keys.forEach(function(k){ var p = k.split(':'), r = +p[0], c = +p[1], h = r - 1;
+    while (h > 0 && T(h, c) !== '✓') h--;
+    var sc = secs[h] = secs[h] || { tot: 0, dn: 0, h: h, title: '' };
+    if (!sc.qc){ sc.qc = -1; for (var q = 1; q <= (it.sd.maxC || 30); q++) if (/^qty$/i.test(T(h, q))){ sc.qc = q; break; }
+      for (var t = h - 1; t > 0 && t >= h - 3 && !sc.title; t--) sc.title = T(t, 1); }
+    var n = sc.qc > 0 ? cpNum(T(r, sc.qc)) : 1; if (!(n > 0)) n = 1;
+    sc.tot += n; if (cur.done[it.sh.name + '|c' + k]) sc.dn += n; });
+  var list = Object.keys(secs).map(function(h){ return secs[h]; }).sort(function(a, b){ return a.h - b.h; });
+  if (!list.length) return counts(it);
+  // the posts themselves: the first section plus any custom posts section; blocking / bracketing / weld-on sections only track progress
+  var tot = list.filter(function(sc, i){ return i === 0 || (/custom posts?$/i.test(sc.title.replace(/^\d+\s*·\s*/, '')) && !/block|bracket/i.test(sc.title)); }).reduce(function(t, sc){ return t + sc.tot; }, 0) || list[0].tot;
+  var f = Math.min.apply(null, list.map(function(sc){ return sc.tot ? sc.dn / sc.tot : 1; }));
+  return { n: tot, d: Math.floor(tot * f + 1e-9) };
 }
 function renderTabs(){
   el('tabs').innerHTML = cur.items.map(function(it, k){
