@@ -693,7 +693,7 @@ function railScreens(sd){
   var get = function(r, k){ return col[k] ? v(r, col[k]) : ''; };
   var setting = function(re){ for (var q = 1; q < H; q++) if (re.test(String(v(q, 1)).trim())) return v(q, 2); return ''; };
   var len = function(x){ return x === '' || x == null ? '' : typeof x === 'number' ? fmt16(x) : String(x).replace(/\s+/g, ' ').trim(); };
-  var N = 9, fake = { cells: {}, hr: {}, hc: {}, w: {}, merges: [], maxR: 0, maxC: N }, R = 0, YEL = 'background:#FFF2CC;';
+  var N = 11, fake = { cells: {}, hr: {}, hc: {}, w: {}, merges: [], maxR: 0, maxC: N }, R = 0, YEL = 'background:#FFF2CC;';
   var put = function(c, val, o){ fake.cells[R + ':' + c] = Object.assign({ v: val }, o || {}); };
   var info = function(lab, val, cls){ if (String(val).trim() === '') return; R++; var z = R % 2 ? '' : YEL; put(1, lab, { c: 1, css: z, cls: cls }); put(2, String(val), { c: 1, b: 1, css: z, cls: cls ? cls.replace('hilab', 'hival') : '' }); fake.merges.push({ r1: R, r2: R, c1: 2, c2: N }); };
   R++; put(1, 'PRIVACY SCREENS', { b: 1 });
@@ -708,12 +708,12 @@ function railScreens(sd){
   info('Posts', (np ? np + ' · ' : '') + 'cut on the Custom posts tab');
   R++;
   R++; put(1, '1 · Cuts');
-  R++; ['Rail', 'Top rail', '✓', 'Glass channel', '✓', 'Double channel', '✓', 'Left end', 'Right end'].forEach(function(t, i){ put(i + 1, t, { c: 1, cls: 'hwrap' }); });
+  R++; ['Rail', 'Top rail', '✓', 'Glass channel', '✓', 'Double channel', '✓', 'Left end', 'Right end', 'Assembled', '✓'].forEach(function(t, i){ put(i + 1, t, { c: 1, cls: 'hwrap' }); });
   rails.forEach(function(rr, i){ R++; var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
     put(1, String(v(rr, 1)).trim(), o); put(2, len(get(rr, 'top rail')), o); put(3, '', { css: z });
     put(4, len(get(rr, 'glass channel')), o); put(5, '', { css: z });
     put(6, len(String(get(rr, 'double channel')).split('·')[0]), o); put(7, '', { css: z });
-    put(8, len(get(rr, 'left end')), o); put(9, len(get(rr, 'right end')), o); });
+    put(8, len(get(rr, 'left end')), o); put(9, len(get(rr, 'right end')), o); put(10, String(v(rr, 1)).trim(), Object.assign({}, o, { cls: 'divl' })); put(11, '', { css: z }); });   // Assembled: one box per screen
   fake.maxR = R;
   var prof = {}; rails.forEach(function(rr){ prof[String(v(rr, 1)).trim()] = String(get(rr, 'profile') || setting(/^(end )?post profile/i) || '').trim(); });
   return { fake: fake, dd: +dd || 0, tags: rails.map(function(rr){ return String(v(rr, 1)).trim(); }), prof: prof, ph: +setting(/^screen post ht/i) || 0 };
@@ -1439,6 +1439,7 @@ function screenItems(){ return cur ? cur.items.filter(function(x){ return SCREEN
 function cutKeys(kind){
   var it = cutItem();
   if (!it && mechItems().length) return mechKeys(kind);
+  if (!it && scrOnly()) return scrOnlyKeys(kind);
   if (!it){
     var out = []; screenItems().forEach(function(si){ Object.keys(si.L.chk).forEach(function(k){ var asm = si.L.chk[k].head === 'Assembled'; if (asm === (kind === 'asm')) out.push(si.sh.name + '|c' + k); }); });
     return out;
@@ -1851,7 +1852,7 @@ function customDiagram(rail){
   // posts: cut length to scale from the top, blocks drawn on the side the sheet gives them
   var cutLabs = [], noteLabs = [];
   P.forEach(function(p, i){
-    var x = xs[i], cut = p.cut || ref, yb = yT + cut * s, fl = isFl(p), pw = PW[i];
+    var x = xs[i], cut = p.cut || ref, yb = yT + cut * s, fl = isFl(p), pw = PW[i], sfl = scrRail && /^fl\b|float/i.test(p.type);   // a floating screen post: no base plate
     o += '<rect x="' + x + '" y="' + yT + '" width="' + pw + '" height="' + (cut * s) + '" fill="' + ink + '"/>';
     if (fas && !fl){ // fascia bracket, 5" tall, its top bh up from the post bottom: double flange (both sides), single flange (channel side),
       // or an FC 5x3 angle on a fascia end (one 3" leg along the fascia toward the channel; the other leg wraps the corner). Weld-on ones show a weld line.
@@ -1863,7 +1864,7 @@ function customDiagram(rail){
       if (!bk.weld) o += '<rect x="' + x + '" y="' + bt + '" width="' + pw + '" height="' + (BR * s) + '" fill="none" stroke="#8A9BA8" stroke-width="2"/>';
       if (bk.fam === 'fc') ov += tx(x + pw / 2 + inw * (pw / 2 + fw + 6), bt + BR * s / 2 + 4, 'FC weld-on', inw > 0 ? 'start' : 'end', 11, 800, '#3B4A56').replace('<text ', '<text paint-order="stroke" stroke="#fff" stroke-width="4" ');
     }
-    else if (!fl){ // end offset plates always run in under the channel; a reverse offset (Rev) runs out the other way.
+    else if (!fl && !sfl){ // end offset plates always run in under the channel; a reverse offset (Rev) runs out the other way.
       // mid plates (Centered / Offset L / Offset R → M, M-Off-L, M-Off-R): the letter is the side the POST sits on, so Offset L's plate runs right
       var inward = i === 0 ? 1 : i === P.length - 1 ? -1 : 0, isEnd = inward !== 0,
           off = isEnd ? (/rev/i.test(p.type) ? -inward : /off/i.test(p.type) ? inward : 0) : (/off-?l\b/i.test(p.type) ? 1 : /off-?r\b/i.test(p.type) ? -1 : 0), pl = 2 * pw, px = x + pw / 2 - pl / 2 + off * (pl / 2 - pw / 2);
@@ -1878,8 +1879,9 @@ function customDiagram(rail){
     while (cutLabs.some(function(q){ return Math.abs(q.x - lxc) < 72 && Math.abs(q.y - ly) < 30; })) ly += 15;   // posts close together: the next cut length drops below, clear of the float note
     cutLabs.push({ x: lxc, y: ly });
     o += tx(x + pw / 2, ly, fmtIn(cut), 'middle', 14, 900, ink);
-    var ny = ly + 15; while (fl && noteLabs.some(function(q){ return Math.abs(q.x - lxc) < 160 && Math.abs(q.y - ny) < 14; })) ny += 15;   // close posts: float notes stack instead of overlapping
-    if (fl) noteLabs.push({ x: lxc, y: ny });
+    var ny = ly + 15; while ((fl || sfl) && noteLabs.some(function(q){ return Math.abs(q.x - lxc) < 160 && Math.abs(q.y - ny) < 14; })) ny += 15;   // close posts: float notes stack instead of overlapping
+    if (fl || sfl) noteLabs.push({ x: lxc, y: ny });
+    if (sfl) o += tx(x + pw / 2, ny, 'FLOAT · no base plate', 'middle', 12, 900, '#C62828');
     if (fl) o += tx(x + pw / 2, ny, cut > ref + 1 / 32 ? 'float · ' + fmtIn(cut - ref) + ' below deck' : 'float · not fastened', 'middle', 11, 700);
   });
   o += ov;   // channel bubbles and shared block labels sit over the posts in narrow sections
@@ -2028,8 +2030,9 @@ function counts(it){
 // tab badges count things, not boxes: the Posts tab counts posts, every other tab counts rows (rails, units, panels, screens)
 function tabCounts(it){
   if (WELD || it.view) return counts(it);
-  var keys = Object.keys(it.L.chk); if (!keys.length) return counts(it);
-  if (it.label === 'Posts') return postCounts(it, keys);
+  var keys = Object.keys(it.L.chk);
+  if (it.label === 'Posts' && (keys.length || cur.items.some(function(x){ return x.cpFake; }))) return postCounts(it, keys);
+  if (!keys.length) return counts(it);
   var rows = {}; keys.forEach(function(k){ var r = k.split(':')[0]; (rows[r] = rows[r] || []).push(it.sh.name + '|c' + k); });
   var rs = Object.keys(rows); return { n: rs.length, d: rs.filter(function(r){ return rows[r].every(function(k){ return cur.done[k]; }); }).length };
 }
@@ -2042,17 +2045,24 @@ function postCounts(it, keys){
     var sc = secs[h] = secs[h] || { tot: 0, dn: 0, h: h, title: '' };
     if (!sc.qc){ sc.qc = -1; for (var q = 1; q <= (it.sd.maxC || 30); q++) if (/^qty$/i.test(T(h, q))){ sc.qc = q; break; }
       for (var t = h - 1; t > 0 && t >= h - 3 && !sc.title; t--) sc.title = T(t, 1); }
-    var n = sc.qc > 0 ? cpNum(T(r, sc.qc)) : 1; if (!(n > 0)) n = 1;
+    var n = sc.qc > 0 ? cpNum(T(r, sc.qc)) : 1; if (sc.qc > 0 && !(n > 0)) return; if (!(n > 0)) n = 1;   // Qty 0 rows aren't posts
     sc.tot += n; if (cur.done[it.sh.name + '|c' + k]) sc.dn += n; });
-  var list = Object.keys(secs).map(function(h){ return secs[h]; }).sort(function(a, b){ return a.h - b.h; });
-  if (!list.length) return counts(it);
+  var list = Object.keys(secs).map(function(h){ return secs[h]; }).filter(function(sc){ return sc.tot > 0; }).sort(function(a, b){ return a.h - b.h; });
+  // custom posts (sections 4 · 5 · 6 on this tab tick the Custom posts tab's boxes): one post per row there, done when all its boxes are ticked
+  var cpI = cur.items.filter(function(x){ return x.cpFake; })[0], cpN = 0, cpD = 0;
+  if (cpI){ var rows = {}; Object.keys(cpI.L.chk).forEach(function(k){ var r = k.split(':')[0]; (rows[r] = rows[r] || []).push(cpI.sh.name + '|c' + k); });
+    Object.keys(rows).forEach(function(r){ cpN++; if (rows[r].every(function(k){ return cur.done[k]; })) cpD++; }); }
+  if (cpI) list = list.filter(function(sc){ return !/custom post/i.test(sc.title); });   // those rows are the Custom posts tab's posts, counted above
+  if (!list.length) return cpN ? { n: cpN, d: cpD } : counts(it);
   // the posts themselves: the first section plus any custom posts section; blocking / bracketing / weld-on sections only track progress
   var tot = list.filter(function(sc, i){ return i === 0 || (/custom posts?$/i.test(sc.title.replace(/^\d+\s*·\s*/, '')) && !/block|bracket/i.test(sc.title)); }).reduce(function(t, sc){ return t + sc.tot; }, 0) || list[0].tot;
   var f = Math.min.apply(null, list.map(function(sc){ return sc.tot ? sc.dn / sc.tot : 1; }));
-  return { n: tot, d: Math.floor(tot * f + 1e-9) };
+  var tot2 = tot - list.filter(function(sc, i){ return i > 0 && /custom posts?$/i.test(sc.title.replace(/^\d+\s*·\s*/, '')); }).reduce(function(t, sc){ return t + sc.tot; }, 0);
+  return { n: tot2 + cpN, d: Math.floor(tot2 * f + 1e-9) + cpD };
 }
 function renderTabs(){
   el('tabs').innerHTML = cur.items.map(function(it, k){
+    if (cutsGone(it)) return '';
     var c = tabCounts(it);
     return '<button type="button" class="tab' + (k === cur.tab ? ' on' : '') + (c.n && c.d === c.n ? ' full' : '') + '" data-tab="' + k + '" role="tab" aria-selected="' + (k === cur.tab) + '">' + esc(WELD && WELD_BOXES && it.sh.name === 'CUT SHEET' ? 'Welds' : it.label) + (c.n ? '<small>' + c.d + '/' + c.n + '</small>' : '') + '</button>';
   }).join('');
@@ -2060,9 +2070,18 @@ function renderTabs(){
   el('jobBar').style.width = (WELD && !WELD_BOXES ? (cur.w.fin ? 100 : 0) : tot ? Math.round(dn / tot * 100) : 0) + '%';
   el('jobSub').textContent = WELD && !WELD_BOXES ? (cur.w.fin ? 'Welded · ' + cur.w.fin.by : asmOK() ? 'Ready to weld' : 'Still in the shop') : WELD ? (tot ? dn + ' of ' + tot + ' welded' : 'Nothing to weld on this job') : (tot ? dn + ' of ' + tot + ' ticked' : 'Ready to fab');
 }
+// screens whose posts float (FL types on the Custom posts tab): say so up top on the Screens and Custom posts tabs, so nobody welds base plates on
+function floatBanner(it){
+  if (!it || !/^(SCREENS|CUSTOM POST CUT)$/.test(it.sh.name)) return '';
+  var ct = cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0], cp = cur.items.filter(function(x){ return x.cpFake; })[0];
+  if (!ct || !ct.scrTags || !cp) return '';
+  var tags = []; customRails(cp.sd).forEach(function(rl){ if (ct.scrTags.indexOf(String(rl.tag)) >= 0 && rl.posts.length && rl.posts.every(function(p){ return /^fl\b|float/i.test(p.type); })) tags.push(rl.tag); });
+  return tags.length ? '<div class="jobnote fltnote"><b>Floating</b><span>Screen ' + tags.map(esc).join(', ') + ': the posts float. No base plates. Don’t weld plates on.</span></div>' : '';
+}
 function renderCur(){
+  if (cutsGone(cur.items[cur.tab])){ var si = cur.items.map(function(x){ return x.sh.name; }).indexOf('SCREENS'); cur.tab = si >= 0 ? si : 0; }
   var it = cur.items[cur.tab];
-  el('sheet').innerHTML = noteBanner(cur.f.src || cur.f.id) + renderSheet(cur.book, it, cur.done);
+  el('sheet').innerHTML = noteBanner(cur.f.src || cur.f.id) + floatBanner(it) + renderSheet(cur.book, it, cur.done);
   fitSheet();
   var c = counts(it);
   renderFin(); if (cur.f.hold) el('fin').hidden = true;
@@ -2191,7 +2210,15 @@ function openJob(f){
 var SHOP_CREW = ['Dave', 'Jim'], WELD_CREW = ['Ian'], CREW = WELD ? WELD_CREW : SHOP_CREW;
 var FIELD_CREW = [];   // field employees who sometimes help in the shop; names typed on the tablet are remembered too
 function otherNames(){ var a = (WELD ? SHOP_CREW : WELD_CREW).concat(FIELD_CREW, lsGet('shop-others') || []), seen = {}; return a.filter(function(n){ var k = n.toLowerCase(); if (seen[k] || CREW.some(function(s){ return s.toLowerCase() === k; })) return false; seen[k] = 1; return true; }).sort(); }
-function cutItem(){ return cur && cur.items.filter(function(it){ return it.sh.name === 'CUT SHEET'; })[0]; }
+function cutItem(){ return cur && cur.items.filter(function(it){ return it.sh.name === 'CUT SHEET' && !cutsGone(it); })[0]; }
+// a job that's only privacy screens: every rail on the Cut Sheet is cut on the Screens tab, so the Cuts tab has nothing to tick and is hidden
+function scrOnly(){ return !!(cur && cur.items.some(function(x){ return cutsGone(x); })); }
+// screen-only railing job: Cutting complete = every Screens cut box + every custom post box; Assembly complete = each screen's Assembled box
+function scrOnlyKeys(kind){ var out = [];
+  cur.items.forEach(function(x){ if (x.sh.name !== 'SCREENS' && x.sh.name !== 'CUSTOM POST CUT') return;
+    Object.keys(x.L.chk).forEach(function(k){ var asm = x.sh.name === 'SCREENS' && /^assembled$/i.test(x.L.chk[k].head || ''); if (asm === (kind === 'asm')) out.push(x.sh.name + '|c' + k); }); });
+  return out; }
+function cutsGone(it){ return !WELD && it && it.sh.name === 'CUT SHEET' && it.scrTags && it.scrTags.length > 0 && it.L && !Object.keys(it.L.chk).length; }
 // two sign-offs on the Cut Sheet: Cutting complete once every Top rail and Channel box is ticked,
 // Assembly complete once every Rail tag box is ticked
 var STAGES = [
@@ -2217,8 +2244,8 @@ function stageCard(st, all, rec){
 }
 function renderFin(){
   var box = el('fin'), ci = cutItem(), it = cur.items[cur.tab];
-  var mech = !ci && mechItems().length > 0;
-  var onIt = ci ? it === ci : mech ? !!(it && /^MECH (CUTS|POSTS)$/.test(it.sh.name)) : !!(it && (SCREEN_RE.test(it.sh.name) || it.virt));   // mech jobs: under the Cuts and Posts tabs   // screen jobs: under the Screens and Posts tabs
+  var mech = !ci && mechItems().length > 0, so = !ci && !mech && scrOnly();
+  var onIt = ci ? it === ci : so ? !!(it && /^(SCREENS|CUSTOM POST CUT)$/.test(it.sh.name)) : mech ? !!(it && /^MECH (CUTS|POSTS)$/.test(it.sh.name)) : !!(it && (SCREEN_RE.test(it.sh.name) || it.virt));   // mech jobs: under the Cuts and Posts tabs   // screen jobs: under the Screens and Posts tabs
   if ((!WELD && !onIt) || cur.f.remake){ box.hidden = true; return; }   // remakes clear themselves when every box is ticked   // the weld tablet shows its sign-off under every tab
   var h = '', when = function(rec){ var at = new Date(rec.at); return esc(rec.by) + ' · ' + esc(at.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })) + ', ' + esc(at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); };
   if (WELD){
@@ -2228,6 +2255,7 @@ function renderFin(){
   } else {
     var SCR_ASK = { fin: ['Every top rail, channel and post is ticked. Who finished cutting?', 'Some cut boxes were unticked after cutting was signed off.'], asm: ['Every screen is ticked as assembled. Who finished assembly?', 'Some screens were unticked after assembly was signed off.'] };
     if (mech) SCR_ASK = { fin: ['Every channel, post, bracket and angle is ticked. Who finished cutting?', 'Some cut boxes were unticked after cutting was signed off.'], asm: ['Every panel is ticked as assembled. Who finished assembly? This sends the job to welding for the weld-on brackets.', 'Some panels were unticked after assembly was signed off.'] };
+    if (so) SCR_ASK = { fin: ['Every screen cut and custom post is ticked. Who finished cutting?', 'Some cut boxes were unticked after cutting was signed off.'], asm: ['Every screen is ticked as assembled. Who finished assembly?', 'Some screens were unticked after assembly was signed off.'] };
     STAGES.forEach(function(st){ if (!ci) st = Object.assign({}, st, { ask: SCR_ASK[st.k][0], un: SCR_ASK[st.k][1] }); var all = allDone(cutKeys(st.kind)); if (all || cur[st.k]) h += stageCard(st, all, cur[st.k]); });
     // welding is the last stage and is signed off on the weld tablet; here it only shows where the job is at
     if (cur.w.fin) h += '<div class="fin complete"><div class="fh"><span class="fbox on">✓</span><div><b>Welding complete</b><span>' + when(cur.w.fin) + '</span></div></div></div>';
