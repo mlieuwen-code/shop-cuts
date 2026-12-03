@@ -688,7 +688,7 @@ function railScreens(sd){
   if (H == null) return null;
   for (c = 1; c <= 16; c++){ var hh = String(v(H, c)).trim().toLowerCase(); if (hh && col[hh] == null) col[hh] = c; }
   var rails = [];
-  for (r = H + 1; r <= (sd.maxR || 60); r++){ var tg = String(v(r, 1)).trim(); if (/^totals?$/i.test(tg)) break; if (tg === '' || !/^\d/.test(tg)) continue; rails.push(r); }
+  for (r = H + 1; r <= (sd.maxR || 60); r++){ var tg = String(v(r, 1)).trim(); if (/^totals?$/i.test(tg)) break; if (tg === '' || (!/^\d/.test(tg) && typeof v(r, 2) !== 'number')) continue; rails.push(r); }   // tags like 10.3 or Northwest.1
   if (!rails.length) return null;
   var get = function(r, k){ return col[k] ? v(r, col[k]) : ''; };
   var setting = function(re){ for (var q = 1; q < H; q++) if (re.test(String(v(q, 1)).trim())) return v(q, 2); return ''; };
@@ -716,7 +716,7 @@ function railScreens(sd){
     put(8, len(get(rr, 'left end')), o); put(9, len(get(rr, 'right end')), o); });
   fake.maxR = R;
   var prof = {}; rails.forEach(function(rr){ prof[String(v(rr, 1)).trim()] = String(get(rr, 'profile') || setting(/^(end )?post profile/i) || '').trim(); });
-  return { fake: fake, dd: +dd || 0, tags: rails.map(function(rr){ return String(v(rr, 1)).trim(); }), prof: prof };
+  return { fake: fake, dd: +dd || 0, tags: rails.map(function(rr){ return String(v(rr, 1)).trim(); }), prof: prof, ph: +setting(/^screen post ht/i) || 0 };
 }
 // a value from a sheet's info block: the first filled cell to the right of a label
 function sheetInfo(sd, re){
@@ -916,7 +916,7 @@ function shopSheets2(book){
     var extra = book.sheets.filter(function(s){ return s.state === 'visible' && s.pa && !SKIP.test(s.name) && !SHOP.some(function(d){ return d.n === s.name; }); });
     return Promise.all(extra.map(function(sh){ return parseSheet(book, sh).then(function(sd){
       // SCREENS (privacy screens on a railing job): rebuilt as a clean cut list with tick boxes, and those rails come off the Cuts tab
-      if (sh.name === 'SCREENS'){ var rs = railScreens(sd); if (rs){ var ct = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0]; if (ct){ ct.scrTags = rs.tags; ct.scrDD = rs.dd; } return { sh: Object.assign({}, sh, { pa: '' }), sd: rs.fake, label: 'Screens', railScr: 1 }; } return null; }   // no screen rails: no tab
+      if (sh.name === 'SCREENS'){ var rs = railScreens(sd); if (rs){ var ct = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0]; if (ct){ ct.scrTags = rs.tags; ct.scrDD = rs.dd; ct.scrPH = rs.ph; } return { sh: Object.assign({}, sh, { pa: '' }), sd: rs.fake, label: 'Screens', railScr: 1 }; } return null; }   // no screen rails: no tab
       return { sh: sh, sd: sd, label: sh.name.charAt(0) + sh.name.slice(1).toLowerCase() };
     }); })).then(function(b){ return list.concat(b.filter(Boolean)); });
   });
@@ -1792,9 +1792,9 @@ function customDiagram(rail){
     P = P.slice().reverse().map(function(p){ return Object.assign({}, p, { bl: p.br, br: p.bl }); });
     ln = { ch: (ln.ch || []).slice().reverse(), top: ln.top, left: ln.right, right: ln.left };
   }
-  var isFl = function(p){ return /^fl\b|float/i.test(p.type); };
+  var isFl = function(p){ return !scrRail && /^fl\b|float/i.test(p.type); };   // a screen's posts stand on the deck like any other (no float notes)
   var cuts = P.filter(function(p){ return !isFl(p) && p.cut; }).map(function(p){ return p.cut; }).sort();
-  var ref = cuts.length ? cuts[Math.floor(cuts.length / 2)] : 40.5;
+  var ref = scrRail && ctI.scrPH ? ctI.scrPH : cuts.length ? cuts[Math.floor(cuts.length / 2)] : 40.5;   // a screen's posts stand at the screen post height
   var gaps = P.slice(1).map(function(p, i){ return ln.ch.length === P.length - 1 ? ln.ch[i] : null; });
   // channel gaps drawn in proportion to each other: the shortest gets just enough room for its label, capped so long rails still fit
   var known = gaps.filter(function(g){ return g; }), gmin = known.length ? Math.min.apply(null, known) : 12, gsum = known.reduce(function(a, b){ return a + b; }, 0) || 12;
@@ -1849,7 +1849,7 @@ function customDiagram(rail){
   if (ln.left) o += tx(xr0 - 6, yT - th / 2 + 4, ln.left, 'end', 12, 800, ink);
   if (ln.right) o += tx(xr1 + 6, yT - th / 2 + 4, ln.right, 'start', 12, 800, ink);
   // posts: cut length to scale from the top, blocks drawn on the side the sheet gives them
-  var cutLabs = [];
+  var cutLabs = [], noteLabs = [];
   P.forEach(function(p, i){
     var x = xs[i], cut = p.cut || ref, yb = yT + cut * s, fl = isFl(p), pw = PW[i];
     o += '<rect x="' + x + '" y="' + yT + '" width="' + pw + '" height="' + (cut * s) + '" fill="' + ink + '"/>';
@@ -1878,7 +1878,9 @@ function customDiagram(rail){
     while (cutLabs.some(function(q){ return Math.abs(q.x - lxc) < 72 && Math.abs(q.y - ly) < 30; })) ly += 15;   // posts close together: the next cut length drops below, clear of the float note
     cutLabs.push({ x: lxc, y: ly });
     o += tx(x + pw / 2, ly, fmtIn(cut), 'middle', 14, 900, ink);
-    if (fl) o += tx(x + pw / 2, ly + 15, cut > ref + 1 / 32 ? 'float · ' + fmtIn(cut - ref) + ' below deck' : 'float · not fastened', 'middle', 11, 700);
+    var ny = ly + 15; while (fl && noteLabs.some(function(q){ return Math.abs(q.x - lxc) < 160 && Math.abs(q.y - ny) < 14; })) ny += 15;   // close posts: float notes stack instead of overlapping
+    if (fl) noteLabs.push({ x: lxc, y: ny });
+    if (fl) o += tx(x + pw / 2, ny, cut > ref + 1 / 32 ? 'float · ' + fmtIn(cut - ref) + ' below deck' : 'float · not fastened', 'middle', 11, 700);
   });
   o += ov;   // channel bubbles and shared block labels sit over the posts in narrow sections
   var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(W) + '" xmlns="http://www.w3.org/2000/svg" font-family="Lexend,sans-serif"><defs><pattern id="cphatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9AA8B4" stroke-width="2"/></pattern></defs>' + o + '</svg>';
