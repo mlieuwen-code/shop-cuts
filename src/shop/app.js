@@ -2014,13 +2014,17 @@ function pullAll(then){
   var mgrOn = !el('mgr').hidden;
   return Promise.all(jobs.concat(WELD ? [] : remakes.map(remakeJob)).map(function(f){
     return api('progget', { id: f.id }).then(function(r){
-      var m = decodeProg(lsGet(progKey(f.id)));
-      if (r.prog){
-        m = mergeProg(m, decodeProg(JSON.parse(r.prog)));
+      var m = decodeProg(lsGet(progKey(f.id))), remote = r.prog ? decodeProg(JSON.parse(r.prog)) : null;
+      if (remote){
+        m = mergeProg(m, remote);
         lsSet(progKey(f.id), encodeProg(m));
         var old = lsGet(SUM + f.id) || {}, dn = Object.keys(m.done).length, tot = m.tot || old.total;
         writeSum(f.id, { dn: tot ? Math.min(dn, tot) : dn, fin: m.fin, asm: m.asm }, tot || undefined);
       }
+      // send up anything this tablet has that the backend is missing: a sign-off or ticks whose save didn't get through
+      // (e.g. Back tapped right after signing off), so the other tablet and Shop Welds see it too
+      var sig = function(x){ return JSON.stringify([x.fin, x.asm, x.finX || 0, x.asmX || 0, x.done, x.un || {}]); };
+      if (!WELD && (m.fin || m.asm || Object.keys(m.done).length) && (!remote || sig(m) !== sig(remote))) api('progset', { id: f.id, prog: JSON.stringify(encodeProg(m)) }).catch(function(){});
       // weld progress: always on the weld tablet and the manager screen; on the shop tablets only once a job is assembled
       if (WELD || mgrOn || m.asm) return pullW(f.id);
     }).catch(function(){});
