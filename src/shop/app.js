@@ -1128,7 +1128,9 @@ function layout(book, item){
   var bold = function(r, c){ var x = sd.cells[r + ':' + c], xf = x && book.st.xfs[x.s], f = xf && book.st.fonts[xf.font]; return !!(f && f.b); };
   // sheets without ✓ columns: a data row (2+ values, not a bold heading) can be tapped as a whole
   var rowTap = {};
-  if (!any && !item.view) rows.forEach(function(r){ var n = cols.filter(function(c){ return txt(r, c) !== ''; }).length; if (n >= 2 && !bold(r, cols[0]) && !cols.some(function(c){ return /^(unit|tag|post #|corner)/i.test(txt(r, c)) && bold(r, c); })) rowTap[r] = 1; });
+  if (!any && !item.view) rows.forEach(function(r){ var n = cols.filter(function(c){ return txt(r, c) !== ''; }).length; if (n >= 2 && !bold(r, cols[0]) && !cols.some(function(c){ return /^(unit|tag|post #|corner)/i.test(txt(r, c)) && bold(r, c); })
+    // not a ✓ column-heading row of an empty section, and not the Custom posts summary line (its posts are ticked on their own rows)
+    && !cols.some(function(c){ return txt(r, c) === '✓'; }) && !(sh.name === 'POST SHEET' && /^custom posts$/i.test(txt(r, cols[0])))) rowTap[r] = 1; });
   // the column-heading row (Rail tag / ✓ / Top rail …): everything above it is the job info block
   var hdr = null;
   rows.some(function(r){ if (cols.some(function(c){ return txt(r, c) === '✓'; })) { hdr = r; return true; } return false; });
