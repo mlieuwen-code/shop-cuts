@@ -432,4 +432,30 @@ table.sheet td.bp svg.bpi.tall{height:70px}
 #insList .insbtn{width:auto;padding:0 18px;font-weight:900}
 #insList .insbtn.has{background:#FFF2CC;color:#5A4300}
 .jobnote.fltnote{background:#FDECEA;border-color:#C62828}.jobnote.fltnote b{background:#C62828;color:#fff}
+
+/* ---- phones (under 600px): tables keep a readable size and scroll sideways inside their card; header tightened. Tablets are 800px+ and never get these. ---- */
+@media (max-width:600px){
+  .brand.top{gap:10px;flex-wrap:nowrap}
+  .brand.top .eyebrow{display:none}
+  .brand.top .btn{min-height:44px;padding:0 10px;font-size:14px;white-space:nowrap;flex:none}
+  .partsbtn .plg{display:none}
+  .sheetwrap{padding:6px;border-radius:14px;-webkit-overflow-scrolling:touch}
+  table.sheet.railcut{min-width:600px}
+  table.sheet td{padding-left:4px!important;padding-right:4px!important}
+  table.sheet td.hival,table.sheet td.hilab{font-size:17px!important}
+  table.sheet.mechcut,table.sheet.mechpost{min-width:680px}
+  table.sheet.mechcut td.chk,table.sheet.mechcut td.mchk{width:50px}
+  table.sheet tr.data td{font-size:18px!important}
+  table.sheet td.chk .box{width:36px;height:36px}
+  .jobnote{font-size:16px;padding:10px 12px}
+  #tabs .tab,.tabs .tab{padding:0 14px;min-height:48px;font-size:16px}
+  .cpfig{flex-direction:column}
+  .cpfig svg{width:100%!important;max-width:100%!important;flex:none!important}
+  .cpfig figcaption{font-size:13px;flex:none!important}
+  table.sheet:not(.railcut):not(.mechcut):not(.mechpost) td{white-space:normal!important;overflow-wrap:normal;word-break:normal;hyphens:none}
+  table.sheet tr:not(.data):not(.hdr) td[colspan]{text-align:left!important}
+  #pdfv .mset b{font-size:22px}#pdfv .mfig{width:130px;flex-basis:130px}#pdfv .mlen{font-size:26px}
+  #parts .pprow b{font-size:18px}#parts .qbtn{width:50px;height:50px}#parts .qv{width:48px;font-size:24px}
+  #parts select,#parts input[type=text]{min-width:0;width:100%}
+}
 </style>

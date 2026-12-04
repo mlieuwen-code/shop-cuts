@@ -441,6 +441,32 @@ table.sheet td.bp svg.bpi.tall{height:70px}
 #insList .insbtn{width:auto;padding:0 18px;font-weight:900}
 #insList .insbtn.has{background:#FFF2CC;color:#5A4300}
 .jobnote.fltnote{background:#FDECEA;border-color:#C62828}.jobnote.fltnote b{background:#C62828;color:#fff}
+
+/* ---- phones (under 600px): tables keep a readable size and scroll sideways inside their card; header tightened. Tablets are 800px+ and never get these. ---- */
+@media (max-width:600px){
+  .brand.top{gap:10px;flex-wrap:nowrap}
+  .brand.top .eyebrow{display:none}
+  .brand.top .btn{min-height:44px;padding:0 10px;font-size:14px;white-space:nowrap;flex:none}
+  .partsbtn .plg{display:none}
+  .sheetwrap{padding:6px;border-radius:14px;-webkit-overflow-scrolling:touch}
+  table.sheet.railcut{min-width:600px}
+  table.sheet td{padding-left:4px!important;padding-right:4px!important}
+  table.sheet td.hival,table.sheet td.hilab{font-size:17px!important}
+  table.sheet.mechcut,table.sheet.mechpost{min-width:680px}
+  table.sheet.mechcut td.chk,table.sheet.mechcut td.mchk{width:50px}
+  table.sheet tr.data td{font-size:18px!important}
+  table.sheet td.chk .box{width:36px;height:36px}
+  .jobnote{font-size:16px;padding:10px 12px}
+  #tabs .tab,.tabs .tab{padding:0 14px;min-height:48px;font-size:16px}
+  .cpfig{flex-direction:column}
+  .cpfig svg{width:100%!important;max-width:100%!important;flex:none!important}
+  .cpfig figcaption{font-size:13px;flex:none!important}
+  table.sheet:not(.railcut):not(.mechcut):not(.mechpost) td{white-space:normal!important;overflow-wrap:normal;word-break:normal;hyphens:none}
+  table.sheet tr:not(.data):not(.hdr) td[colspan]{text-align:left!important}
+  #pdfv .mset b{font-size:22px}#pdfv .mfig{width:130px;flex-basis:130px}#pdfv .mlen{font-size:26px}
+  #parts .pprow b{font-size:18px}#parts .qbtn{width:50px;height:50px}#parts .qv{width:48px;font-size:24px}
+  #parts select,#parts input[type=text]{min-width:0;width:100%}
+}
 </style>
 </head><body>
 
@@ -919,7 +945,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.3.932', toastT = null;
+var VERSION = '12.3.529', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -3550,7 +3576,7 @@ var shopParts = lsGet('shop-parts') || [], partsQty = {}, partsWho = '', partsBu
   document.head.appendChild(css);
   var rl = el('reload'); if (!rl) return;
   var b = document.createElement('button'); b.type = 'button'; b.className = 'btn partsbtn'; b.id = 'partsBtn';
-  b.innerHTML = (WELD ? 'Small Parts' : 'Small Parts From Weld') + '<span class="pbadge" id="partsBadge" hidden></span>';
+  b.innerHTML = (WELD ? 'Small Parts' : 'Small Parts<span class="plg"> From Weld</span>') + '<span class="pbadge" id="partsBadge" hidden></span>';
   rl.parentNode.insertBefore(b, rl);
   var sec = document.createElement('section'); sec.id = 'parts'; sec.hidden = true;
   el('list').parentNode.insertBefore(sec, el('list').nextSibling);

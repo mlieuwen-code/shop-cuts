@@ -30,7 +30,7 @@ var shopParts = lsGet('shop-parts') || [], partsQty = {}, partsWho = '', partsBu
   document.head.appendChild(css);
   var rl = el('reload'); if (!rl) return;
   var b = document.createElement('button'); b.type = 'button'; b.className = 'btn partsbtn'; b.id = 'partsBtn';
-  b.innerHTML = (WELD ? 'Small Parts' : 'Small Parts From Weld') + '<span class="pbadge" id="partsBadge" hidden></span>';
+  b.innerHTML = (WELD ? 'Small Parts' : 'Small Parts<span class="plg"> From Weld</span>') + '<span class="pbadge" id="partsBadge" hidden></span>';
   rl.parentNode.insertBefore(b, rl);
   var sec = document.createElement('section'); sec.id = 'parts'; sec.hidden = true;
   el('list').parentNode.insertBefore(sec, el('list').nextSibling);
