@@ -97,6 +97,9 @@ function listGroups(){
   return { pri: pri, prog: prog, rest: rest, atw: atw };
 }
 function prioRank(id){ var i = prio.indexOf(id); return i < 0 ? Infinity : i; }
+// the #number on a card: its place among the priority jobs still on the card (completed, assembled or removed jobs don't hold a number)
+var prioLive = [];
+function prioNum(id){ var i = prioLive.indexOf(id); return i < 0 ? Infinity : i; }
 function applyPrio(){ jobs.sort(function(a, b){ var ra = prioRank(a.id), rb = prioRank(b.id); return ra !== rb ? (ra < rb ? -1 : 1) : b.updated - a.updated; }); }
 // newer backend actions first; if Apps Script hasn't been redeployed yet, fall back to the old ones
 function apiNew(a2, a1, extra){ return api(a2, extra).catch(function(e){ if (e && /unknown request|not available/i.test(e.message || '')) return api(a1, extra); throw e; }); }
@@ -402,11 +405,13 @@ function renderList(cached){
     if (WELD){ renderWeldList(box, have, done); setTimeout(filterDone, 0); return; }
     if (!jobs.length){ box.innerHTML = '<div class="empty">No jobs in Ready to Fab yet. When a job is ready, it’s saved there from the office and shows up here.</div>' + pdfCard(have) + holdCard(have) + done; return; }
     setTimeout(filterDone, 0);
+    var G0 = listGroups(), atwIds = G0.atw.map(function(k){ return jobs[k].id; });
+    prioLive = prio.filter(function(id){ return remakes.some(function(r){ return 'rm' + r.id === id; }) || pdfJobs.some(function(f){ return f.id === id; }) || jobs.some(function(f){ return f.id === id; }) && atwIds.indexOf(id) < 0; });
     var pct = [], cards = jobs.map(function(f, k){
       var s = lsGet(SUM + f.id), p = s && s.total ? s.done / s.total : 0, on = have.indexOf(f.id) >= 0; if (s) s.id = f.id;
       pct[k] = s && (s.done > 0 || s.fin) ? p : -1;   // -1 = not started
       var info = lsGet('shop-info:' + f.id), tag = info && info.u === f.updated ? info.label : '';
-      var pr = prioRank(f.id);
+      var pr = prioNum(f.id);
       return '<button type="button" class="job' + (p >= 1 || (s && s.fin) ? ' done' : '') + '" data-k="' + k + '">' + ring(p) + '<span class="t"><b>' + (pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + esc(f.name.replace(/\.xls[xm]$/i, '')) + '</b>' +
         '<span class="s">' + jobStatus(s) + ' · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) +
         (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span>' + noteLine(f.id) + '</span>' + cntHtml(tag) + '</button>';
@@ -416,7 +421,7 @@ function renderList(cached){
     var G = listGroups(), atw = G.atw, pri = G.pri, prog = G.prog, rest = G.rest, ordered = jorder.length > 0;
     var pick = function(arr){ return arr.map(function(k){ return cards[k]; }).join(''); };
     var rmCard = function(rm, i){
-      var f = remakeJob(rm), s = lsGet(SUM + f.id), p = s && s.total ? s.done / s.total : 0, pr = prioRank(f.id);
+      var f = remakeJob(rm), s = lsGet(SUM + f.id), p = s && s.total ? s.done / s.total : 0, pr = prioNum(f.id);
       return '<button type="button" class="job rmjob" data-rm="' + i + '">' + ring(p) + '<span class="t"><b>' + (pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + '<span class="rmtag">' + esc(rm.tags.join(', ')) + '</span>' + esc(rm.name.replace(/\.xls[xm]$/i, '')) + '</b>' +
         '<span class="s">' + (s && s.total ? s.done + ' of ' + s.total + ' ticked' : 'Not started') + (rm.note ? ' · <span class="rmnote">' + esc(rm.note) + '</span>' : '') + '</span></span></button>';
     };
@@ -425,7 +430,7 @@ function renderList(cached){
     var priHtml = prio.map(function(id){
       for (var i = 0; i < remakes.length; i++) if ('rm' + remakes[i].id === id) return rmCard(remakes[i], i);
       for (var j = 0; j < pri.length; j++) if (jobs[pri[j]].id === id) return cards[pri[j]];
-      for (var q = 0; q < pdfJobs.length; q++) if (pdfJobs[q].id === id) return pdfBtn(pdfJobs[q], q, have, prioRank(id));
+      for (var q = 0; q < pdfJobs.length; q++) if (pdfJobs[q].id === id) return pdfBtn(pdfJobs[q], q, have, prioNum(id));
       return '';
     }).join('');
     box.innerHTML = (rmc ? '<div class="prcard rmcard"><div class="prhead"><span class="prflame" aria-hidden="true">↻</span>Remakes<span>· just these rails, cut and assemble</span></div>' + rmc + '</div>' : '') + (priHtml ? '<div class="prcard"><div class="prhead"><span class="prflame" aria-hidden="true">⚡</span>Priority<span>· rush these first, in this order</span></div>' + priHtml + '</div>' : '') +
@@ -450,9 +455,10 @@ function renderWeldList(box, have, done){
   });
   var ready = info.filter(function(x){ return x.asm || x.ws.fin; }).sort(function(a, b){ var ra = prioRank(a.f.id), rb = prioRank(b.f.id); return ra !== rb ? (ra < rb ? -1 : 1) : (a.asm ? a.asm.at : 0) - (b.asm ? b.asm.at : 0); });
   var shop = info.filter(function(x){ return !(x.asm || x.ws.fin); });
+  prioLive = prio.filter(function(id){ return ready.some(function(x){ return x.f.id === id && !x.ws.fin; }); });
   shownW = ready.concat(shop).map(function(x){ return x.f; });
   var card = function(x, i, isReady){
-    var f = x.f, on = have.indexOf(f.id) >= 0, pr = prioRank(f.id), st, inf = lsGet('shop-info:' + f.id), tag = inf && inf.label ? inf.label : '';
+    var f = x.f, on = have.indexOf(f.id) >= 0, pr = isReady && !x.ws.fin ? prioNum(f.id) : Infinity, st, inf = lsGet('shop-info:' + f.id), tag = inf && inf.label ? inf.label : '';
     if (x.ws.fin) st = '<span class="fin-tag">✓ Welded · ' + esc(x.ws.fin.by) + ' · ' + day(x.ws.fin.at) + '</span>';
     else if (isReady) st = (x.ws.d ? '<span class="signoff">' + x.ws.d + ' of ' + x.ws.n + ' welded</span>' : WELD_BOXES ? 'Not started' : '<span class="signoff">Ready to weld</span>') + ' · assembled' + (x.asm.by ? ' by ' + esc(x.asm.by) : '') + ' ' + day(x.asm.at);
     else st = 'Still in the shop · ' + jobStatus(x.s.total ? x.s : null) + (x.ws.d ? ' · ' + x.ws.d + ' welded' : '');
@@ -2093,13 +2099,18 @@ function renderCur(){
 }
 // shrink a wide sheet to fit the screen (down to 75%), then scroll sideways if it still doesn't fit
 function fitSheet(){
-  var t = el('sheet').querySelector('table.sheet'), w = el('sheet').parentNode; if (!t) return;
-  t.style.zoom = 1; var z = Math.min(1, (w.clientWidth - 4) / t.scrollWidth);
-  t.style.zoom = Math.max(0.75, z);
+  var ts = [].slice.call(el('sheet').querySelectorAll('table.sheet')), w = el('sheet').parentNode; if (!ts.length) return;
+  // a sheet can have more than one table (fence cuts, info blocks): size them all by the widest one
+  ts.forEach(function(x){ x.style.zoom = 1; });
+  var t = ts.reduce(function(a, b){ return b.scrollWidth > a.scrollWidth ? b : a; });
+  var z = Math.min(1, (w.clientWidth - 4) / t.scrollWidth);
+  ts.forEach(function(x){ x.style.zoom = Math.max(0.75, z); x.style.setProperty('--z', Math.max(0.75, z)); });
   // sticky offsets inside a zoomed table get zoomed too, so the headings' offset is divided back out
   t.style.setProperty('--z', Math.max(0.75, z));
   // when it fits, let the column headings stick to the top while scrolling down
-  w.style.overflowX = t.scrollWidth * Math.max(0.75, z) <= w.clientWidth + 2 ? 'visible' : 'auto';
+  // measured after zooming (narrow phones can lay the table out wider once it's zoomed)
+  var fits = t.scrollWidth * Math.max(0.75, z) <= w.clientWidth + 2 && t.getBoundingClientRect().width <= w.getBoundingClientRect().width + 2;
+  w.style.overflowX = fits ? 'visible' : 'auto';
 }
 window.addEventListener('resize', function(){ if (cur) fitSheet(); });
 // the job header + tabs tuck away while scrolling down the sheet and come straight back on the way up
