@@ -458,4 +458,22 @@ table.sheet td.bp svg.bpi.tall{height:70px}
   #parts .pprow b{font-size:18px}#parts .qbtn{width:50px;height:50px}#parts .qv{width:48px;font-size:24px}
   #parts select,#parts input[type=text]{min-width:0;width:100%}
 }
+
+/* ---- Shop Cuts loading animation (approved splash, plays once per launch) ---- */
+
+#sc-splash{position:fixed;inset:0;z-index:2147483000;cursor:pointer;transition:opacity .35s ease}
+#sc-splash.sc-gone{opacity:0;pointer-events:none}
+#sc-splash *{animation-duration:2.8s;animation-iteration-count:1;animation-timing-function:cubic-bezier(.2,.7,.2,1);animation-fill-mode:both}
+.s-glow{animation-name:scGlow}.s-slash{animation-name:scSlash}.s-draw{animation-name:scDraw}.s-fill{animation-name:scFill}.s-shine{animation-name:scShine}.s-word{animation-name:scWord}.s-pill{animation-name:scPill}.s-bar{animation-name:scBar}.s-all{animation-name:scAll}
+@keyframes scAll{0%,92%{opacity:1}100%{opacity:0}}
+@keyframes scGlow{0%{opacity:0;transform:scale(.6)}30%{opacity:1;transform:scale(1)}45%{transform:scale(1.08)}60%,100%{transform:scale(1);opacity:.85}}
+@keyframes scSlash{0%,4%{opacity:0;transform:translate(-160px,-200px)}16%{opacity:1;transform:translate(0,0)}100%{opacity:1;transform:translate(0,0)}}
+@keyframes scDraw{0%,8%{stroke-dashoffset:1;opacity:1}26%{stroke-dashoffset:0;opacity:1}34%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes scFill{0%,22%{opacity:0}32%,100%{opacity:1}}
+@keyframes scShine{0%,33%{transform:translateX(-700px)}48%,100%{transform:translateX(1500px)}}
+@keyframes scWord{0%,30%{opacity:0;transform:translateY(18px);letter-spacing:.4em}42%,100%{opacity:1;transform:translateY(0)}}
+@keyframes scPill{0%,40%{opacity:0;transform:scale(.8)}48%,100%{opacity:1;transform:scale(1)}}
+@keyframes scBar{0%,42%{transform:scaleX(0)}80%,100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){#sc-splash *{animation:none!important}}
+
 </style>
