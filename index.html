@@ -486,6 +486,33 @@ table.sheet td.bp svg.bpi.tall{height:70px}
 @keyframes scBar{0%,42%{transform:scaleX(0)}80%,100%{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){#sc-splash *{animation:none!important}}
 
+
+/* security gates */
+.gatehead{display:flex;flex-direction:column;gap:2px;margin:0 0 12px}.gatehead b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#5b6b78)}.gatehead span{font-weight:800;font-size:18px}
+.gategrp{margin:0 0 18px}.gatettl{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 4px}.gatettl b{font-size:24px;font-weight:900}.gatettl span{font-weight:800;color:var(--muted,#5b6b78)}
+.gatesum{margin:0 0 10px;font-weight:700;font-size:15px;line-height:1.4;color:#33434f}
+table.sheet.gatecut{width:100%;border-collapse:collapse;table-layout:auto}
+table.sheet.gatecut th{background:#DFE6EE;font-size:14px;padding:8px 10px;text-align:center}table.sheet.gatecut th.gp{text-align:left}
+table.sheet.gatecut td{padding:10px;border-bottom:1px solid var(--line,#d5dde5);vertical-align:middle;background:#fff}table.sheet.gatecut tr.z td{background:#FFF2C7}
+table.sheet.gatecut td.gp b{display:block;font-size:20px;font-weight:900}table.sheet.gatecut td.gp .gm{display:block;font-weight:800;font-size:16px;color:#33434f;margin-top:2px}table.sheet.gatecut td.gp .gn{display:block;font-weight:700;font-size:14px;color:#5b6b78;margin-top:2px;line-height:1.3}
+table.sheet.gatecut td.gq{text-align:center;font-size:22px;font-weight:900;width:56px}table.sheet.gatecut td.gc{text-align:center;font-size:24px;font-weight:900;white-space:nowrap;width:1%}
+table.sheet.gatecut td.chk{width:64px}
+.gates{display:flex;flex-direction:column;gap:16px}.gatecard{background:#fff;border:2px solid var(--line,#d5dde5);border-radius:18px;padding:14px 16px}.gatecard h3{margin:0 0 8px;font-size:24px;font-weight:900}
+.gatebody{display:flex;gap:18px;align-items:flex-start}.gatefig{flex:1 1 66%;min-width:0}.gatesvg{width:100%;height:auto;max-height:82vh;display:block}.gateart{margin:0 auto}.gatenone{padding:30px;text-align:center;color:#5b6b78;font-weight:700}
+.gatef{flex:0 0 270px;display:grid;grid-template-columns:auto auto;gap:6px 14px;margin:0;align-content:start}.gatef dt{font-weight:700;color:#5b6b78}.gatef dd{margin:0;font-weight:900;font-size:18px;text-align:right}
+@media (max-width:820px){.gatebody{flex-direction:column}.gatef{flex:none;width:100%}}
+@media (max-width:600px){table.sheet.gatecut td.gp b{font-size:17px}table.sheet.gatecut td.gc{font-size:19px}table.sheet.gatecut td.gq{font-size:18px;width:36px}table.sheet.gatecut td{padding:8px 6px}table.sheet.gatecut td.chk{width:48px}.gatettl b{font-size:20px}}
+
+table.sheet.gatecut tr.gcat td{background:#0F1E29;color:#fff;padding:9px 12px;border-bottom:0}table.sheet.gatecut tr.gcat td b{font-size:17px;font-weight:900;letter-spacing:.02em}table.sheet.gatecut tr.gcat td span{float:right;font-weight:800;opacity:.75}
+table.sheet.gatecut tr.gcat.full td{background:#1E7A46}
+.gateart .gwall{fill:url(#gwallp);stroke:#B9AE9C;stroke-width:.2}.gateart .gfloor{stroke:#5b6b78;stroke-width:.6}
+.gateart .gpost{fill:#55636F;stroke:#1d2830;stroke-width:.18}.gateart .gfr{fill:#2B3640;stroke:#11181e;stroke-width:.15}.gateart .gpk{fill:#2B3640}.gateart .gch{fill:#6B7884;stroke:#11181e;stroke-width:.1}
+.gateart .gmesh{fill:url(#gmeshp);stroke:#8A96A0;stroke-width:.15}.gateart .glex{fill:#CFE6F5;fill-opacity:.7;stroke:#8DB8D6;stroke-width:.15}
+.gateart .gcap{fill:#11181e}.gateart .gast{fill:#9AA6B1;fill-opacity:.85;stroke:#33434f;stroke-width:.15}.gateart .gpanic{fill:#C8102E;stroke:#7a0a1c;stroke-width:.15}
+.gateart .ghinge{fill:#C9A227;stroke:#6b5410;stroke-width:.15}.gateart .gstand{fill:#E07A1F;stroke:#7a3f0a;stroke-width:.15}.gateart .gplate{fill:#E07A1F}
+.gateart .gdim line{stroke:#1F6FB2;stroke-width:.22}.gateart .gdim text{fill:#1F6FB2;font:800 2.3px system-ui,sans-serif;text-anchor:middle}.gateart .gdim.blue line{stroke:#0F1E29}.gateart .gdim.blue text{fill:#0F1E29}
+.gateart .glab{fill:#fff;font:900 1.9px system-ui,sans-serif}.gateart text.glab:not(:first-of-type){fill:#33434f}
+table.sheet.gatecut tbody tr.gr td{background:#fff}table.sheet.gatecut tbody tr.gr.z td{background:#FFF2C7}table.sheet.gatecut tbody tr.gr td.chk.on{background:#E3F4E8}
 </style>
 </head><body>
 <div id="sc-splash" role="img" aria-label="Ridgeway Aluminum, Shop Cuts" style=" overflow: hidden;  display: flex; align-items: center; justify-content: center; font-family: Barlow, system-ui, sans-serif; color: #fff; background: radial-gradient(36% 30% at 24% 22%, #3BA7E0 0, transparent 70%), radial-gradient(32% 28% at 80% 26%, #2392C9 0, transparent 70%), radial-gradient(40% 32% at 70% 80%, #1B78B6 0, transparent 70%), radial-gradient(34% 30% at 18% 82%, #2B6F9E 0, transparent 70%), linear-gradient(160deg, #0F3550 0%, #0A2438 55%, #071827 100%)">
@@ -996,7 +1023,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.4.1145', toastT = null;
+var VERSION = '12.7.1250', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1821,12 +1848,170 @@ function mechSheets(book){
     return out;
   });
 }
+// ---------- security gates (Security Gate Template) ----------
+// GATE DRAWINGS holds a block per gate (name, then 'Overall opening' … 'How many') with an Excel line chart beside it.
+// The chart's points are already worked out in the file, so the drawing is redrawn here from them, line for line.
+function gateJob(){ return !!(cur && cur.items.some(function(x){ return x.sh.name === 'GATE CUTS'; })); }
+function gateCharts(book, sh){
+  var z = book.z, dir = function(p){ return p.replace(/[^\/]*$/, ''); }, rel = function(p){ return dir(p) + '_rels/' + p.replace(/^.*\//, '') + '.rels'; };
+  var res = function(base, t){ var parts = (t.charAt(0) === '/' ? t.slice(1) : dir(base) + t).split('/'), out = []; parts.forEach(function(x){ if (x === '..') out.pop(); else if (x !== '.') out.push(x); }); return out.join('/'); };
+  var rd = function(p){ return z.file(p) ? z.file(p).async('string') : Promise.resolve(''); };
+  return rd(rel(sh.path)).then(function(rs){
+    var dr = rs ? kids(xml(rs), 'Relationship').filter(function(r){ return /\/drawing$/.test(r.getAttribute('Type')); })[0] : null; if (!dr) return [];
+    var dp = res(sh.path, dr.getAttribute('Target'));
+    return Promise.all([rd(dp), rd(rel(dp))]).then(function(a){
+      if (!a[0]) return [];
+      var rid = {}; if (a[1]) kids(xml(a[1]), 'Relationship').forEach(function(r){ rid[r.getAttribute('Id')] = res(dp, r.getAttribute('Target')); });
+      var d = xml(a[0]), anchors = [];
+      ['xdr:oneCellAnchor', 'xdr:twoCellAnchor', 'oneCellAnchor', 'twoCellAnchor'].forEach(function(t){ anchors = anchors.concat(kids(d, t)); });
+      return Promise.all(anchors.map(function(an){
+        var fr = an.getElementsByTagName('xdr:from')[0] || an.getElementsByTagName('from')[0], row = fr ? +((fr.getElementsByTagName('xdr:row')[0] || fr.getElementsByTagName('row')[0]) || {}).textContent : 0;
+        var ch = an.getElementsByTagName('c:chart')[0]; if (!ch) return null;
+        var cp = rid[ch.getAttribute('r:id')]; if (!cp) return null;
+        return rd(cp).then(function(cx){ if (!cx) return null; var c = xml(cx), lines = [];
+          var pts = function(n){ var o = {}; if (!n) return o; kids(n, 'c:pt').forEach(function(p){ var v = p.getElementsByTagName('c:v')[0]; if (v) o[+p.getAttribute('idx')] = +v.textContent; }); var pc = n.getElementsByTagName('c:ptCount')[0]; o.n = pc ? +pc.getAttribute('val') : 0; return o; };
+          kids(c, 'c:ser').forEach(function(se){
+            var X = pts(se.getElementsByTagName('c:xVal')[0]), Y = pts(se.getElementsByTagName('c:yVal')[0]), ln = se.getElementsByTagName('a:ln')[0], col = se.getElementsByTagName('a:srgbClr')[0];
+            var w = ln && ln.getAttribute('w') ? +ln.getAttribute('w') / 12700 : 1, run = [];
+            for (var i = 0; i < Math.max(X.n, Y.n); i++){ if (isFinite(X[i]) && isFinite(Y[i]) && X[i] != null && Y[i] != null) run.push([X[i], Y[i]]); else { if (run.length > 1) lines.push({ p: run, w: w, c: col ? '#' + col.getAttribute('val') : '#000' }); run = []; } }
+            if (run.length > 1) lines.push({ p: run, w: w, c: col ? '#' + col.getAttribute('val') : '#000' });
+          });
+          var ax = {}; kids(c, 'c:valAx').forEach(function(v, k){ var mn = v.getElementsByTagName('c:min')[0], mx = v.getElementsByTagName('c:max')[0]; ax[k] = { min: mn ? +mn.getAttribute('val') : null, max: mx ? +mx.getAttribute('val') : null }; });
+          return { row: row + 1, lines: lines, ax: ax };
+        });
+      })).then(function(cs){ return cs.filter(Boolean); });
+    });
+  });
+}
+function gateDrawItem(book){
+  var sh = book.sheets.filter(function(s){ return s.name === 'GATE DRAWINGS'; })[0]; if (!sh) return Promise.resolve(null);
+  var eng = book.sheets.filter(function(s){ return s.name === 'ENGINE'; })[0];
+  return Promise.all([parseSheet(book, sh), gateCharts(book, sh), eng ? parseSheet(book, eng) : null]).then(function(a){
+    var sd = a[0], charts = a[1], gates = [], E = [];
+    // the template's hidden ENGINE sheet: one row per gate (act = 1 when the gate is in use), named columns
+    if (a[2]){ var ed = a[2], hd = {}; for (var c = 1; c <= ed.maxC; c++){ var n = cellVal(ed, 1, c); if (n != null) hd[String(n).trim()] = c; }
+      for (var r0 = 2; r0 <= 7; r0++){ if (cellVal(ed, r0, hd.act) !== 1) continue; var o = {}; Object.keys(hd).forEach(function(k){ o[k] = cellVal(ed, r0, hd[k]); }); E.push(o); } }
+    for (var r = 1; r <= sd.maxR; r++){
+      if (!/^overall opening/i.test(String(cellVal(sd, r + 2, 1) || '').trim())) continue;
+      var op = cellVal(sd, r + 2, 2); if (!(typeof op === 'number' && op > 0)) continue;
+      var f = [], q = r + 2; for (; q <= sd.maxR && cellVal(sd, q, 1) != null && String(cellVal(sd, q, 1)).trim() !== ''; q++) f.push([String(cellVal(sd, q, 1)).trim(), cellVal(sd, q, 2)]);
+      var near = charts.filter(function(c){ return c.row >= r - 1 && c.row <= q + 4; })[0] || null;
+      var gname = String(cellVal(sd, r, 1) || 'Gate').trim();
+      gates.push({ name: gname, f: f, chart: near, e: E.filter(function(o){ return String(o.label).trim() === gname; })[0] || E[gates.length] || null });
+    }
+    if (!gates.length) return null;
+    return { sh: Object.assign({}, sh, { pa: '' }), sd: sd, label: 'Drawings', view: 1, gates: gates };
+  });
+}
+function gateNum(v, lab){ return typeof v === 'number' ? gateIn(v) + (/how many|pickets|^qty/i.test(lab || '') ? '' : '″') : String(v == null ? '' : v); }
+function gateIn(v){ var n = Math.round(v * 16) / 16, w = Math.floor(n + 1e-9), fr = Math.round((n - w) * 16); if (!fr) return String(w); var d = 16; while (fr % 2 === 0){ fr /= 2; d /= 2; } return (w ? w + ' ' : '') + fr + '/' + d; }
+function gateSvg(ch){
+  var xs = [], ys = []; ch.lines.forEach(function(l){ l.p.forEach(function(p){ xs.push(p[0]); ys.push(p[1]); }); });
+  if (!xs.length) return '';
+  var pad = 2, x0 = Math.min.apply(null, xs) - pad, x1 = Math.max.apply(null, xs) + pad, y0 = Math.min.apply(null, ys) - pad, y1 = Math.max.apply(null, ys) + pad;
+  var W = x1 - x0, H = y1 - y0;
+  return '<svg class="gatesvg" viewBox="0 0 ' + W.toFixed(2) + ' ' + H.toFixed(2) + '" role="img" aria-label="Gate drawing">' + ch.lines.map(function(l){
+    return '<polyline fill="none" stroke="' + l.c + '" stroke-width="' + Math.max(0.25, l.w * 0.35).toFixed(2) + '" stroke-linejoin="round" points="' + l.p.map(function(p){ return (p[0] - x0).toFixed(2) + ',' + (y1 - p[1]).toFixed(2); }).join(' ') + '"/>';
+  }).join('') + '</svg>';
+}
+// the gate drawn from the template's numbers: elevation from the outside, to scale, with the shop's dimensions
+function gateArt(e, f){
+  var num = function(k, d){ var v = e[k]; return typeof v === 'number' && isFinite(v) ? v : d; };
+  var fld = function(re){ var x = (f || []).filter(function(p){ return re.test(p[0]); })[0]; return x ? x[1] : null; };
+  var O = num('O'), W = num('W'), gW = num('gateW'), gH = num('gateH'), so = num('so', 0), td = num('td', 2), gp = num('gp', 2), rh = num('rh', 2.5), pk = num('pk', 0.625);
+  var mb = num('midBot'), mt = num('midTop'), ib = num('inBot'), it = num('inTop'), n = num('n', 0), pc = num('PC'), pTop = num('postTop'), pCut = num('postCut'), fl = num('fl', 0), fh = num('fh', 2), ch = 0.75;
+  if (!(O > 0 && W > 0 && gW > 0 && gH > 0 && pTop > 0)) return '';
+  var side = /side/i.test(e.mount || ''), head = String(e.head || 'None'), fill = String(e.choice || 'None'), flip = e.flip === 1;
+  var bc = ib - rh, gTop = bc + gH, hw = td, lw = Math.max(0.5, O - 2 * so - hw - W), gap = (W - gW) / 2, pBot = pTop - pCut;
+  var X0 = so, X1 = so + hw, G0 = X1 + gap, G1 = G0 + gW, L0 = G1 + gap, L1 = L0 + lw;   // hinge post X0–X1, gate G0–G1, latch post L0–L1 (hinges on the left)
+  var mir = function(x){ return flip ? O - x : x; };
+  var R = function(x, y, w, h, cls){ var a = mir(x), b = mir(x + w); return '<rect class="' + cls + '" x="' + Math.min(a, b).toFixed(3) + '" y="' + (-(y + h)).toFixed(3) + '" width="' + Math.abs(b - a).toFixed(3) + '" height="' + h.toFixed(3) + '"/>'; };
+  var g = '';
+  // walls and floor
+  if (side) { g += R(-6, -1, 6, gTop + 14, 'gwall') + R(O, -1, 6, gTop + 14, 'gwall'); }
+  g += '<line class="gfloor" x1="' + (-8) + '" y1="0" x2="' + (O + 8) + '" y2="0"/>';
+  // infill behind the frame
+  var iL = G0 + gp, iR = G1 - gp, zones = [[ib, mb - ch], [mt + ch, it]];
+  if (/mesh/i.test(fill)) zones.forEach(function(z){ g += R(iL, z[0], iR - iL, z[1] - z[0], 'gmesh'); });
+  if (/lexan/i.test(fill)) zones.forEach(function(z){ g += R(iL, z[0], iR - iL, z[1] - z[0], 'glex'); });
+  // pickets, evenly spaced between the gate posts
+  if (n > 0){ var gapP = (iR - iL - n * pk) / (n + 1); for (var i = 0; i < n; i++){ var px = iL + gapP + i * (pk + gapP); zones.forEach(function(z){ g += R(px, z[0], pk, z[1] - z[0], 'gpk'); }); } }
+  // gate frame: rails top and bottom, gate posts, 6x2 with picket channel above and below
+  g += R(G0, bc, gW, rh, 'gfr') + R(G0, gTop - rh, gW, rh, 'gfr') + R(G0, ib, gp, it - ib, 'gfr') + R(G1 - gp, ib, gp, it - ib, 'gfr');
+  g += R(iL, mb, iR - iL, mt - mb, 'gfr') + R(iL, mb - ch, iR - iL, ch, 'gch') + R(iL, mt, iR - iL, ch, 'gch');
+  // end caps on the rail ends
+  [bc, gTop - rh].forEach(function(y){ g += R(G0 - 0.3, y, 0.3, rh, 'gcap') + R(G1, y, 0.3, rh, 'gcap'); });
+  // astragal over the latch gap, panic bar on the 6x2
+  var ast = num('stile', it - ib) - 2; g += R(G1 - gp, ib + 1, 4, Math.max(1, ast), 'gast');
+  g += R(iL + (iR - iL) * 0.25, pc - 1.6, (iR - iL) * 0.68, 1.1, 'gpanic');
+  // hinges
+  [bc + 8, gTop - 12].forEach(function(y){ g += R(X1 - 0.3, y, gap + 0.9, 4, 'ghinge'); });
+  // mounting posts, header, standoffs / base plates
+  g += R(X0, pBot, hw, pCut, 'gpost') + R(L0, pBot, lw, pCut, 'gpost');
+  if (/tube/i.test(head)) g += R(X1, pTop - fh, L0 - X1, fh, 'gpost');
+  else if (!/none/i.test(head)) g += R(X0, pTop, L1 - X0, rh, 'gpost');
+  if (side && so > 0) [[0, so], [L1, so]].forEach(function(s2){ g += R(s2[0], pBot + 1, s2[1], 5, 'gstand'); });
+  if (!side){ g += R(X0 - 1, 0, hw + 2, 0.4, 'gplate') + R(L0 - 1, 0, lw + 2, 0.4, 'gplate'); }
+  // dimensions
+  var D = '', fmt = function(v){ return gateIn(v) + '″'; };
+  var hdim = function(x1, x2, y, lab, cls){ var a = Math.min(mir(x1), mir(x2)), b = Math.max(mir(x1), mir(x2)); return '<g class="gdim ' + (cls || '') + '"><line x1="' + a.toFixed(2) + '" y1="' + (-y) + '" x2="' + b.toFixed(2) + '" y2="' + (-y) + '"/><line class="t" x1="' + a.toFixed(2) + '" y1="' + (-y - 1.2) + '" x2="' + a.toFixed(2) + '" y2="' + (-y + 1.2) + '"/><line class="t" x1="' + b.toFixed(2) + '" y1="' + (-y - 1.2) + '" x2="' + b.toFixed(2) + '" y2="' + (-y + 1.2) + '"/><text x="' + ((a + b) / 2).toFixed(2) + '" y="' + (-y - 1.1) + '">' + esc(lab) + '</text></g>'; };
+  var vdim = function(x, y1, y2, lab, right){ var xx = mir(x), lx = xx + (right ? 1.2 : -1.2); return '<g class="gdim"><line x1="' + xx.toFixed(2) + '" y1="' + (-y1) + '" x2="' + xx.toFixed(2) + '" y2="' + (-y2) + '"/><line class="t" x1="' + (xx - 1.2) + '" y1="' + (-y1) + '" x2="' + (xx + 1.2) + '" y2="' + (-y1) + '"/><line class="t" x1="' + (xx - 1.2) + '" y1="' + (-y2) + '" x2="' + (xx + 1.2) + '" y2="' + (-y2) + '"/><text class="v" transform="translate(' + lx.toFixed(2) + ',' + (-(y1 + y2) / 2).toFixed(2) + ') rotate(-90)">' + esc(lab) + '</text></g>'; };
+  var top = Math.max(pTop + (/tube/i.test(head) || /none/i.test(head) ? 0 : rh), gTop);
+  D += hdim(-0.001, O, top + 10, 'Opening ' + fmt(O)) + hdim(X1, L0, top + 5, 'Between posts ' + fmt(W)) + hdim(G0, G1, -5, 'Gate ' + fmt(gW), 'blue');
+  D += vdim(-9, bc, gTop, 'Gate height ' + fmt(gH)) + vdim(-9, 0, bc, fmt(bc)) + vdim(-16, 0, pc, 'Panic centre ' + fmt(pc)) + vdim(O + 10, pBot, pTop, 'Posts ' + fmt(pCut), true);
+  // labels
+  var lab = function(x, y, t, anchor){ return '<text class="glab" x="' + mir(x).toFixed(2) + '" y="' + (-y).toFixed(2) + '" text-anchor="' + (anchor || 'middle') + '">' + esc(t) + '</text>'; };
+  var L = lab((G0 + G1) / 2, mt - 2.3, '6x2 · panic bar') + lab(mir(X0) < mir(L0) ? X0 + hw / 2 : X0 + hw / 2, top + 1.5, 'Hinge') + lab(L0 + lw / 2, top + 1.5, 'Latch');
+  var vx0 = -21, vx1 = O + 15, vy0 = -(top + 16), vy1 = 10;
+  return '<svg class="gatesvg gateart" viewBox="' + vx0 + ' ' + vy0 + ' ' + (vx1 - vx0) + ' ' + (vy1 - vy0) + '" role="img" aria-label="Gate drawing">' +
+    '<defs><pattern id="gmeshp" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H1.6M0 0V1.6" stroke="#8A96A0" stroke-width="0.18" fill="none"/></pattern>' +
+    '<pattern id="gwallp" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="#EFE9DF"/><path d="M0 0V2.4" stroke="#B9AE9C" stroke-width="0.5"/></pattern></defs>' +
+    g + D + L + '</svg>';
+}
+function gateDrawHtml(item){
+  return '<div class="gates">' + item.gates.map(function(g){
+    return '<section class="gatecard"><h3>' + esc(g.name) + '</h3><div class="gatebody">' + (g.e && gateArt(g.e, g.f) ? '<div class="gatefig">' + gateArt(g.e, g.f) + '</div>' : g.chart ? '<div class="gatefig">' + gateSvg(g.chart) + '</div>' : '<div class="gatefig gatenone">No drawing in the sheet for this gate</div>') +
+      '<dl class="gatef">' + g.f.map(function(x){ return '<dt>' + esc(x[0]) + '</dt><dd>' + measure(gateNum(x[1], x[0])) + '</dd>'; }).join('') + '</dl></div></section>';
+  }).join('') + '</div>';
+}
+// GATE CUTS: a clean list per gate (Part, with the material and notes under it · Qty · Cut · ✓), same tick keys as the sheet's ✓ column
+function gateCutsHtml(item, done){
+  var L = item.L, pre = item.sh.name + '|', hdr = L.hdr; if (hdr == null) return null;
+  var col = function(re){ return L.cols.filter(function(c){ return re.test(L.txt(hdr, c).trim()); })[0]; };
+  var cG = col(/^gate$/i), cP = col(/^part$/i), cM = col(/^material$/i), cQ = col(/^qty$/i), cC = col(/^cut$/i), cN = col(/^notes?$/i), cK = col(/^✓$/);
+  if (!cP || !cK) return null;
+  var sums = {}; L.rows.filter(function(r){ return r < hdr; }).forEach(function(r){ var t = L.txt(r, L.cols[0]).trim(), m = /^([^:]{1,40}):\s*(.+)$/.exec(t); if (m) sums[m[1].trim()] = m[2]; });
+  var head = L.rows.filter(function(r){ return r < hdr; }).map(function(r){ return L.txt(r, L.cols[0]).trim(); }).filter(function(t){ return t && !/^[^:]{1,40}:/.test(t); });
+  var groups = [], g = null;
+  L.rows.filter(function(r){ return r > hdr && L.chk[r + ':' + cK]; }).forEach(function(r){ var gn = cG ? L.txt(r, cG).trim() : ''; if (!g || g.n !== gn){ g = { n: gn, rows: [] }; groups.push(g); } g.rows.push(r); });
+  var h = '<div class="gatehead">' + head.map(function(t, i){ return i ? '<span>' + esc(t) + '</span>' : '<b>' + esc(t) + '</b>'; }).join('') + '</div>';
+  // parts sorted into what gets built together
+  var CATS = [['Mounting posts & header', /mounting post|standoff|base plate|header/i], ['Gate frame', /rail|end cap|gate post|astragal/i], ['6x2 & picket channel', /6x2|picket channel/i], ['Pickets', /picket/i], ['Lexan / mesh', /mesh|lexan|sheet|infill/i]];
+  var catOf = function(r){ var t = L.txt(r, cP) + ' ' + (cM ? L.txt(r, cM) : ''); for (var i = 0; i < CATS.length; i++) if (CATS[i][1].test(t)) return i; return CATS.length; };
+  groups.forEach(function(gr){
+    var dn = gr.rows.filter(function(r){ return done[pre + 'c' + r + ':' + cK]; }).length;
+    var byCat = {}; gr.rows.forEach(function(r){ var k = catOf(r); (byCat[k] = byCat[k] || []).push(r); });
+    gr.cats = Object.keys(byCat).map(Number).sort(function(a, b){ return a - b; }).map(function(k){ return { t: k < CATS.length ? CATS[k][0] : 'Other', rows: byCat[k] }; });
+    h += '<div class="gategrp"><div class="gatettl"><b>' + esc(gr.n || 'Gate') + '</b><span>' + dn + ' of ' + gr.rows.length + '</span></div>' + (sums[gr.n] ? '<p class="gatesum">' + measure(sums[gr.n]) + '</p>' : '') +
+      '<table class="sheet gatecut"><thead><tr><th class="gp">Part</th><th>Qty</th><th>Cut</th><th>✓</th></tr></thead><tbody>' +
+      gr.cats.map(function(ca){ var cd = ca.rows.filter(function(r){ return done[pre + 'c' + r + ':' + cK]; }).length;
+        return '<tr class="gcat' + (cd === ca.rows.length ? ' full' : '') + '"><td colspan="4"><b>' + esc(ca.t) + '</b><span>' + cd + ' of ' + ca.rows.length + '</span></td></tr>' + ca.rows.map(function(r, i){ var key = pre + 'c' + r + ':' + cK, on = !!done[key], nt = cN ? L.txt(r, cN).trim() : '', mt = cM ? L.txt(r, cM).trim() : '';
+        return '<tr class="gr' + (i % 2 ? ' z' : '') + '"><td class="gp"><b>' + measure(L.txt(r, cP)) + '</b>' + (mt ? '<span class="gm">' + measure(mt) + '</span>' : '') + (nt ? '<span class="gn">' + measure(nt) + '</span>' : '') + '</td>' +
+          '<td class="gq">' + esc(cQ ? L.txt(r, cQ) : '') + '</td><td class="gc">' + measure(cC ? L.txt(r, cC) : '') + '</td>' +
+          '<td class="chk' + (on ? ' on' : '') + (WELD ? ' ro' : '') + '" data-key="' + esc(key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Cut">✓</span></td></tr>'; }).join(''); }).join('') +
+      '</tbody></table></div>';
+  });
+  return h;
+}
+
 function shopSheets(book){
   if (book.sheets.some(function(x){ return x.name === 'Cut Sheet'; }) && book.sheets.some(function(x){ return /^post sheet$/i.test(x.name); })){
     var cs0 = book.sheets.filter(function(x){ return x.name === 'Cut Sheet'; })[0];
     return parseSheet(book, cs0).then(function(sd){ return /^mech screen/i.test(String(cellVal(sd, 1, 1) || '')) ? mechSheets(book) : shopSheets2(book); });
   }
   return shopSheets2(book).then(function(list){
+    // security gates: a Drawings tab from the template's GATE DRAWINGS sheet (its Excel charts), after the Gate cuts tab
+    if (list.some(function(it){ return it.sh.name === 'GATE CUTS'; })) return gateDrawItem(book).then(function(gd){ if (gd) list.push(gd); return list; });
     // fence cut sheets (the fence template has no post sheet): build a Posts tab from the cut sheet's Left / Right post columns
     var cs = list.filter(function(it){ return it.sh.name === 'CUT SHEET'; })[0];
     if (!cs || list.some(function(it){ return it.label === 'Posts'; }) || !/fence/i.test(String(cellVal(cs.sd, 1, 1) || ''))) return list;
@@ -2423,6 +2608,8 @@ function mechKeys(kind){ var out = [];
 function screenItems(){ return cur ? cur.items.filter(function(x){ return SCREEN_RE.test(x.sh.name) || x.virt; }) : []; }
 function cutKeys(kind){
   var it = cutItem();
+  // security gates: every Gate cuts box is cutting; Assembly complete (the gate built) is offered once cutting is signed off
+  if (!it && gateJob()){ var gi = cur.items.filter(function(x){ return x.sh.name === 'GATE CUTS'; })[0]; return Object.keys(gi.L.chk).map(function(k){ return 'GATE CUTS|c' + k; }); }
   if (!it && mechItems().length) return mechKeys(kind);
   if (!it && scrOnly()) return scrOnlyKeys(kind);
   if (!it){
@@ -2540,6 +2727,8 @@ function sheetSections(item){
 }
 function renderSheet(book, item, done){
   var L = item.L, sd = item.sd, sh = item.sh, pre = sh.name + '|';
+  if (item.gates) return gateDrawHtml(item);
+  if (sh.name === 'GATE CUTS'){ var gh = gateCutsHtml(item, done); if (gh) return gh; }
   var vis = {}; L.rows.forEach(function(r, i){ vis['r' + r] = i; }); L.cols.forEach(function(c, i){ vis['c' + c] = i; });
   var skip = {}, span = {};
   sd.merges.forEach(function(m){
@@ -3077,7 +3266,7 @@ function renderCur(){
   if (cur.f.hold) el('legend').innerHTML = '<span class="holdnote">' + LOCK + ' On hold: the office has this ready, but don’t start it yet. Look only, nothing ticks.</span>';
   else if (WELD && !WELD_BOXES) el('legend').innerHTML = '<span>This tablet is for looking: the small boxes show what the shop has cut and assembled. When the whole job is welded, sign off Welding complete.</span>';
   else if (WELD) el('legend').innerHTML = c.n ? '<span>Tap a rail’s Weld box when it’s welded. Tap again to undo. The small boxes show what the shop has cut and assembled.</span>' : '<span>Here to look at. Welds are ticked on the Welds tab.</span>';
-  else el('legend').innerHTML = it.view ? '<span>Totals for the job. Nothing to tick here.</span>' : (c.n ? '<span>Tap a box when it’s cut. Tap again to undo.</span>' : '');
+  else el('legend').innerHTML = it.view ? '<span>' + (it.gates ? 'The gate as built, from the template. Nothing to tick here.' : 'Totals for the job. Nothing to tick here.') + '</span>' : (c.n ? '<span>Tap a box when it’s cut. Tap again to undo.</span>' : '');
   renderTabs();
 }
 // shrink a wide sheet to fit the screen (down to 75%), then scroll sideways if it still doesn't fit
@@ -3238,8 +3427,8 @@ function stageCard(st, all, rec){
 }
 function renderFin(){
   var box = el('fin'), ci = cutItem(), it = cur.items[cur.tab];
-  var mech = !ci && mechItems().length > 0, so = !ci && !mech && scrOnly();
-  var onIt = ci ? it === ci : so ? !!(it && /^(SCREENS|CUSTOM POST CUT)$/.test(it.sh.name)) : mech ? !!(it && /^MECH (CUTS|POSTS)$/.test(it.sh.name)) : !!(it && (SCREEN_RE.test(it.sh.name) || it.virt));   // mech jobs: under the Cuts and Posts tabs   // screen jobs: under the Screens and Posts tabs
+  var mech = !ci && mechItems().length > 0, so = !ci && !mech && scrOnly(), gate = !ci && gateJob();
+  var onIt = ci ? it === ci : gate ? !!(it && it.sh.name === 'GATE CUTS') : so ? !!(it && /^(SCREENS|CUSTOM POST CUT)$/.test(it.sh.name)) : mech ? !!(it && /^MECH (CUTS|POSTS)$/.test(it.sh.name)) : !!(it && (SCREEN_RE.test(it.sh.name) || it.virt));   // mech jobs: under the Cuts and Posts tabs   // screen jobs: under the Screens and Posts tabs
   if ((!WELD && !onIt) || cur.f.remake){ box.hidden = true; return; }   // remakes clear themselves when every box is ticked   // the weld tablet shows its sign-off under every tab
   var h = '', when = function(rec){ var at = new Date(rec.at); return esc(rec.by) + ' · ' + esc(at.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })) + ', ' + esc(at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); };
   if (WELD){
@@ -3249,8 +3438,9 @@ function renderFin(){
   } else {
     var SCR_ASK = { fin: ['Every top rail, channel and post is ticked. Who finished cutting?', 'Some cut boxes were unticked after cutting was signed off.'], asm: ['Every screen is ticked as assembled. Who finished assembly?', 'Some screens were unticked after assembly was signed off.'] };
     if (mech) SCR_ASK = { fin: ['Every channel, post, bracket and angle is ticked. Who finished cutting?', 'Some cut boxes were unticked after cutting was signed off.'], asm: ['Every panel is ticked as assembled. Who finished assembly? This sends the job to welding for the weld-on brackets.', 'Some panels were unticked after assembly was signed off.'] };
+    if (gate) SCR_ASK = { fin: ['Every gate part is ticked. Who finished cutting?', 'Some gate parts were unticked after cutting was signed off.'], asm: ['Is the gate built and ready to weld? Who finished assembly? This sends it to welding.', 'Some gate parts were unticked after assembly was signed off.'] };
     if (so) SCR_ASK = { fin: ['Every screen cut and custom post is ticked. Who finished cutting?', 'Some cut boxes were unticked after cutting was signed off.'], asm: ['Every screen is ticked as assembled. Who finished assembly?', 'Some screens were unticked after assembly was signed off.'] };
-    STAGES.forEach(function(st){ if (!ci) st = Object.assign({}, st, { ask: SCR_ASK[st.k][0], un: SCR_ASK[st.k][1] }); var all = allDone(cutKeys(st.kind)); if (all || cur[st.k]) h += stageCard(st, all, cur[st.k]); });
+    STAGES.forEach(function(st){ if (!ci) st = Object.assign({}, st, { ask: SCR_ASK[st.k][0], un: SCR_ASK[st.k][1] }); var all = allDone(cutKeys(st.kind)); if (gate && st.k === 'asm' && !cur.fin && !cur.asm) return; if (all || cur[st.k]) h += stageCard(st, all, cur[st.k]); });
     // welding is the last stage and is signed off on the weld tablet; here it only shows where the job is at
     if (cur.w.fin) h += '<div class="fin complete"><div class="fh"><span class="fbox on">✓</span><div><b>Welding complete</b><span>' + when(cur.w.fin) + '</span></div></div></div>';
     else if (cur.asm){ var wn = weldKeys().length, wd = Math.min(wn, Object.keys(cur.w.done).length); h += '<div class="fin"><div class="fh"><span class="fbox"></span><div><b>At welding</b><span>' + (wd ? wd + ' of ' + wn + ' rails welded. ' : '') + 'The job is on the weld tablet now. It moves to Completed when Welding complete is signed off there.</span></div></div></div>'; }
