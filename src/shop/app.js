@@ -917,7 +917,7 @@ function gateArt(e, f){
   var O = num('O'), W = num('W'), gW = num('gateW'), gH = num('gateH'), so = num('so', 0), td = num('td', 2), gp = num('gp', 2), rh = num('rh', 2.5), pk = num('pk', 0.625);
   var mb = num('midBot'), mt = num('midTop'), ib = num('inBot'), it = num('inTop'), n = num('n', 0), pc = num('PC'), pTop = num('postTop'), pCut = num('postCut'), fl = num('fl', 0), fh = num('fh', 2), ch = 0.75;
   if (!(O > 0 && W > 0 && gW > 0 && gH > 0 && pTop > 0)) return '';
-  var side = /side/i.test(e.mount || ''), head = String(e.head || 'None'), fill = String(e.choice || 'None'), flip = e.flip === 1;
+  var side = /side/i.test(e.mount || ''), head = String(e.head || 'None'), fill = String(e.choice || 'None'), flip = e.flip !== 1;   // drawn from the outside (non-secure side, where the astragal is): the template's hinge side is mirrored
   var bc = ib - rh, gTop = bc + gH, hw = td, lw = Math.max(0.5, O - 2 * so - hw - W), gap = (W - gW) / 2, pBot = pTop - pCut;
   var X0 = so, X1 = so + hw, G0 = X1 + gap, G1 = G0 + gW, L0 = G1 + gap, L1 = L0 + lw;   // hinge post X0–X1, gate G0–G1, latch post L0–L1 (hinges on the left)
   var mir = function(x){ return flip ? O - x : x; };
@@ -941,7 +941,7 @@ function gateArt(e, f){
   var ast = num('stile', it - ib) - 2; g += R(G1 - gp, ib + 1, 4, Math.max(1, ast), 'gast');
   g += R(iL + (iR - iL) * 0.25, pc - 1.6, (iR - iL) * 0.68, 1.1, 'gpanic');
   // hinges
-  [bc + 8, gTop - 12].forEach(function(y){ g += R(X1 - 0.3, y, gap + 0.9, 4, 'ghinge'); });
+  [bc + 8, (bc + gTop) / 2 - 2, gTop - 12].forEach(function(y){ g += R(X1 - 0.3, y, gap + 0.9, 4, 'ghinge'); });   // three hinges, the middle one centred
   // mounting posts, header, standoffs / base plates
   g += R(X0, pBot, hw, pCut, 'gpost') + R(L0, pBot, lw, pCut, 'gpost');
   if (/tube/i.test(head)) g += R(X1, pTop - fh, L0 - X1, fh, 'gpost');
@@ -951,17 +951,17 @@ function gateArt(e, f){
   // dimensions
   var D = '', fmt = function(v){ return gateIn(v) + '″'; };
   var hdim = function(x1, x2, y, lab, cls){ var a = Math.min(mir(x1), mir(x2)), b = Math.max(mir(x1), mir(x2)); return '<g class="gdim ' + (cls || '') + '"><line x1="' + a.toFixed(2) + '" y1="' + (-y) + '" x2="' + b.toFixed(2) + '" y2="' + (-y) + '"/><line class="t" x1="' + a.toFixed(2) + '" y1="' + (-y - 1.2) + '" x2="' + a.toFixed(2) + '" y2="' + (-y + 1.2) + '"/><line class="t" x1="' + b.toFixed(2) + '" y1="' + (-y - 1.2) + '" x2="' + b.toFixed(2) + '" y2="' + (-y + 1.2) + '"/><text x="' + ((a + b) / 2).toFixed(2) + '" y="' + (-y - 1.1) + '">' + esc(lab) + '</text></g>'; };
-  var vdim = function(x, y1, y2, lab, right){ var xx = mir(x), lx = xx + (right ? 1.2 : -1.2); return '<g class="gdim"><line x1="' + xx.toFixed(2) + '" y1="' + (-y1) + '" x2="' + xx.toFixed(2) + '" y2="' + (-y2) + '"/><line class="t" x1="' + (xx - 1.2) + '" y1="' + (-y1) + '" x2="' + (xx + 1.2) + '" y2="' + (-y1) + '"/><line class="t" x1="' + (xx - 1.2) + '" y1="' + (-y2) + '" x2="' + (xx + 1.2) + '" y2="' + (-y2) + '"/><text class="v" transform="translate(' + lx.toFixed(2) + ',' + (-(y1 + y2) / 2).toFixed(2) + ') rotate(-90)">' + esc(lab) + '</text></g>'; };
+  var vdim = function(x, y1, y2, lab){ var xx = mir(x), right = xx > O / 2, lx = xx + (right ? 3.4 : -1.2); return '<g class="gdim"><line x1="' + xx.toFixed(2) + '" y1="' + (-y1) + '" x2="' + xx.toFixed(2) + '" y2="' + (-y2) + '"/><line class="t" x1="' + (xx - 1.2) + '" y1="' + (-y1) + '" x2="' + (xx + 1.2) + '" y2="' + (-y1) + '"/><line class="t" x1="' + (xx - 1.2) + '" y1="' + (-y2) + '" x2="' + (xx + 1.2) + '" y2="' + (-y2) + '"/><text class="v" transform="translate(' + lx.toFixed(2) + ',' + (-(y1 + y2) / 2).toFixed(2) + ') rotate(-90)">' + esc(lab) + '</text></g>'; };
   var top = Math.max(pTop + (/tube/i.test(head) || /none/i.test(head) ? 0 : rh), gTop);
   D += hdim(-0.001, O, top + 10, 'Opening ' + fmt(O)) + hdim(X1, L0, top + 5, 'Between posts ' + fmt(W)) + hdim(G0, G1, -5, 'Gate ' + fmt(gW), 'blue');
-  D += vdim(-9, bc, gTop, 'Gate height ' + fmt(gH)) + vdim(-9, 0, bc, fmt(bc)) + vdim(-16, 0, pc, 'Panic centre ' + fmt(pc)) + vdim(O + 10, pBot, pTop, 'Posts ' + fmt(pCut), true);
+  D += vdim(-9, bc, gTop, 'Gate height ' + fmt(gH)) + vdim(-9, 0, bc, fmt(bc)) + vdim(-16, 0, pc, 'Panic centre ' + fmt(pc)) + vdim(O + 10, pBot, pTop, 'Posts ' + fmt(pCut));
   // labels
   var lab = function(x, y, t, anchor){ return '<text class="glab" x="' + mir(x).toFixed(2) + '" y="' + (-y).toFixed(2) + '" text-anchor="' + (anchor || 'middle') + '">' + esc(t) + '</text>'; };
   var L = lab((G0 + G1) / 2, mt - 2.3, '6x2 · panic bar') + lab(mir(X0) < mir(L0) ? X0 + hw / 2 : X0 + hw / 2, top + 1.5, 'Hinge') + lab(L0 + lw / 2, top + 1.5, 'Latch');
   // clearance between the top of the gate and the underside of the header (should be 2″)
   if (!/none/i.test(head)){ var hb = /tube/i.test(head) ? pTop - fh : pTop, clr = Math.round((hb - gTop) * 16) / 16;
     L += '<text class="gclr' + (clr < 1.95 ? ' bad' : '') + '" x="' + mir((G0 + G1) / 2).toFixed(2) + '" y="' + (-(top + 1.6)).toFixed(2) + '" text-anchor="middle">Header clearance ' + esc(gateIn(clr)) + '″</text>'; }
-  var vx0 = -21, vx1 = O + 15, vy0 = -(top + 16), vy1 = 10;
+  var vx0 = -21, vx1 = O + 21, vy0 = -(top + 16), vy1 = 10;
   return '<svg class="gatesvg gateart" viewBox="' + vx0 + ' ' + vy0 + ' ' + (vx1 - vx0) + ' ' + (vy1 - vy0) + '" role="img" aria-label="Gate drawing">' +
     '<defs><pattern id="gmeshp" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H1.6M0 0V1.6" stroke="#8A96A0" stroke-width="0.18" fill="none"/></pattern>' +
     '<pattern id="gwallp" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="#EFE9DF"/><path d="M0 0V2.4" stroke="#B9AE9C" stroke-width="0.5"/></pattern></defs>' +
@@ -969,8 +969,8 @@ function gateArt(e, f){
 }
 function gateDrawHtml(item){
   return '<div class="gates">' + item.gates.map(function(g){
-    return '<section class="gatecard"><h3>' + esc(g.name) + '</h3><div class="gatebody">' + (g.e && gateArt(g.e, g.f) ? '<div class="gatefig">' + gateArt(g.e, g.f) + '</div>' : g.chart ? '<div class="gatefig">' + gateSvg(g.chart) + '</div>' : '<div class="gatefig gatenone">No drawing in the sheet for this gate</div>') +
-      '<dl class="gatef">' + g.f.map(function(x){ return '<dt>' + esc(x[0]) + '</dt><dd>' + measure(gateNum(x[1], x[0])) + '</dd>'; }).join('') + '</dl></div></section>';
+    return '<section class="gatecard"><h3>' + esc(g.name) + (g.e ? ' <small>seen from the outside</small>' : '') + '</h3><div class="gatebody">' + (g.e && gateArt(g.e, g.f) ? '<div class="gatefig">' + gateArt(g.e, g.f) + '</div>' : g.chart ? '<div class="gatefig">' + gateSvg(g.chart) + '</div>' : '<div class="gatefig gatenone">No drawing in the sheet for this gate</div>') +
+      '<dl class="gatef">' + g.f.map(function(x){ return '<dt>' + esc(x[0]) + (g.e && /^hinges on/i.test(x[0]) ? ' <small>(from the secure side)</small>' : '') + '</dt><dd>' + measure(gateNum(x[1], x[0])) + '</dd>'; }).join('') + '</dl></div></section>';
   }).join('') + '</div>';
 }
 // GATE CUTS: a clean list per gate (Part, with the material and notes under it · Qty · Cut · ✓), same tick keys as the sheet's ✓ column
