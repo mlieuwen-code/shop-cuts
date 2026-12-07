@@ -958,6 +958,9 @@ function gateArt(e, f){
   // labels
   var lab = function(x, y, t, anchor){ return '<text class="glab" x="' + mir(x).toFixed(2) + '" y="' + (-y).toFixed(2) + '" text-anchor="' + (anchor || 'middle') + '">' + esc(t) + '</text>'; };
   var L = lab((G0 + G1) / 2, mt - 2.3, '6x2 · panic bar') + lab(mir(X0) < mir(L0) ? X0 + hw / 2 : X0 + hw / 2, top + 1.5, 'Hinge') + lab(L0 + lw / 2, top + 1.5, 'Latch');
+  // clearance between the top of the gate and the underside of the header (should be 2″)
+  if (!/none/i.test(head)){ var hb = /tube/i.test(head) ? pTop - fh : pTop, clr = Math.round((hb - gTop) * 16) / 16;
+    L += '<text class="gclr' + (clr < 1.95 ? ' bad' : '') + '" x="' + mir((G0 + G1) / 2).toFixed(2) + '" y="' + (-(top + 1.6)).toFixed(2) + '" text-anchor="middle">Header clearance ' + esc(gateIn(clr)) + '″</text>'; }
   var vx0 = -21, vx1 = O + 15, vy0 = -(top + 16), vy1 = 10;
   return '<svg class="gatesvg gateart" viewBox="' + vx0 + ' ' + vy0 + ' ' + (vx1 - vx0) + ' ' + (vy1 - vy0) + '" role="img" aria-label="Gate drawing">' +
     '<defs><pattern id="gmeshp" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H1.6M0 0V1.6" stroke="#8A96A0" stroke-width="0.18" fill="none"/></pattern>' +

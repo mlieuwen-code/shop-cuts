@@ -513,6 +513,7 @@ table.sheet.gatecut tr.gcat.full td{background:#1E7A46}
 .gateart .gdim line{stroke:#1F6FB2;stroke-width:.22}.gateart .gdim text{fill:#1F6FB2;font:800 2.3px system-ui,sans-serif;text-anchor:middle}.gateart .gdim.blue line{stroke:#0F1E29}.gateart .gdim.blue text{fill:#0F1E29}
 .gateart .glab{fill:#fff;font:900 1.9px system-ui,sans-serif}.gateart text.glab:not(:first-of-type){fill:#33434f}
 table.sheet.gatecut tbody tr.gr td{background:#fff}table.sheet.gatecut tbody tr.gr.z td{background:#FFF2C7}table.sheet.gatecut tbody tr.gr td.chk.on{background:#E3F4E8}
+.gateart .gclr{fill:#1F6FB2;font:900 2.2px system-ui,sans-serif}.gateart .gclr.bad{fill:#C8102E}
 </style>
 </head><body>
 <div id="sc-splash" role="img" aria-label="Ridgeway Aluminum, Shop Cuts" style=" overflow: hidden;  display: flex; align-items: center; justify-content: center; font-family: Barlow, system-ui, sans-serif; color: #fff; background: radial-gradient(36% 30% at 24% 22%, #3BA7E0 0, transparent 70%), radial-gradient(32% 28% at 80% 26%, #2392C9 0, transparent 70%), radial-gradient(40% 32% at 70% 80%, #1B78B6 0, transparent 70%), radial-gradient(34% 30% at 18% 82%, #2B6F9E 0, transparent 70%), linear-gradient(160deg, #0F3550 0%, #0A2438 55%, #071827 100%)">
@@ -1023,7 +1024,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.7.1250', toastT = null;
+var VERSION = '12.7.1251', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1962,6 +1963,9 @@ function gateArt(e, f){
   // labels
   var lab = function(x, y, t, anchor){ return '<text class="glab" x="' + mir(x).toFixed(2) + '" y="' + (-y).toFixed(2) + '" text-anchor="' + (anchor || 'middle') + '">' + esc(t) + '</text>'; };
   var L = lab((G0 + G1) / 2, mt - 2.3, '6x2 · panic bar') + lab(mir(X0) < mir(L0) ? X0 + hw / 2 : X0 + hw / 2, top + 1.5, 'Hinge') + lab(L0 + lw / 2, top + 1.5, 'Latch');
+  // clearance between the top of the gate and the underside of the header (should be 2″)
+  if (!/none/i.test(head)){ var hb = /tube/i.test(head) ? pTop - fh : pTop, clr = Math.round((hb - gTop) * 16) / 16;
+    L += '<text class="gclr' + (clr < 1.95 ? ' bad' : '') + '" x="' + mir((G0 + G1) / 2).toFixed(2) + '" y="' + (-(top + 1.6)).toFixed(2) + '" text-anchor="middle">Header clearance ' + esc(gateIn(clr)) + '″</text>'; }
   var vx0 = -21, vx1 = O + 15, vy0 = -(top + 16), vy1 = 10;
   return '<svg class="gatesvg gateart" viewBox="' + vx0 + ' ' + vy0 + ' ' + (vx1 - vx0) + ' ' + (vy1 - vy0) + '" role="img" aria-label="Gate drawing">' +
     '<defs><pattern id="gmeshp" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H1.6M0 0V1.6" stroke="#8A96A0" stroke-width="0.18" fill="none"/></pattern>' +
