@@ -938,7 +938,6 @@ function gateArt(e, f){
   // end caps on the rail ends
   [bc, gTop - rh].forEach(function(y){ g += R(G0 - 0.3, y, 0.3, rh, 'gcap') + R(G1, y, 0.3, rh, 'gcap'); });
   // astragal over the latch gap, panic bar on the 6x2
-  g += R(iL + (iR - iL) * 0.25, pc - 1.6, (iR - iL) * 0.68, 1.1, 'gpanic');
   // hinges
   // mounting posts, header, standoffs / base plates
   g += R(X0, pBot, hw, pCut, 'gpost') + R(L0, pBot, lw, pCut, 'gpost');
@@ -959,7 +958,7 @@ function gateArt(e, f){
   D += vdim(-9, bc, gTop, 'Gate height ' + fmt(gH)) + vdim(-9, 0, bc, fmt(bc)) + vdim(-16, 0, pc, 'Panic centre ' + fmt(pc)) + vdim(O + 10, pBot, pTop, 'Posts ' + fmt(pCut));
   // labels
   var lab = function(x, y, t, anchor){ return '<text class="glab" x="' + mir(x).toFixed(2) + '" y="' + (-y).toFixed(2) + '" text-anchor="' + (anchor || 'middle') + '">' + esc(t) + '</text>'; };
-  var L = lab((G0 + G1) / 2, mt - 2.3, '6x2 · panic bar') + lab(mir(X0) < mir(L0) ? X0 + hw / 2 : X0 + hw / 2, top + 1.5, 'Hinge') + lab(L0 + lw / 2, top + 1.5, 'Latch');
+  var L = lab((G0 + G1) / 2, (mb + mt) / 2 - 0.7, '6x2') + lab(mir(X0) < mir(L0) ? X0 + hw / 2 : X0 + hw / 2, top + 1.5, 'Hinge') + lab(L0 + lw / 2, top + 1.5, 'Latch');
   // clearance between the top of the gate and the underside of the header (should be 2″)
   if (!/none/i.test(head)){ var hb = /tube/i.test(head) ? pTop - fh : pTop, clr = Math.round((hb - gTop) * 16) / 16;
     L += '<text class="gclr' + (clr < 1.95 ? ' bad' : '') + '" x="' + mir((G0 + G1) / 2).toFixed(2) + '" y="' + (-(top + 1.6)).toFixed(2) + '" text-anchor="middle">Header clearance ' + esc(gateIn(clr)) + '″</text>'; }
