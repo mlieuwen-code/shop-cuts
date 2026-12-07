@@ -516,6 +516,7 @@ table.sheet.gatecut tbody tr.gr td{background:#fff}table.sheet.gatecut tbody tr.
 .gateart .gclr{fill:#1F6FB2;font:900 2.2px system-ui,sans-serif}.gateart .gclr.bad{fill:#C8102E}
 .gatecard h3 small{font-size:14px;font-weight:800;color:#5b6b78;margin-left:8px;text-transform:uppercase;letter-spacing:.06em}
 .gatef dt small{font-weight:700;font-size:12px}
+.gateart .gknuckle{fill:#8a6d12;stroke:#4d3c08;stroke-width:.12}.gateart .gast{fill:#A9B4BE;fill-opacity:1;stroke:#33434f;stroke-width:.18}
 </style>
 </head><body>
 <div id="sc-splash" role="img" aria-label="Ridgeway Aluminum, Shop Cuts" style=" overflow: hidden;  display: flex; align-items: center; justify-content: center; font-family: Barlow, system-ui, sans-serif; color: #fff; background: radial-gradient(36% 30% at 24% 22%, #3BA7E0 0, transparent 70%), radial-gradient(32% 28% at 80% 26%, #2392C9 0, transparent 70%), radial-gradient(40% 32% at 70% 80%, #1B78B6 0, transparent 70%), radial-gradient(34% 30% at 18% 82%, #2B6F9E 0, transparent 70%), linear-gradient(160deg, #0F3550 0%, #0A2438 55%, #071827 100%)">
@@ -1026,7 +1027,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.7.100', toastT = null;
+var VERSION = '12.7.102', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1945,14 +1946,16 @@ function gateArt(e, f){
   // end caps on the rail ends
   [bc, gTop - rh].forEach(function(y){ g += R(G0 - 0.3, y, 0.3, rh, 'gcap') + R(G1, y, 0.3, rh, 'gcap'); });
   // astragal over the latch gap, panic bar on the 6x2
-  var ast = num('stile', it - ib) - 2; g += R(G1 - gp, ib + 1, 4, Math.max(1, ast), 'gast');
   g += R(iL + (iR - iL) * 0.25, pc - 1.6, (iR - iL) * 0.68, 1.1, 'gpanic');
   // hinges
-  [bc + 8, (bc + gTop) / 2 - 2, gTop - 12].forEach(function(y){ g += R(X1 - 0.3, y, gap + 0.9, 4, 'ghinge'); });   // three hinges, the middle one centred
   // mounting posts, header, standoffs / base plates
   g += R(X0, pBot, hw, pCut, 'gpost') + R(L0, pBot, lw, pCut, 'gpost');
   if (/tube/i.test(head)) g += R(X1, pTop - fh, L0 - X1, fh, 'gpost');
   else if (!/none/i.test(head)) g += R(X0, pTop, L1 - X0, rh, 'gpost');
+  // seen from the outside, these sit on top: hinges (three, middle one centred) with a leaf on the mounting post and a leaf on the gate post,
+  // and the 4 in. astragal on the latch side of the gate, lapping over the gap onto the latch post
+  [bc + 8, (bc + gTop) / 2 - 2, gTop - 12].forEach(function(y){ g += R(X0 + 0.25, y, hw - 0.25, 4, 'ghinge') + R(G0, y, Math.min(gp, 1.6), 4, 'ghinge') + R(X1 - 0.1, y - 0.3, gap + 0.2, 4.6, 'gknuckle'); });
+  var ast = num('stile', it - ib) - 2, aw = 4, ax = Math.min(G1 - gp, L0 + Math.min(lw, 2) - aw); g += R(ax, ib + 1, aw, Math.max(1, ast), 'gast');
   if (side && so > 0) [[0, so], [L1, so]].forEach(function(s2){ g += R(s2[0], pBot + 1, s2[1], 5, 'gstand'); });
   if (!side){ g += R(X0 - 1, 0, hw + 2, 0.4, 'gplate') + R(L0 - 1, 0, lw + 2, 0.4, 'gplate'); }
   // dimensions

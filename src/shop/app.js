@@ -938,14 +938,16 @@ function gateArt(e, f){
   // end caps on the rail ends
   [bc, gTop - rh].forEach(function(y){ g += R(G0 - 0.3, y, 0.3, rh, 'gcap') + R(G1, y, 0.3, rh, 'gcap'); });
   // astragal over the latch gap, panic bar on the 6x2
-  var ast = num('stile', it - ib) - 2; g += R(G1 - gp, ib + 1, 4, Math.max(1, ast), 'gast');
   g += R(iL + (iR - iL) * 0.25, pc - 1.6, (iR - iL) * 0.68, 1.1, 'gpanic');
   // hinges
-  [bc + 8, (bc + gTop) / 2 - 2, gTop - 12].forEach(function(y){ g += R(X1 - 0.3, y, gap + 0.9, 4, 'ghinge'); });   // three hinges, the middle one centred
   // mounting posts, header, standoffs / base plates
   g += R(X0, pBot, hw, pCut, 'gpost') + R(L0, pBot, lw, pCut, 'gpost');
   if (/tube/i.test(head)) g += R(X1, pTop - fh, L0 - X1, fh, 'gpost');
   else if (!/none/i.test(head)) g += R(X0, pTop, L1 - X0, rh, 'gpost');
+  // seen from the outside, these sit on top: hinges (three, middle one centred) with a leaf on the mounting post and a leaf on the gate post,
+  // and the 4 in. astragal on the latch side of the gate, lapping over the gap onto the latch post
+  [bc + 8, (bc + gTop) / 2 - 2, gTop - 12].forEach(function(y){ g += R(X0 + 0.25, y, hw - 0.25, 4, 'ghinge') + R(G0, y, Math.min(gp, 1.6), 4, 'ghinge') + R(X1 - 0.1, y - 0.3, gap + 0.2, 4.6, 'gknuckle'); });
+  var ast = num('stile', it - ib) - 2, aw = 4, ax = Math.min(G1 - gp, L0 + Math.min(lw, 2) - aw); g += R(ax, ib + 1, aw, Math.max(1, ast), 'gast');
   if (side && so > 0) [[0, so], [L1, so]].forEach(function(s2){ g += R(s2[0], pBot + 1, s2[1], 5, 'gstand'); });
   if (!side){ g += R(X0 - 1, 0, hw + 2, 0.4, 'gplate') + R(L0 - 1, 0, lw + 2, 0.4, 'gplate'); }
   // dimensions
