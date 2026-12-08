@@ -94,6 +94,7 @@ function api(action, extra){
   if (action === 'msgs') return Promise.resolve({ ok: true, msgs: shopMsgs });   // preview: messages stay on this device
   if (action === 'msgadd'){ var mid = Math.random().toString(36).slice(2, 10), mm = shopMsgs.concat([{ id: mid, by: extra.by, from: extra.from, job: extra.job, jobName: extra.jobName, tab: extra.tab, text: extra.text, at: Date.now(), shot: extra.img ? mid : '', thumb: extra.thumb || '' }]); if (extra.img) window.__shots = Object.assign(window.__shots || {}, { [mid]: extra.img }); return Promise.resolve({ ok: true, id: mid, msgs: mm, mailed: false }); }
   if (action === 'msgimg') return Promise.resolve({ ok: true, img: (window.__shots || {})[extra.id] || '' });
+  if (action === 'msgdel') return Promise.resolve({ ok: true, msgs: shopMsgs.filter(function(m){ return m.id !== extra.id; }) });
   if (action === 'remakeset') return Promise.resolve({ ok: true, remakes: extra.remakes });   // preview keeps the priority on this device only
   return getMcp().then(function(mcp){
     if (!mcp) throw { code: 'nomcp', message: 'Google Drive isn’t available in this view' };

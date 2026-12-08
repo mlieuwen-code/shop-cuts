@@ -1035,7 +1035,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.8.1141', toastT = null;
+var VERSION = '12.8.1151', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -4097,6 +4097,36 @@ document.addEventListener('click', function(e){
       function(){ vw.innerHTML = '<div style="color:#fff;font-weight:900">Couldn’t load it (no signal?).</div>'; }); return; }
 });
 document.addEventListener('input', function(e){ if (e.target && e.target.id === 'msgText') el('msgs').setAttribute('data-draft', e.target.value); });
+// ---- manager screen: delete messages ----
+(function msgMgrSetup(){
+  var mg = el('mgr'), ins = el('insList'); if (!mg || !ins) return;
+  var h = document.createElement('h3'); h.className = 'mgrh mgrh2'; h.textContent = 'Messages';
+  var p = document.createElement('p'); p.className = 'mgrnote'; p.textContent = 'Everything on the Messages board, newest first. Delete takes a message off every tablet (its screenshot goes to the Drive trash).';
+  var box = document.createElement('div'); box.className = 'prio'; box.id = 'mgrMsgs';
+  var after = ins.nextSibling; ins.parentNode.insertBefore(h, after); ins.parentNode.insertBefore(p, after); ins.parentNode.insertBefore(box, after);
+  var css = document.createElement('style');
+  css.textContent = '#mgrMsgs .mrow2{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border-radius:14px;padding:10px 14px;margin-bottom:8px;border:2px solid var(--line,#DDE3E8)}' +
+    '#mgrMsgs .mrow2 .mi{flex:1;min-width:0}#mgrMsgs .mrow2 .mi b{font-size:17px;font-weight:900}#mgrMsgs .mrow2 .mi span{display:block;font-size:14px;font-weight:700;color:#5B6B78}' +
+    '#mgrMsgs .mrow2 .mi p{margin:2px 0 0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mgrMsgs .mrow2 img{width:72px;border-radius:6px;border:1px solid var(--line,#DDE3E8);flex:none}' +
+    '#mgrMsgs .mdel{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid #C62828;background:#fff;color:#C62828;font:inherit;font-size:16px;font-weight:900;cursor:pointer;flex:none}#mgrMsgs .mempty{color:#5B6B78;font-weight:700;padding:4px 2px}';
+  document.head.appendChild(css);
+  // draw it whenever the manager screen opens
+  if (window.MutationObserver) new MutationObserver(function(){ if (!mg.hidden){ msgMgrRender(); msgPull().then(msgMgrRender); } }).observe(mg, { attributes: true, attributeFilter: ['hidden'] });
+  box.addEventListener('click', function(e){
+    var b = e.target.closest('[data-mdel]'); if (!b) return; var id = b.getAttribute('data-mdel'), m = shopMsgs.filter(function(x){ return x.id === id; })[0]; if (!m) return;
+    confirmBox('Delete this message from ' + (m.by || '?') + '?' + (m.shot ? ' Its screenshot goes to the Drive trash.' : ''), function(){
+      shopMsgs = shopMsgs.filter(function(x){ return x.id !== id; }); msgMgrRender(); msgBadge();
+      api('msgdel', { id: id }).then(function(r){ msgFrom(r); msgMgrRender(); toast('✓ Deleted'); }, function(err){ toast('Couldn’t delete it (' + ((err && err.message) || 'no signal') + ').'); msgPull().then(msgMgrRender); });
+    });
+  });
+})();
+function msgMgrRender(){
+  var box = el('mgrMsgs'); if (!box) return;
+  var list = shopMsgs.slice().reverse();
+  box.innerHTML = list.length ? list.map(function(m){
+    return '<div class="mrow2">' + (m.thumb ? '<img src="' + esc(m.thumb) + '" alt="">' : '') + '<div class="mi"><b>' + esc(m.by || '?') + '</b><span>' + (m.from === 'weld' ? 'Weld · ' : '') + msgWhen(m.at) + (m.jobName ? ' · ' + esc(m.jobName) : '') + '</span>' +
+      (m.text ? '<p>' + esc(m.text) + '</p>' : '') + '</div><button type="button" class="mdel" data-mdel="' + esc(m.id) + '">Delete</button></div>'; }).join('') : '<div class="mempty">No messages.</div>';
+}
 // ==== SHOP MESSAGES (end) ====
 
 })();
