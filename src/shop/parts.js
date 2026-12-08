@@ -37,7 +37,7 @@ var shopParts = lsGet('shop-parts') || [], partsQty = {}, partsWho = '', partsBu
   b.onclick = partsOpen;
   partsBadge();
 })();
-function partsOpen(){ ['list', 'job', 'mgr'].forEach(function(id){ if (el(id)) el(id).hidden = true; }); el('parts').hidden = false; window.scrollTo(0, 0); partsRender(); partsPull(); }
+function partsOpen(){ ['list', 'job', 'mgr', 'msgs'].forEach(function(id){ if (el(id)) el(id).hidden = true; }); el('parts').hidden = false; window.scrollTo(0, 0); partsRender(); partsPull(); }
 function partsClose(){ el('parts').hidden = true; el('list').hidden = false; window.scrollTo(0, 0); renderList(false); }
 function partsFrom(r){ if (r && Array.isArray(r.parts)){ shopParts = r.parts; lsSet('shop-parts', shopParts); partsBadge(); if (el('parts') && !el('parts').hidden && !partsBusy) partsRender(); } }
 function partsPull(){ return api('parts').then(partsFrom, function(){}); }

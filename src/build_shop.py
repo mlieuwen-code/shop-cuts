@@ -1,9 +1,10 @@
 import os, json, hashlib, subprocess
 src=open('deps/field-artifact-snapshot.html',encoding='utf-8').read().split('\n')
 jszip='\n'.join(src[111:124])
+jszip += '\n<script>\n' + open('deps/html-to-image.js', encoding='utf-8').read().split('//# sourceMappingURL')[0] + '\n</script>'   # screenshots for Ask Matt
 D='shop/'; O='out/shop-app/'; os.makedirs(O, exist_ok=True)
 WEBAPP='https://script.google.com/macros/s/AKfycbzfJwNBkDvCyr3_mzOfKA5q_bELUvgF2WyBoN8fEH86KNsbvvuhpJL575SkwAcsx3zj0A/exec'
-head=open(D+'head.html').read(); body=open(D+'body.html').read(); _ap=open(D+'app.js').read().rstrip(); assert _ap.endswith('})();'); app=(_ap[:-5] + open(D+'parts.js').read() + '\n})();\n').replace('__WEBAPP__', WEBAPP)   # small parts module goes inside the app's scope
+head=open(D+'head.html').read(); body=open(D+'body.html').read(); _ap=open(D+'app.js').read().rstrip(); assert _ap.endswith('})();'); app=(_ap[:-5] + open(D+'parts.js').read() + '\n' + open(D+'msgs.js').read() + '\n})();\n').replace('__WEBAPP__', WEBAPP)   # small parts module goes inside the app's scope
 # the bird's-eye layout drawing, shared with the field app (read-only here)
 _fa=open('live/app.js').read()
 _h=_fa[_fa.index('var JOINT_CODES'):_fa.index('function layoutSvg(u){')]
@@ -90,6 +91,9 @@ function api(action, extra){
   if (action === 'partsadd'){ var np = shopParts.concat([{ id: Math.random().toString(36).slice(2, 10), item: extra.item, qty: extra.qty, job: extra.job || '', note: extra.note || '', by: extra.by || '', at: Date.now() }]); return Promise.resolve({ ok: true, parts: np }); }
   if (action === 'partsdone'){ var lp = shopParts.map(function(p){ p = Object.assign({}, p); if (p.id === extra.pid){ if (extra.undo) delete p.done; else p.done = { by: extra.by || '', at: Date.now() }; } return p; }).filter(function(p){ return !(extra.remove && p.id === extra.pid); }); return Promise.resolve({ ok: true, parts: lp }); }
   if (action === 'orderset') return Promise.resolve({ ok: true, order: extra.order });
+  if (action === 'msgs') return Promise.resolve({ ok: true, msgs: shopMsgs });   // preview: messages stay on this device
+  if (action === 'msgadd'){ var mid = Math.random().toString(36).slice(2, 10), mm = shopMsgs.concat([{ id: mid, by: extra.by, from: extra.from, job: extra.job, jobName: extra.jobName, tab: extra.tab, text: extra.text, at: Date.now(), shot: extra.img ? mid : '', thumb: extra.thumb || '' }]); if (extra.img) window.__shots = Object.assign(window.__shots || {}, { [mid]: extra.img }); return Promise.resolve({ ok: true, id: mid, msgs: mm, mailed: false }); }
+  if (action === 'msgimg') return Promise.resolve({ ok: true, img: (window.__shots || {})[extra.id] || '' });
   if (action === 'remakeset') return Promise.resolve({ ok: true, remakes: extra.remakes });   // preview keeps the priority on this device only
   return getMcp().then(function(mcp){
     if (!mcp) throw { code: 'nomcp', message: 'Google Drive isn’t available in this view' };
