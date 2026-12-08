@@ -519,6 +519,8 @@ table.sheet.gatecut tbody tr.gr td{background:#fff}table.sheet.gatecut tbody tr.
 .gateart .gknuckle{fill:#8a6d12;stroke:#4d3c08;stroke-width:.12}.gateart .gast{fill:#A9B4BE;fill-opacity:1;stroke:#33434f;stroke-width:.18}
 .gateart polygon.gfr{fill:#2B3640;stroke:#8796A3;stroke-width:.14}.gateart .ggus{fill:#9AA6B1;stroke:#11181e;stroke-width:.14}
 .gateart .gclip{fill:#E07A1F;fill-opacity:.35;stroke:#E07A1F;stroke-width:.25;stroke-dasharray:.6 .4}.gateart .gscrew{fill:#E07A1F;stroke:#7a3f0a;stroke-width:.1}.gateart .gnote{fill:#B85E10;font:800 1.7px system-ui,sans-serif}
+table.sheet.gatecut td.gp,table.sheet.gatecut td.gp b,table.sheet.gatecut td.gp span{white-space:normal;word-break:normal;overflow-wrap:break-word}table.sheet.gatecut td.gp{width:auto}table.sheet.gatecut td.gq,table.sheet.gatecut td.gc,table.sheet.gatecut td.chk{white-space:nowrap}table.sheet.gatecut td.chk{min-width:56px}
+@media (max-width:600px){table.sheet.gatecut{table-layout:fixed}table.sheet.gatecut th:nth-child(2),table.sheet.gatecut td.gq{width:30px}table.sheet.gatecut th:nth-child(3),table.sheet.gatecut td.gc{width:78px;white-space:normal}table.sheet.gatecut th:nth-child(4),table.sheet.gatecut td.chk{width:50px;min-width:0}}
 </style>
 </head><body>
 <div id="sc-splash" role="img" aria-label="Ridgeway Aluminum, Shop Cuts" style=" overflow: hidden;  display: flex; align-items: center; justify-content: center; font-family: Barlow, system-ui, sans-serif; color: #fff; background: radial-gradient(36% 30% at 24% 22%, #3BA7E0 0, transparent 70%), radial-gradient(32% 28% at 80% 26%, #2392C9 0, transparent 70%), radial-gradient(40% 32% at 70% 80%, #1B78B6 0, transparent 70%), radial-gradient(34% 30% at 18% 82%, #2B6F9E 0, transparent 70%), linear-gradient(160deg, #0F3550 0%, #0A2438 55%, #071827 100%)">
@@ -1029,7 +1031,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.8.645', toastT = null;
+var VERSION = '12.8.708', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -2026,8 +2028,8 @@ function gateCutsHtml(item, done){
   L.rows.filter(function(r){ return r > hdr && L.chk[r + ':' + cK]; }).forEach(function(r){ var gn = cG ? L.txt(r, cG).trim() : ''; if (!g || g.n !== gn){ g = { n: gn, rows: [] }; groups.push(g); } g.rows.push(r); });
   var h = '<div class="gatehead">' + head.map(function(t, i){ return i ? '<span>' + esc(t) + '</span>' : '<b>' + esc(t) + '</b>'; }).join('') + '</div>';
   // parts sorted into what gets built together
-  var CATS = [['Mounting posts & header', /mounting post|standoff|base plate|header/i], ['Gate frame', /rail|end cap|gate post|astragal/i], ['6x2 & picket channel', /6x2|picket channel/i], ['Pickets', /picket/i], ['Lexan / mesh', /mesh|lexan|sheet|infill/i]];
-  var catOf = function(r){ var t = L.txt(r, cP) + ' ' + (cM ? L.txt(r, cM) : ''); for (var i = 0; i < CATS.length; i++) if (CATS[i][1].test(t)) return i; return CATS.length; };
+  var CATS = [['Mounting posts & header', /mounting post|mounting plate|standoff|base plate|header/i], ['Infill above the gate', /^(mesh|lexan)?,?\s*infill|infill (bottom rail|picket|rail)|sleeve clip|infill picket channel/i], ['Gate frame', /rail|end cap|gate post|astragal/i], ['6x2 & picket channel', /6x2|picket channel/i], ['Pickets', /picket/i], ['Lexan / mesh', /mesh|lexan|sheet/i]];
+  var catOf = function(r){ var pt = L.txt(r, cP).trim(), t = pt + ' ' + (cM ? L.txt(r, cM) : ''); if (/infill|sleeve clip/i.test(pt)) return 1; for (var i = 0; i < CATS.length; i++) if (i !== 1 && CATS[i][1].test(t)) return i; return CATS.length; };
   groups.forEach(function(gr){
     var dn = gr.rows.filter(function(r){ return done[pre + 'c' + r + ':' + cK]; }).length;
     var byCat = {}; gr.rows.forEach(function(r){ var k = catOf(r); (byCat[k] = byCat[k] || []).push(r); });

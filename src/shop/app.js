@@ -1016,8 +1016,8 @@ function gateCutsHtml(item, done){
   L.rows.filter(function(r){ return r > hdr && L.chk[r + ':' + cK]; }).forEach(function(r){ var gn = cG ? L.txt(r, cG).trim() : ''; if (!g || g.n !== gn){ g = { n: gn, rows: [] }; groups.push(g); } g.rows.push(r); });
   var h = '<div class="gatehead">' + head.map(function(t, i){ return i ? '<span>' + esc(t) + '</span>' : '<b>' + esc(t) + '</b>'; }).join('') + '</div>';
   // parts sorted into what gets built together
-  var CATS = [['Mounting posts & header', /mounting post|standoff|base plate|header/i], ['Gate frame', /rail|end cap|gate post|astragal/i], ['6x2 & picket channel', /6x2|picket channel/i], ['Pickets', /picket/i], ['Lexan / mesh', /mesh|lexan|sheet|infill/i]];
-  var catOf = function(r){ var t = L.txt(r, cP) + ' ' + (cM ? L.txt(r, cM) : ''); for (var i = 0; i < CATS.length; i++) if (CATS[i][1].test(t)) return i; return CATS.length; };
+  var CATS = [['Mounting posts & header', /mounting post|mounting plate|standoff|base plate|header/i], ['Infill above the gate', /^(mesh|lexan)?,?\s*infill|infill (bottom rail|picket|rail)|sleeve clip|infill picket channel/i], ['Gate frame', /rail|end cap|gate post|astragal/i], ['6x2 & picket channel', /6x2|picket channel/i], ['Pickets', /picket/i], ['Lexan / mesh', /mesh|lexan|sheet/i]];
+  var catOf = function(r){ var pt = L.txt(r, cP).trim(), t = pt + ' ' + (cM ? L.txt(r, cM) : ''); if (/infill|sleeve clip/i.test(pt)) return 1; for (var i = 0; i < CATS.length; i++) if (i !== 1 && CATS[i][1].test(t)) return i; return CATS.length; };
   groups.forEach(function(gr){
     var dn = gr.rows.filter(function(r){ return done[pre + 'c' + r + ':' + cK]; }).length;
     var byCat = {}; gr.rows.forEach(function(r){ var k = catOf(r); (byCat[k] = byCat[k] || []).push(r); });
