@@ -1028,7 +1028,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.8.641', toastT = null;
+var VERSION = '12.8.644', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1971,8 +1971,10 @@ function gateArt(e, f){
     if (inN > 0){ var ig = (L0 - X1 - inN * pk) / (inN + 1); for (var j = 0; j < inN; j++) g += R(X1 + ig + j * (pk + ig), irt, pk, icb - irt, 'gpk'); }
     g += R(X1, irb, L0 - X1, rh, 'gfr') + R(X1, icb, L0 - X1, ch, 'gch');
   }
-  // gussets (none on the gate itself): a 3x3 triangle, 45° cut, on the face of each header-to-post mitre, at the outside corner over the joint
-  if (tube && (e.miter === 1 || e.miter === true)){ var gs = 3; g += P2([[X0, pTop], [X0 + gs, pTop], [X0, pTop - gs]], 'ggus') + P2([[L1, pTop], [L1 - gs, pTop], [L1, pTop - gs]], 'ggus'); }
+  // gussets (none on the gate itself): a 3x3 triangle, 45° cut, on the face of each header-to-post mitre, centred on the corner
+  // centred on the corner: the triangle's centre sits on the middle of the mitre line
+  if (tube && (e.miter === 1 || e.miter === true)){ var gs = 3, my = (pTop + hb) / 2, ax = (X0 + X1) / 2 - gs / 3, bx = (L0 + L1) / 2 + gs / 3, ay = my + gs / 3;
+    g += P2([[ax, ay], [ax + gs, ay], [ax, ay - gs]], 'ggus') + P2([[bx, ay], [bx - gs, ay], [bx, ay - gs]], 'ggus'); }
   // seen from the outside, these sit on top: hinges (three, middle one centred) with a leaf on the mounting post and a leaf on the gate post,
   // and the 4 in. astragal on the latch side of the gate, lapping over the gap onto the latch post
   [bc + 8, (bc + gTop) / 2 - 2, gTop - 12].forEach(function(y){ g += R(X0 + 0.25, y, hw - 0.25, 4, 'ghinge') + R(G0, y, Math.min(gp, 1.6), 4, 'ghinge') + R(X1 - 0.1, y - 0.3, gap + 0.2, 4.6, 'gknuckle'); });
