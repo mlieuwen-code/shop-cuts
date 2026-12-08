@@ -939,7 +939,8 @@ function gateArt(e, f){
   var gi0 = G0 + gp, gi1 = G1 - gp;
   g += P([[G0, bc], [G1, bc], [gi1, ib], [gi0, ib]], 'gfr') + P([[G0, gTop], [G1, gTop], [gi1, it], [gi0, it]], 'gfr') +
        P([[G0, bc], [gi0, ib], [gi0, it], [G0, gTop]], 'gfr') + P([[G1, bc], [gi1, ib], [gi1, it], [G1, gTop]], 'gfr');
-  var gs = 3; g += P([[gi0, ib], [gi0 + gs, ib], [gi0, ib + gs]], 'ggus') + P([[gi1, ib], [gi1 - gs, ib], [gi1, ib + gs]], 'ggus') + P([[gi0, it], [gi0 + gs, it], [gi0, it - gs]], 'ggus') + P([[gi1, it], [gi1 - gs, it], [gi1, it - gs]], 'ggus');
+  // gussets: a 3x3 triangle (45° cut) on the face of the 2x2 frame at each outside corner, over the mitre, not into the infill
+  var gs = 3; g += P([[G0, bc], [G0 + gs, bc], [G0, bc + gs]], 'ggus') + P([[G1, bc], [G1 - gs, bc], [G1, bc + gs]], 'ggus') + P([[G0, gTop], [G0 + gs, gTop], [G0, gTop - gs]], 'ggus') + P([[G1, gTop], [G1 - gs, gTop], [G1, gTop - gs]], 'ggus');
   g += R(iL, mb, iR - iL, mt - mb, 'gfr') + R(iL, mb - ch, iR - iL, ch, 'gch') + R(iL, mt, iR - iL, ch, 'gch');
   // astragal over the latch gap, panic bar on the 6x2
   // hinges
