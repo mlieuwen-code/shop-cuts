@@ -962,8 +962,8 @@ function gateArt(e, f){
     if (inN > 0){ var ig = (L0 - X1 - inN * pk) / (inN + 1); for (var j = 0; j < inN; j++) g += R(X1 + ig + j * (pk + ig), irt, pk, icb - irt, 'gpk'); }
     g += R(X1, irb, L0 - X1, rh, 'gfr') + R(X1, icb, L0 - X1, ch, 'gch');
   }
-  // gussets (none on the gate itself): a 3x3 triangle, 45° cut, in each inside corner where the mitred header meets the mounting posts
-  if (tube && (e.miter === 1 || e.miter === true)){ var gs = 3; g += P2([[X1, hb], [X1 + gs, hb], [X1, hb - gs]], 'ggus') + P2([[L0, hb], [L0 - gs, hb], [L0, hb - gs]], 'ggus'); }
+  // gussets (none on the gate itself): a 3x3 triangle, 45° cut, on the face of each header-to-post mitre, at the outside corner over the joint
+  if (tube && (e.miter === 1 || e.miter === true)){ var gs = 3; g += P2([[X0, pTop], [X0 + gs, pTop], [X0, pTop - gs]], 'ggus') + P2([[L1, pTop], [L1 - gs, pTop], [L1, pTop - gs]], 'ggus'); }
   // seen from the outside, these sit on top: hinges (three, middle one centred) with a leaf on the mounting post and a leaf on the gate post,
   // and the 4 in. astragal on the latch side of the gate, lapping over the gap onto the latch post
   [bc + 8, (bc + gTop) / 2 - 2, gTop - 12].forEach(function(y){ g += R(X0 + 0.25, y, hw - 0.25, 4, 'ghinge') + R(G0, y, Math.min(gp, 1.6), 4, 'ghinge') + R(X1 - 0.1, y - 0.3, gap + 0.2, 4.6, 'gknuckle'); });
