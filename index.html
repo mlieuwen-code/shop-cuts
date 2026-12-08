@@ -518,6 +518,7 @@ table.sheet.gatecut tbody tr.gr td{background:#fff}table.sheet.gatecut tbody tr.
 .gatef dt small{font-weight:700;font-size:12px}
 .gateart .gknuckle{fill:#8a6d12;stroke:#4d3c08;stroke-width:.12}.gateart .gast{fill:#A9B4BE;fill-opacity:1;stroke:#33434f;stroke-width:.18}
 .gateart polygon.gfr{fill:#2B3640;stroke:#8796A3;stroke-width:.14}.gateart .ggus{fill:#9AA6B1;stroke:#11181e;stroke-width:.14}
+.gateart .gclip{fill:#E07A1F;fill-opacity:.35;stroke:#E07A1F;stroke-width:.25;stroke-dasharray:.6 .4}.gateart .gscrew{fill:#E07A1F;stroke:#7a3f0a;stroke-width:.1}.gateart .gnote{fill:#B85E10;font:800 1.7px system-ui,sans-serif}
 </style>
 </head><body>
 <div id="sc-splash" role="img" aria-label="Ridgeway Aluminum, Shop Cuts" style=" overflow: hidden;  display: flex; align-items: center; justify-content: center; font-family: Barlow, system-ui, sans-serif; color: #fff; background: radial-gradient(36% 30% at 24% 22%, #3BA7E0 0, transparent 70%), radial-gradient(32% 28% at 80% 26%, #2392C9 0, transparent 70%), radial-gradient(40% 32% at 70% 80%, #1B78B6 0, transparent 70%), radial-gradient(34% 30% at 18% 82%, #2B6F9E 0, transparent 70%), linear-gradient(160deg, #0F3550 0%, #0A2438 55%, #071827 100%)">
@@ -1028,7 +1029,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.8.644', toastT = null;
+var VERSION = '12.8.645', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1970,6 +1971,10 @@ function gateArt(e, f){
     if (/lexan/i.test(fill)) g += R(X1, irt, L0 - X1, icb - irt, 'glex');
     if (inN > 0){ var ig = (L0 - X1 - inN * pk) / (inN + 1); for (var j = 0; j < inN; j++) g += R(X1 + ig + j * (pk + ig), irt, pk, icb - irt, 'gpk'); }
     g += R(X1, irb, L0 - X1, rh, 'gfr') + R(X1, icb, L0 - X1, ch, 'gch');
+    // sleeve clips: a clip on each mounting post that slides inside the end of the infill top rail (hidden, so shown dashed), screwed to the post
+    var sl = 2.5, sh2 = rh - 0.7, sy = irb + 0.35;
+    g += R(X1, sy, sl, sh2, 'gclip') + R(L0 - sl, sy, sl, sh2, 'gclip');
+    [[X1 + 0.9, sy + sh2 / 2], [L0 - 0.9, sy + sh2 / 2]].forEach(function(q){ g += '<circle class="gscrew" cx="' + mir(q[0]).toFixed(3) + '" cy="' + (-q[1]).toFixed(3) + '" r="0.32"/>'; });
   }
   // gussets (none on the gate itself): a 3x3 triangle, 45° cut, on the face of each header-to-post mitre, centred on the corner
   // centred on the corner: the triangle's centre sits on the middle of the mitre line
@@ -1996,6 +2001,7 @@ function gateArt(e, f){
   if (!/none/i.test(head) || inOn){ var clr = Math.round(((inOn ? num('inRailBot') : hb) - gTop) * 16) / 16;
     L += '<text class="gclr' + (clr < 1.95 ? ' bad' : '') + '" x="' + mir((G0 + G1) / 2).toFixed(2) + '" y="' + (-(top + 1.6)).toFixed(2) + '" text-anchor="middle">' + (inOn ? 'Clearance under the infill ' : 'Header clearance ') + esc(gateIn(clr)) + '″</text>';
   }
+  if (inOn) L += '<text class="gnote" x="' + mir(X1 + 3.2).toFixed(2) + '" y="' + (-(num('inRailBot') - 1.2)).toFixed(2) + '" text-anchor="' + (flip ? 'end' : 'start') + '">Sleeve clips both ends</text>';
   var vx0 = -21, vx1 = O + 21, vy0 = -(top + 16), vy1 = 10;
   return '<svg class="gatesvg gateart" viewBox="' + vx0 + ' ' + vy0 + ' ' + (vx1 - vx0) + ' ' + (vy1 - vy0) + '" role="img" aria-label="Gate drawing">' +
     '<defs><pattern id="gmeshp" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H1.6M0 0V1.6" stroke="#8A96A0" stroke-width="0.18" fill="none"/></pattern>' +

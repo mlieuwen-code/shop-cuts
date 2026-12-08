@@ -961,6 +961,10 @@ function gateArt(e, f){
     if (/lexan/i.test(fill)) g += R(X1, irt, L0 - X1, icb - irt, 'glex');
     if (inN > 0){ var ig = (L0 - X1 - inN * pk) / (inN + 1); for (var j = 0; j < inN; j++) g += R(X1 + ig + j * (pk + ig), irt, pk, icb - irt, 'gpk'); }
     g += R(X1, irb, L0 - X1, rh, 'gfr') + R(X1, icb, L0 - X1, ch, 'gch');
+    // sleeve clips: a clip on each mounting post that slides inside the end of the infill top rail (hidden, so shown dashed), screwed to the post
+    var sl = 2.5, sh2 = rh - 0.7, sy = irb + 0.35;
+    g += R(X1, sy, sl, sh2, 'gclip') + R(L0 - sl, sy, sl, sh2, 'gclip');
+    [[X1 + 0.9, sy + sh2 / 2], [L0 - 0.9, sy + sh2 / 2]].forEach(function(q){ g += '<circle class="gscrew" cx="' + mir(q[0]).toFixed(3) + '" cy="' + (-q[1]).toFixed(3) + '" r="0.32"/>'; });
   }
   // gussets (none on the gate itself): a 3x3 triangle, 45° cut, on the face of each header-to-post mitre, centred on the corner
   // centred on the corner: the triangle's centre sits on the middle of the mitre line
@@ -987,6 +991,7 @@ function gateArt(e, f){
   if (!/none/i.test(head) || inOn){ var clr = Math.round(((inOn ? num('inRailBot') : hb) - gTop) * 16) / 16;
     L += '<text class="gclr' + (clr < 1.95 ? ' bad' : '') + '" x="' + mir((G0 + G1) / 2).toFixed(2) + '" y="' + (-(top + 1.6)).toFixed(2) + '" text-anchor="middle">' + (inOn ? 'Clearance under the infill ' : 'Header clearance ') + esc(gateIn(clr)) + '″</text>';
   }
+  if (inOn) L += '<text class="gnote" x="' + mir(X1 + 3.2).toFixed(2) + '" y="' + (-(num('inRailBot') - 1.2)).toFixed(2) + '" text-anchor="' + (flip ? 'end' : 'start') + '">Sleeve clips both ends</text>';
   var vx0 = -21, vx1 = O + 21, vy0 = -(top + 16), vy1 = 10;
   return '<svg class="gatesvg gateart" viewBox="' + vx0 + ' ' + vy0 + ' ' + (vx1 - vx0) + ' ' + (vy1 - vy0) + '" role="img" aria-label="Gate drawing">' +
     '<defs><pattern id="gmeshp" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H1.6M0 0V1.6" stroke="#8A96A0" stroke-width="0.18" fill="none"/></pattern>' +
