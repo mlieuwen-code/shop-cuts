@@ -1005,6 +1005,16 @@ function gateDrawHtml(item){
   }).join('') + '</div>';
 }
 // GATE CUTS: a clean list per gate (Part, with the material and notes under it · Qty · Cut · ✓), same tick keys as the sheet's ✓ column
+// Gate cuts split into tabs: posts & header, the gate, the infill above it. Every tab is the same GATE CUTS sheet showing its own rows.
+var GATE_TABS = [['posts', 'Posts & header'], ['gate', 'Gate'], ['infill', 'Infill']];
+function gateTabOf(L, r){
+  var hdr = L.hdr, col = function(re){ return L.cols.filter(function(c){ return re.test(L.txt(hdr, c).trim()); })[0]; }, cP = col(/^part$/i);
+  var pt = cP ? L.txt(r, cP).trim() : '';
+  if (/infill|sleeve clip/i.test(pt)) return 'infill';
+  if (/mounting post|mounting plate|standoff|base plate|^header/i.test(pt)) return 'posts';
+  return 'gate';
+}
+function gateRowOk(item, r){ return !item.gtab || gateTabOf(item.L, +r) === item.gtab; }
 function gateCutsHtml(item, done){
   var L = item.L, pre = item.sh.name + '|', hdr = L.hdr; if (hdr == null) return null;
   var col = function(re){ return L.cols.filter(function(c){ return re.test(L.txt(hdr, c).trim()); })[0]; };
@@ -1013,7 +1023,7 @@ function gateCutsHtml(item, done){
   var sums = {}; L.rows.filter(function(r){ return r < hdr; }).forEach(function(r){ var t = L.txt(r, L.cols[0]).trim(), m = /^([^:]{1,40}):\s*(.+)$/.exec(t); if (m) sums[m[1].trim()] = m[2]; });
   var head = L.rows.filter(function(r){ return r < hdr; }).map(function(r){ return L.txt(r, L.cols[0]).trim(); }).filter(function(t){ return t && !/^[^:]{1,40}:/.test(t); });
   var groups = [], g = null;
-  L.rows.filter(function(r){ return r > hdr && L.chk[r + ':' + cK]; }).forEach(function(r){ var gn = cG ? L.txt(r, cG).trim() : ''; if (!g || g.n !== gn){ g = { n: gn, rows: [] }; groups.push(g); } g.rows.push(r); });
+  L.rows.filter(function(r){ return r > hdr && L.chk[r + ':' + cK] && gateRowOk(item, r); }).forEach(function(r){ var gn = cG ? L.txt(r, cG).trim() : ''; if (!g || g.n !== gn){ g = { n: gn, rows: [] }; groups.push(g); } g.rows.push(r); });
   var h = '<div class="gatehead">' + head.map(function(t, i){ return i ? '<span>' + esc(t) + '</span>' : '<b>' + esc(t) + '</b>'; }).join('') + '</div>';
   // parts sorted into what gets built together
   var CATS = [['Mounting posts & header', /mounting post|mounting plate|standoff|base plate|header/i], ['Infill above the gate', /^(mesh|lexan)?,?\s*infill|infill (bottom rail|picket|rail)|sleeve clip|infill picket channel/i], ['Gate frame', /rail|end cap|gate post|astragal/i], ['6x2 & picket channel', /6x2|picket channel/i], ['Pickets', /picket/i], ['Lexan / mesh', /mesh|lexan|sheet/i]];
@@ -1041,7 +1051,16 @@ function shopSheets(book){
   }
   return shopSheets2(book).then(function(list){
     // security gates: a Drawings tab from the template's GATE DRAWINGS sheet (its Excel charts), after the Gate cuts tab
-    if (list.some(function(it){ return it.sh.name === 'GATE CUTS'; })) return gateDrawItem(book).then(function(gd){ if (gd) list.push(gd); return list; });
+    if (list.some(function(it){ return it.sh.name === 'GATE CUTS'; })) return gateDrawItem(book).then(function(gd){
+      var out = []; list.forEach(function(it){ if (it.sh.name !== 'GATE CUTS') return out.push(it);
+        // which tabs have parts: read the Part column straight from the sheet (rows under the Part heading)
+        var sd = it.sd, have = {}, pc = 0, hr = 0;
+        for (var r = 1; r <= sd.maxR && !pc; r++) for (var c = 1; c <= sd.maxC; c++) if (/^part$/i.test(String(cellVal(sd, r, c) || '').trim())){ pc = c; hr = r; break; }
+        for (var r2 = hr + 1; pc && r2 <= sd.maxR; r2++){ var pt = String(cellVal(sd, r2, pc) || '').trim(); if (!pt) continue;
+          have[/infill|sleeve clip/i.test(pt) ? 'infill' : /mounting post|mounting plate|standoff|base plate|^header/i.test(pt) ? 'posts' : 'gate'] = 1; }
+        if (!pc) return out.push(it);
+        GATE_TABS.forEach(function(t){ if (have[t[0]]) out.push(Object.assign({}, it, { gtab: t[0], label: t[1] })); }); });
+      if (gd) out.push(gd); return out; });
     // fence cut sheets (the fence template has no post sheet): build a Posts tab from the cut sheet's Left / Right post columns
     var cs = list.filter(function(it){ return it.sh.name === 'CUT SHEET'; })[0];
     if (!cs || list.some(function(it){ return it.label === 'Posts'; }) || !/fence/i.test(String(cellVal(cs.sd, 1, 1) || ''))) return list;
@@ -1523,7 +1542,7 @@ function screenPosts(list){
   var kinds = list.filter(function(x){ return SCREEN_RE.test(x.sh.name); }).map(function(x){ return x.sh.name; });
   return { kinds: kinds, sh: { name: 'SCREEN POSTS', pa: "'SCREEN POSTS'!$A$1:$E$" + fake.maxR, state: 'visible' }, sd: fake, label: 'Posts', virt: 1, map: map };
 }
-function itemKeys(item){ var L = item.L; return Object.keys(L.chk).filter(function(k){ return !L.chk[k].opt; }).map(function(k){ return 'c' + k; }).concat(Object.keys(L.rowTap).map(function(r){ return 'r' + r; })); }
+function itemKeys(item){ var L = item.L; return Object.keys(L.chk).filter(function(k){ return !L.chk[k].opt && (!item.gtab || gateRowOk(item, k.split(':')[0])); }).map(function(k){ return 'c' + k; }).concat(Object.keys(L.rowTap).map(function(r){ return 'r' + r; })); }
 // measurements: big whole numbers with a small stacked fraction, like reading a tape
 function measure(t){
   // several pieces on one line (1@ 19 1/2, 1@ 36 1/4): one piece per line, each kept whole, so a fraction never wraps away from its number
@@ -2238,7 +2257,7 @@ function counts(it){
 // tab badges count things, not boxes: the Posts tab counts posts, every other tab counts rows (rails, units, panels, screens)
 function tabCounts(it){
   if (WELD || it.view) return counts(it);
-  var keys = Object.keys(it.L.chk);
+  var keys = Object.keys(it.L.chk).filter(function(k){ return !it.gtab || gateRowOk(it, k.split(':')[0]); });
   if (it.label === 'Posts' && (keys.length || cur.items.some(function(x){ return x.cpFake; }))) return postCounts(it, keys);
   if (!keys.length) return counts(it);
   var rows = {}; keys.forEach(function(k){ var r = k.split(':')[0]; (rows[r] = rows[r] || []).push(it.sh.name + '|c' + k); });
