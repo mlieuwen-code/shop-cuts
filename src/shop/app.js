@@ -939,8 +939,6 @@ function gateArt(e, f){
   // gate frame is square-cut: picket top rail top and bottom runs the full width with an end cap each end, the 2x2 gate posts sit between the rails
   g += R(G0, bc, gW, rh, 'gfr') + R(G0, gTop - rh, gW, rh, 'gfr') + R(G0, ib, gp, it - ib, 'gfr') + R(G1 - gp, ib, gp, it - ib, 'gfr');
   [bc, gTop - rh].forEach(function(y){ g += R(G0 - 0.3, y, 0.3, rh, 'gcap') + R(G1, y, 0.3, rh, 'gcap'); });
-  // gussets: a 3x3 triangle (45° cut) on the face of the 2x2 frame at each corner, over the rail-to-post joint, not into the infill
-  var gs = 3; g += P([[G0, bc], [G0 + gs, bc], [G0, bc + gs]], 'ggus') + P([[G1, bc], [G1 - gs, bc], [G1, bc + gs]], 'ggus') + P([[G0, gTop], [G0 + gs, gTop], [G0, gTop - gs]], 'ggus') + P([[G1, gTop], [G1 - gs, gTop], [G1, gTop - gs]], 'ggus');
   g += R(iL, mb, iR - iL, mt - mb, 'gfr') + R(iL, mb - ch, iR - iL, ch, 'gch') + R(iL, mt, iR - iL, ch, 'gch');
   // astragal over the latch gap, panic bar on the 6x2
   // hinges
@@ -964,6 +962,8 @@ function gateArt(e, f){
     if (inN > 0){ var ig = (L0 - X1 - inN * pk) / (inN + 1); for (var j = 0; j < inN; j++) g += R(X1 + ig + j * (pk + ig), irt, pk, icb - irt, 'gpk'); }
     g += R(X1, irb, L0 - X1, rh, 'gfr') + R(X1, icb, L0 - X1, ch, 'gch');
   }
+  // gussets (none on the gate itself): a 3x3 triangle, 45° cut, in each inside corner where the mitred header meets the mounting posts
+  if (tube && (e.miter === 1 || e.miter === true)){ var gs = 3; g += P2([[X1, hb], [X1 + gs, hb], [X1, hb - gs]], 'ggus') + P2([[L0, hb], [L0 - gs, hb], [L0, hb - gs]], 'ggus'); }
   // seen from the outside, these sit on top: hinges (three, middle one centred) with a leaf on the mounting post and a leaf on the gate post,
   // and the 4 in. astragal on the latch side of the gate, lapping over the gap onto the latch post
   [bc + 8, (bc + gTop) / 2 - 2, gTop - 12].forEach(function(y){ g += R(X0 + 0.25, y, hw - 0.25, 4, 'ghinge') + R(G0, y, Math.min(gp, 1.6), 4, 'ghinge') + R(X1 - 0.1, y - 0.3, gap + 0.2, 4.6, 'gknuckle'); });
