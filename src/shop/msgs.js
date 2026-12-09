@@ -2,7 +2,7 @@
 // One message board for the shop tablets, Ian's weld tablet and Matt. Messages live in the backend (msgs / msgadd / msgimg;
 // fablist2 also returns them as r.msgs). "Ask Matt" takes a picture of the screen the person is on and sends it with their
 // question: it shows on the board and is emailed to Matt.
-var MSG_ME = 'Matt', msgOpenPending = false;
+var MSG_ME = 'Matt', msgOpenPending = false, msgNoTuck = 0;
 var shopMsgs = lsGet('shop-msgs') || [], msgWho = lsGet('shop-msg-who') || '', msgBusy = false, msgShot = null, msgMine = lsGet('shop-msg-mine') || [];
 function msgCrew(){ return (WELD ? WELD_CREW : SHOP_CREW).concat([MSG_ME]); }
 (function msgSetup(){
@@ -23,6 +23,9 @@ function msgCrew(){ return (WELD ? WELD_CREW : SHOP_CREW).concat([MSG_ME]); }
     '.msgmini .pbadge{position:absolute;top:-6px;right:-8px;min-width:28px;height:28px;border-radius:14px;background:#E01E1E;color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 7px;border:3px solid #fff}.msgmini .pbadge[hidden]{display:none}.msgmini.unread{animation:msgpulse 1.6s ease-in-out infinite}',
     '.msgmini + .askmatt{margin-left:0}',
     '.askmatt svg{flex:none}.askmatt:disabled{opacity:.6}#pdfv .pdfbar .pdft{flex:1;min-width:0}#pdfv .pdfbar .pdft h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#msgs .apphead{position:sticky;top:0;z-index:20;background:linear-gradient(160deg,#184A66 0%,#0E2A3B 100%);color:#fff;margin:-18px calc(-1 * max(16px,env(safe-area-inset-right,0px))) 12px calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:12px 16px;border-bottom:4px solid var(--rblue,#1F6FB2);transition:transform .22s ease;will-change:transform}',
+    '#msgs .apphead .round{background:rgba(255,255,255,.14);color:#fff}#msgs .apphead .eyebrow{color:#8FBBD6}#msgs .apphead h2{color:#fff}',
+    'body.mtuck #msgs .apphead{transform:translateY(-110%)}',
     '#msgs .mlist{display:flex;flex-direction:column;gap:10px;margin:8px 0 18px}',
     '#msgs .mm{max-width:min(720px,88%);background:var(--card,#fff);border-radius:16px;padding:10px 14px;border:2px solid var(--line,#DDE3E8);align-self:flex-start}',
     '#msgs .mm.me{align-self:flex-end;background:#E8F1FA;border-color:#B9D3EC}#msgs .mm.boss{border-color:#1F6FB2}',
@@ -91,7 +94,7 @@ function msgFrom(r){ if (msgOpenPending && r && Array.isArray(r.files)){ msgOpen
   if (r && Array.isArray(r.msgs)){ shopMsgs = r.msgs; lsSet('shop-msgs', shopMsgs.slice(-120)); msgBadge(); msgAlertNew(); if (el('msgs') && !el('msgs').hidden){ lsSet('shop-msg-seen', Date.now()); msgBadge(); if (!msgBusy) msgRender(); } } }
 function msgPull(){ return api('msgs').then(msgFrom, function(){}); }
 var msgBack = null;
-function msgOpen(){ if (el('msgAlert')) el('msgAlert').hidden = true;
+function msgOpen(){ if (el('msgAlert')) el('msgAlert').hidden = true; document.body.classList.remove('mtuck'); msgNoTuck = Date.now() + 700;
   if (!el('msgs').hidden) return msgRender();
   // remember the screen they came from (a job, a PDF, the manager screen) so Back goes straight back to it
   var pv = el('pdfv');
@@ -124,6 +127,16 @@ function msgRender(){
     '<div class="mcomp"><textarea id="msgText" maxlength="1000" placeholder="Write a message…">' + esc(box.getAttribute('data-draft') || '') + '</textarea>' + msgWhoHtml() +
     '<button type="button" class="msend" data-m="send"' + (msgWho ? '' : ' disabled') + '>' + (msgBusy ? 'Sending…' : 'Send') + '</button></div></div>';
 }
+// the board's header (with Back) tucks away while scrolling down and comes straight back on any move up, like the tick pages
+(function(){
+  var lastY = window.scrollY, ticking = false;
+  function tuck(on){ if (document.body.classList.contains('mtuck') !== on) document.body.classList.toggle('mtuck', on); }
+  window.addEventListener('scroll', function(){ if (ticking) return; ticking = true; requestAnimationFrame(function(){
+    ticking = false; var y = window.scrollY, d = y - lastY, m = el('msgs');
+    if (!m || m.hidden || y < 80 || Date.now() < msgNoTuck){ tuck(false); lastY = y; return; }
+    if (d > 8){ tuck(true); lastY = y; } else if (d < -4){ tuck(false); lastY = y; }
+  }); }, { passive: true });
+})();
 // ---- "Ask Matt": picture of the screen + question ----
 function msgCapture(){
   if (typeof htmlToImage === 'undefined') return Promise.reject(new Error('no screenshot tool'));
@@ -162,7 +175,7 @@ document.addEventListener('click', function(e){
   if (a === 'back') return msgClose();
   if (a === 'who'){ msgWho = b.getAttribute('data-n'); lsSet('shop-msg-who', msgWho); [].forEach.call(b.parentNode.querySelectorAll('.who'), function(x){ x.classList.toggle('on', x === b); }); var s = (inSheet ? el('msgSheet') : box).querySelector('.msend'); if (s) s.disabled = false; return; }
   if (a === 'send'){ var t = el('msgText').value.trim(); if (!t || !msgWho) return; box.setAttribute('data-draft', ''); b.disabled = true; b.textContent = 'Sending…';
-    msgSend(t, null).then(function(ok){ if (!ok){ box.setAttribute('data-draft', t); msgRender(); } else setTimeout(function(){ window.scrollTo(0, document.body.scrollHeight); }, 30); }); return; }
+    msgSend(t, null).then(function(ok){ if (!ok){ box.setAttribute('data-draft', t); msgRender(); } else { msgNoTuck = Date.now() + 700; setTimeout(function(){ window.scrollTo(0, document.body.scrollHeight); }, 30); } }); return; }
   if (a === 'cancel'){ el('msgSheet').hidden = true; msgShot = null; return; }
   if (a === 'asksend'){ var q = el('askText').value.trim(); if (!msgWho || (!q && !(msgShot && msgShot.img))) return toast('Write your question first'); b.disabled = true; b.textContent = 'Sending…';
     msgSend(q, msgShot).then(function(ok){ if (ok){ el('msgSheet').hidden = true; msgShot = null; } else { b.disabled = false; b.textContent = 'Send to Matt'; } }); return; }
