@@ -2,7 +2,7 @@
 // One message board for the shop tablets, Ian's weld tablet and Matt. Messages live in the backend (msgs / msgadd / msgimg;
 // fablist2 also returns them as r.msgs). "Ask Matt" takes a picture of the screen the person is on and sends it with their
 // question: it shows on the board and is emailed to Matt.
-var MSG_ME = 'Matt';
+var MSG_ME = 'Matt', msgOpenPending = false;
 var shopMsgs = lsGet('shop-msgs') || [], msgWho = lsGet('shop-msg-who') || '', msgBusy = false, msgShot = null, msgMine = lsGet('shop-msg-mine') || [];
 function msgCrew(){ return (WELD ? WELD_CREW : SHOP_CREW).concat([MSG_ME]); }
 (function msgSetup(){
@@ -78,7 +78,8 @@ function msgAlertNew(){
   try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
   try { var A = window.AudioContext || window.webkitAudioContext, ac = msgAlertNew.ac || (msgAlertNew.ac = new A()); [880, 1320].forEach(function(f, i){ var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.18; o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.17); }); } catch (e) {}
 }
-function msgFrom(r){ if (r && Array.isArray(r.msgs)){ shopMsgs = r.msgs; lsSet('shop-msgs', shopMsgs.slice(-120)); msgBadge(); msgAlertNew(); if (el('msgs') && !el('msgs').hidden){ lsSet('shop-msg-seen', Date.now()); msgBadge(); if (!msgBusy) msgRender(); } } }
+function msgFrom(r){ if (msgOpenPending && r && Array.isArray(r.files)){ msgOpenPending = false; setTimeout(msgOpen, 60); }
+  if (r && Array.isArray(r.msgs)){ shopMsgs = r.msgs; lsSet('shop-msgs', shopMsgs.slice(-120)); msgBadge(); msgAlertNew(); if (el('msgs') && !el('msgs').hidden){ lsSet('shop-msg-seen', Date.now()); msgBadge(); if (!msgBusy) msgRender(); } } }
 function msgPull(){ return api('msgs').then(msgFrom, function(){}); }
 function msgOpen(){ if (el('msgAlert')) el('msgAlert').hidden = true; ['list', 'job', 'mgr', 'parts'].forEach(function(id){ if (el(id)) el(id).hidden = true; }); el('msgs').hidden = false; lsSet('shop-msg-seen', Date.now()); msgBadge(); msgRender(); msgPull(); var t = el('msgText'); setTimeout(function(){ window.scrollTo(0, document.body.scrollHeight); }, 30); }
 function msgClose(){ el('msgs').hidden = true; el('list').hidden = false; window.scrollTo(0, 0); renderList(false); }
@@ -157,11 +158,16 @@ document.addEventListener('input', function(e){ if (e.target && e.target.id === 
   var h = document.createElement('h3'); h.className = 'mgrh mgrh2'; h.textContent = 'Messages';
   var p = document.createElement('p'); p.className = 'mgrnote'; p.textContent = 'Everything on the Messages board, newest first. Delete takes a message off every tablet (its screenshot goes to the Drive trash).';
   var box = document.createElement('div'); box.className = 'prio'; box.id = 'mgrMsgs';
-  var after = ins.nextSibling; ins.parentNode.insertBefore(h, after); ins.parentNode.insertBefore(p, after); ins.parentNode.insertBefore(box, after);
+  var np = document.createElement('div'); np.id = 'mpRow'; np.className = 'mprow';
+  if (WELD) np.hidden = true;   // Matt's phone runs Shop Cuts
+  np.innerHTML = '<div class="mi"><b>Notifications on this phone</b><span id="mpSt">Get a notification for every new message, even with the app closed.</span></div><button type="button" class="mpbtn" id="mpBtn">Turn on</button>';
+  var after = ins.nextSibling; ins.parentNode.insertBefore(h, after); ins.parentNode.insertBefore(p, after); ins.parentNode.insertBefore(np, after); ins.parentNode.insertBefore(box, after);
   var css = document.createElement('style');
   css.textContent = '#mgrMsgs .mrow2{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border-radius:14px;padding:10px 14px;margin-bottom:8px;border:2px solid var(--line,#DDE3E8)}' +
     '#mgrMsgs .mrow2 .mi{flex:1;min-width:0}#mgrMsgs .mrow2 .mi b{font-size:17px;font-weight:900}#mgrMsgs .mrow2 .mi span{display:block;font-size:14px;font-weight:700;color:#5B6B78}' +
     '#mgrMsgs .mrow2 .mi p{margin:2px 0 0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mgrMsgs .mrow2 img{width:72px;border-radius:6px;border:1px solid var(--line,#DDE3E8);flex:none}' +
+    '.mprow{display:flex;align-items:center;gap:12px;background:#E8F1FA;border:2px solid #B9D3EC;border-radius:14px;padding:12px 14px;margin:0 0 12px}.mprow .mi{flex:1;min-width:0}.mprow b{font-size:18px;font-weight:900}.mprow span{display:block;font-size:15px;font-weight:700;color:#33434F}' +
+    '.mpbtn{min-height:52px;padding:0 20px;border-radius:12px;border:0;background:#1F6FB2;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;flex:none}.mpbtn.on{background:#1E7A46}' +
     '#mgrMsgs .mdel{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid #C62828;background:#fff;color:#C62828;font:inherit;font-size:16px;font-weight:900;cursor:pointer;flex:none}#mgrMsgs .mempty{color:#5B6B78;font-weight:700;padding:4px 2px}';
   document.head.appendChild(css);
   // draw it whenever the manager screen opens
@@ -181,4 +187,45 @@ function msgMgrRender(){
     return '<div class="mrow2">' + (m.thumb ? '<img src="' + esc(m.thumb) + '" alt="">' : '') + '<div class="mi"><b>' + esc(m.by || '?') + '</b><span>' + (m.from === 'weld' ? 'Weld · ' : '') + msgWhen(m.at) + (m.jobName ? ' · ' + esc(m.jobName) : '') + '</span>' +
       (m.text ? '<p>' + esc(m.text) + '</p>' : '') + '</div><button type="button" class="mdel" data-mdel="' + esc(m.id) + '">Delete</button></div>'; }).join('') : '<div class="mempty">No messages.</div>';
 }
+// ---- push notifications for Matt's phone (manager screen) ----
+// The backend sends an empty push; the app's service worker fetches the new messages (mattpushnotes) and shows them.
+var MP_PUB = 'BGfucHXMDwibX65-WqRBVeJiksPYCKjTcJdZTe-YwkZ3SiygQyQlCew440JQLxpNu08JADSW68PAQLFYtHyTGcM';
+function mpOk(){ return !(typeof isPreview === 'function' && isPreview()) && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function mpKey(){ var s = MP_PUB.replace(/-/g, '+').replace(/_/g, '/'), raw = atob(s + '==='.slice((s.length + 3) % 4)), a = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i); return a; }
+function mpTell(reg, since){ var w = reg.active || navigator.serviceWorker.controller; if (w) w.postMessage({ mpConf: { api: API_URL, pin: getPin(), since: since || 0 } }); }
+function mpState(st, msg){ var b = el('mpBtn'), t = el('mpSt'); if (!b) return; b.setAttribute('data-st', st); b.className = 'mpbtn' + (st === 'on' ? ' on' : '');
+  b.textContent = st === 'on' ? 'On · send a test' : st === 'blocked' ? 'Blocked' : st === 'na' ? 'Not here' : 'Turn on';
+  t.textContent = msg || (st === 'on' ? 'This phone gets a notification for every new message.' : st === 'blocked' ? 'Notifications are blocked for Shop Cuts on this phone. Turn them on in the phone’s settings, then tap here.' : st === 'na' ? 'This browser can’t do notifications. On an iPhone, add Shop Cuts to the Home Screen (Share › Add to Home Screen) and open it from there.' : 'Get a notification for every new message, even with the app closed.'); }
+function mpCheck(){
+  if (!mpOk()) return mpState('na');
+  navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription().then(function(sub){
+    if (Notification.permission === 'denied') return mpState('blocked');
+    if (!sub || Notification.permission !== 'granted' || !lsGet('matt-push-on')) return mpState('off');
+    mpState('on'); mpTell(reg, 0);
+    var last = lsGet('matt-push-at') || 0;
+    if (Date.now() - last > 864e5 && getPin()) api('mattpushsub', { sub: sub.toJSON() }).then(function(){ lsSet('matt-push-at', Date.now()); }, function(){});
+  }); }).catch(function(){});
+}
+function mpTurnOn(){
+  Notification.requestPermission().then(function(p){
+    if (p !== 'granted'){ mpState(p === 'denied' ? 'blocked' : 'off'); throw { message: p === 'denied' ? 'notifications are blocked' : 'notifications weren’t allowed' }; }
+    return navigator.serviceWorker.ready;
+  }).then(function(reg){
+    return reg.pushManager.getSubscription().then(function(old){ return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: mpKey() }); }).then(function(sub){
+      mpTell(reg, Date.now() - 2000);
+      return api('mattpushsub', { sub: sub.toJSON() }).then(function(){ lsSet('matt-push-at', Date.now()); lsSet('matt-push-on', 1); return api('mattpushtest'); });
+    });
+  }).then(function(){ mpState('on'); toast('🔔 On · a test notification is on its way'); }, function(e){ toast('Couldn’t turn on notifications' + (e && e.message ? ': ' + e.message : '')); });
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest('#mpBtn'); if (!b) return; var st = b.getAttribute('data-st');
+  if (st === 'on') return api('mattpushtest').then(function(){ toast('Test notification sent'); }, function(){ toast('No signal, try again'); });
+  if (st === 'blocked' || st === 'na') return mpCheck();
+  mpTurnOn();
+});
+if (window.MutationObserver && el('mgr')) new MutationObserver(function(){ if (!el('mgr').hidden) mpCheck(); }).observe(el('mgr'), { attributes: true, attributeFilter: ['hidden'] });
+if (mpOk() && lsGet('matt-push-on')) mpCheck();
+// tapping a message notification opens the board
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.type === 'open-msgs'){ msgPull(); msgOpen(); } });
+if (/[#&]msgs\b/.test(location.hash)){ try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} msgOpenPending = true; }
 // ==== SHOP MESSAGES (end) ====
