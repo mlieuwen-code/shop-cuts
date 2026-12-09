@@ -19,6 +19,9 @@ function msgCrew(){ return (WELD ? WELD_CREW : SHOP_CREW).concat([MSG_ME]); }
     '@keyframes msgdrop{from{transform:translate(-50%,-140%)}to{transform:translate(-50%,0)}}',
     '@media (max-width:600px){#msgAlert{top:8px;padding:10px 12px;gap:10px}#msgAlert .ma-ic{width:40px;height:40px}#msgAlert .ma-x{display:none}}',
     '.askmatt{flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px 0 14px;border-radius:26px;border:2px solid rgba(255,255,255,.55);background:#1F6FB2;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer}',
+    '.msgmini{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 16px 0 14px;border-radius:26px;border:2px solid rgba(255,255,255,.55);background:#16445F;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;margin-left:auto}',
+    '.msgmini .pbadge{position:absolute;top:-6px;right:-8px;min-width:28px;height:28px;border-radius:14px;background:#E01E1E;color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 7px;border:3px solid #fff}.msgmini .pbadge[hidden]{display:none}.msgmini.unread{animation:msgpulse 1.6s ease-in-out infinite}',
+    '.msgmini + .askmatt{margin-left:0}',
     '.askmatt svg{flex:none}.askmatt:disabled{opacity:.6}#pdfv .pdfbar .pdft{flex:1;min-width:0}#pdfv .pdfbar .pdft h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '#msgs .mlist{display:flex;flex-direction:column;gap:10px;margin:8px 0 18px}',
     '#msgs .mm{max-width:min(720px,88%);background:var(--card,#fff);border-radius:16px;padding:10px 14px;border:2px solid var(--line,#DDE3E8);align-self:flex-start}',
@@ -38,12 +41,12 @@ function msgCrew(){ return (WELD ? WELD_CREW : SHOP_CREW).concat([MSG_ME]); }
     '#msgSheet .mrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mcancel{min-height:60px;padding:0 22px;border-radius:14px;border:2px solid var(--line,#C9D3DC);background:#fff;font:inherit;font-size:18px;font-weight:900;cursor:pointer;color:inherit}',
     '#msgView{position:fixed;inset:0;z-index:70;background:rgba(15,30,41,.88);display:flex;align-items:center;justify-content:center;padding:14px}#msgView[hidden]{display:none}#msgView img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}',
     '#msgs .mempty{color:#5B6B78;font-weight:700;padding:6px 2px}',
-    '@media (max-width:600px){.askmatt{min-height:46px;padding:0 12px}.askmatt span{display:none}.msgbtn .mlg{display:none}.brand.top{flex-wrap:wrap;row-gap:8px}}'
+    '@media (max-width:600px){.askmatt{min-height:46px;padding:0 12px}.askmatt span{display:none}.msgmini{min-height:46px;padding:0 12px}.msgmini .mlg{display:none}#pdfv .pdfbar .msgmini,#pdfv .pdfbar .askmatt{min-height:40px;padding:0 9px}#pdfv .pdfbar{gap:6px}.msgbtn .mlg{display:none}.brand.top{flex-wrap:wrap;row-gap:8px}}'
   ].join('\n');
   document.head.appendChild(css);
   var rl = el('reload'); if (!rl) return;
   var b = document.createElement('button'); b.type = 'button'; b.className = 'btn msgbtn'; b.id = 'msgBtn';
-  b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-5px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="mlg"> Messages</span><span class="pbadge" id="msgBadge" hidden></span>'; b.setAttribute('aria-label', 'Messages');
+  b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-5px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="mlg"> Messages</span><span class="pbadge msgcount" id="msgBadge" hidden></span>'; b.setAttribute('aria-label', 'Messages');
   rl.parentNode.insertBefore(b, el('partsBtn') || rl);
   var sec = document.createElement('section'); sec.id = 'msgs'; sec.hidden = true;
   el('list').parentNode.insertBefore(sec, el('list').nextSibling);
@@ -51,8 +54,12 @@ function msgCrew(){ return (WELD ? WELD_CREW : SHOP_CREW).concat([MSG_ME]); }
   var mkAsk = function(){ var a = document.createElement('button'); a.type = 'button'; a.className = 'askmatt'; a.setAttribute('aria-label', 'Send Matt this screen with a question');
     a.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Ask Matt</span>';
     a.onclick = msgAsk; return a; };
-  var jh = document.querySelector('#job .apphead'); if (jh) jh.appendChild(mkAsk());
-  setInterval(function(){ var bar = document.querySelector('#pdfv .pdfbar'); if (bar && !bar.querySelector('.askmatt')) bar.appendChild(mkAsk()); }, 700);   // a PDF's bar is drawn when it opens
+  // a Messages button beside Ask Matt, so the board is a tap away from inside a job or a PDF too
+  var mkMsg = function(){ var m = document.createElement('button'); m.type = 'button'; m.className = 'msgmini'; m.setAttribute('aria-label', 'Messages');
+    m.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="mlg">Messages</span><span class="pbadge msgcount" hidden></span>';
+    m.onclick = msgOpen; return m; };
+  var jh = document.querySelector('#job .apphead'); if (jh){ jh.appendChild(mkMsg()); jh.appendChild(mkAsk()); }
+  setInterval(function(){ var bar = document.querySelector('#pdfv .pdfbar'); if (bar && !bar.querySelector('.askmatt')){ bar.appendChild(mkMsg()); bar.appendChild(mkAsk()); msgBadge(); } }, 700);   // a PDF's bar is drawn when it opens
   var sh = document.createElement('div'); sh.id = 'msgSheet'; sh.hidden = true; document.body.appendChild(sh);
   var vw = document.createElement('div'); vw.id = 'msgView'; vw.hidden = true; vw.onclick = function(){ vw.hidden = true; vw.innerHTML = ''; }; document.body.appendChild(vw);
   b.onclick = msgOpen;
@@ -65,7 +72,9 @@ function msgCrew(){ return (WELD ? WELD_CREW : SHOP_CREW).concat([MSG_ME]); }
 })();
 function msgSeen(){ return +(lsGet('shop-msg-seen') || 0); }
 function msgUnread(){ var s = msgSeen(); return shopMsgs.filter(function(m){ return m.at > s && msgMine.indexOf(m.id) < 0 && m.by !== msgWho; }); }
-function msgBadge(){ var bd = el('msgBadge'); if (!bd) return; var n = msgUnread().length; bd.hidden = !n; bd.textContent = n > 99 ? '99+' : n; el('msgBtn').classList.toggle('unread', !!n); el('msgBtn').setAttribute('aria-label', n ? 'Messages, ' + n + ' unread' : 'Messages'); }
+function msgBadge(){ var n = msgUnread().length, t = n > 99 ? '99+' : String(n);
+  [].forEach.call(document.querySelectorAll('.msgcount'), function(bd){ bd.hidden = !n; bd.textContent = t; });
+  [].forEach.call(document.querySelectorAll('#msgBtn, .msgmini'), function(b){ b.classList.toggle('unread', !!n); b.setAttribute('aria-label', n ? 'Messages, ' + n + ' unread' : 'Messages'); }); }
 // a new message from someone else: drop-down alert at the top of the screen, a chime and a buzz (once per message)
 function msgAlertNew(){
   var shown = +(lsGet('shop-msg-alerted') || 0), fresh = msgUnread().filter(function(m){ return m.at > shown; });
@@ -81,8 +90,18 @@ function msgAlertNew(){
 function msgFrom(r){ if (msgOpenPending && r && Array.isArray(r.files)){ msgOpenPending = false; setTimeout(msgOpen, 60); }
   if (r && Array.isArray(r.msgs)){ shopMsgs = r.msgs; lsSet('shop-msgs', shopMsgs.slice(-120)); msgBadge(); msgAlertNew(); if (el('msgs') && !el('msgs').hidden){ lsSet('shop-msg-seen', Date.now()); msgBadge(); if (!msgBusy) msgRender(); } } }
 function msgPull(){ return api('msgs').then(msgFrom, function(){}); }
-function msgOpen(){ if (el('msgAlert')) el('msgAlert').hidden = true; ['list', 'job', 'mgr', 'parts'].forEach(function(id){ if (el(id)) el(id).hidden = true; }); el('msgs').hidden = false; lsSet('shop-msg-seen', Date.now()); msgBadge(); msgRender(); msgPull(); var t = el('msgText'); setTimeout(function(){ window.scrollTo(0, document.body.scrollHeight); }, 30); }
-function msgClose(){ el('msgs').hidden = true; el('list').hidden = false; window.scrollTo(0, 0); renderList(false); }
+var msgBack = null;
+function msgOpen(){ if (el('msgAlert')) el('msgAlert').hidden = true;
+  if (!el('msgs').hidden) return msgRender();
+  // remember the screen they came from (a job, a PDF, the manager screen) so Back goes straight back to it
+  var pv = el('pdfv');
+  msgBack = pv && !pv.hidden ? { v: 'pdf', y: pv.scrollTop } : (el('job') && !el('job').hidden) ? { v: 'job', y: window.scrollY } : (el('mgr') && !el('mgr').hidden) ? { v: 'mgr', y: window.scrollY } : (el('parts') && !el('parts').hidden) ? { v: 'parts', y: window.scrollY } : null;
+  if (pv && !pv.hidden){ pv.hidden = true; document.body.classList.remove('pdfopen'); }
+  ['list', 'job', 'mgr', 'parts'].forEach(function(id){ if (el(id)) el(id).hidden = true; }); el('msgs').hidden = false; lsSet('shop-msg-seen', Date.now()); msgBadge(); msgRender(); msgPull(); var t = el('msgText'); setTimeout(function(){ window.scrollTo(0, document.body.scrollHeight); }, 30); }
+function msgClose(){ el('msgs').hidden = true; var b = msgBack; msgBack = null;
+  if (b && b.v === 'pdf' && el('pdfv') && el('pdfv').innerHTML){ var pv = el('pdfv'); pv.hidden = false; document.body.classList.add('pdfopen'); pv.scrollTop = b.y; el('list').hidden = false; return; }
+  if (b && (b.v === 'job' || b.v === 'mgr' || b.v === 'parts') && el(b.v)){ el(b.v).hidden = false; setTimeout(function(){ window.scrollTo(0, b.y); }, 30); return; }
+  el('list').hidden = false; window.scrollTo(0, 0); renderList(false); }
 function msgWhen(t){ var d = new Date(t), now = new Date(); return (d.toDateString() === now.toDateString() ? '' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ' ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
 function msgWhoHtml(){ return '<div class="mwho">' + msgCrew().map(function(n){ return '<button type="button" class="who' + (msgWho === n ? ' on' : '') + '" data-m="who" data-n="' + esc(n) + '">' + esc(n) + '</button>'; }).join(''); }
 // which job / tab is on screen right now
