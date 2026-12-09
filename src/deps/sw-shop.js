@@ -44,10 +44,10 @@ self.addEventListener('push', e => {
         return mpSave(conf).then(() => notes);
       });
   }).catch(() => null).then(notes => {
-    if (notes && !notes.length) return;   // nothing new (already shown)
-    if (!notes) return self.registration.showNotification('Shop Cuts', { body: 'New message on the shop board. Tap to open.', tag: 'msgs', icon: 'ra-icon-192.png' });
+    // always show something: iPhones turn notifications off for an app whose pushes show nothing
+    if (!notes || !notes.length) return self.registration.showNotification('Shop Cuts', { body: 'New message on the shop board. Tap to open.', tag: 'msgs', icon: 'ra-icon-192.png', renotify: true, data: { url: './#msgs' } });
     return self.registration.showNotification(notes.length > 1 ? 'Shop Cuts · ' + notes.length + ' new messages' : 'Shop Cuts · new message', {
-      body: notes.slice(-4).map(n => n.t).join('\n'), tag: 'msgs-' + notes[notes.length - 1].at, icon: 'ra-icon-192.png', badge: 'ra-icon-192.png',
+      body: notes.slice(-4).map(n => n.t).join('\n'), tag: 'msgs', icon: 'ra-icon-192.png', badge: 'ra-icon-192.png',
       vibrate: [250, 120, 250], renotify: true, data: { url: './#msgs' }
     });
   }));
