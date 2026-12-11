@@ -152,6 +152,7 @@ tr.tap{cursor:pointer}
 .fin-tag{color:var(--doneink);font-weight:800}
 .mgrh{font-size:22px;font-weight:900;margin:4px 0 6px}
 .mgrh2{margin-top:22px}.mgrh3{margin-top:34px}
+.mgrtabs{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 12px;margin-bottom:6px;background:var(--bg);border-bottom:2px solid var(--line)}.mgrtab{flex:1 1 0;min-width:120px;min-height:56px;padding:4px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);font:inherit;font-size:17px;font-weight:900;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}.mgrtab small{min-width:24px;padding:1px 7px;border-radius:999px;background:var(--accent);color:var(--onaccent);font-size:13px;font-weight:900}.mgrtab small:empty{display:none}.mgrtab.on{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}.mgrtab.on small{background:var(--onaccent);color:var(--accent)}.mgrpanel>.mgrh:first-child{margin-top:6px}@media (max-width:700px){.mgrtab{min-width:30%;font-size:15px;min-height:48px}}
 .prio{display:flex;flex-direction:column;gap:8px}
 .prow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 var(--line)}
 .prow.rest{background:transparent;box-shadow:none;border:2px dashed var(--line)}
@@ -620,7 +621,35 @@ table.sheet.gatecut td.gp,table.sheet.gatecut td.gp b,table.sheet.gatecut td.gp 
 
   <section id="mgr" hidden>
     <div class="apphead"><button type="button" class="round" id="mgrBack" aria-label="Back to the job list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-      <div class="ttl"><div class="eyebrow">Manager</div><h2>Remakes, priority &amp; fab times</h2></div></div>
+      <div class="ttl"><div class="eyebrow">Manager</div><h2>Shop manager</h2></div></div>
+    <div class="mgrtabs" id="mgrTabs" role="tablist">
+      <button type="button" class="mgrtab" data-mp="prio">Priority<small id="mtPrio"></small></button>
+      <button type="button" class="mgrtab" data-mp="order">Job order</button>
+      <button type="button" class="mgrtab" data-mp="msgs">Messages<small id="mtMsgs"></small></button>
+      <button type="button" class="mgrtab" data-mp="remakes">Remakes<small id="mtRm"></small></button>
+      <button type="button" class="mgrtab" data-mp="notes">Instructions<small id="mtIns"></small></button>
+      <button type="button" class="mgrtab" data-mp="times">Fab times</button>
+    </div>
+    <div class="mgrpanel" data-mp="prio">
+    <h3 class="mgrh mgrh2">Job priority</h3>
+    <p class="mgrnote">Jobs on this list show at the top of the shop tablets, numbered, in this order, and first under Ready to weld on the weld tablet. Everything else follows, newest first.</p>
+    <div class="prio" id="prioOn"></div>
+    <button type="button" class="pclear" id="prioClear" hidden>Clear all priorities</button>
+    <h3 class="mgrh mgrh2">Not prioritized</h3>
+    <div class="prio" id="prioRest"></div>
+    </div>
+    <div class="mgrpanel" data-mp="order">
+    <h3 class="mgrh mgrh3">Job order</h3>
+    <p class="mgrnote" id="ordNote"></p>
+    <h4 class="mgrh4">In progress</h4>
+    <div class="prio" id="ordProg"></div>
+    <h4 class="mgrh4">Not started</h4>
+    <div class="prio" id="ordRest"></div>
+    <button type="button" class="pclear" id="ordClear" hidden>Back to automatic order</button>
+    </div>
+    <div class="mgrpanel" data-mp="msgs">
+    </div>
+    <div class="mgrpanel" data-mp="remakes">
     <h3 class="mgrh">Remakes</h3>
     <p class="mgrnote">Send one or more rails of a job back to the shop. The tablets show just those rails, with your note, in a Remakes card at the top. Add one to Job priority below to rank it with the other jobs. It clears itself once every box is ticked. The job's own ticks aren't touched.</p>
     <div class="prio" id="rmList"></div>
@@ -630,25 +659,17 @@ table.sheet.gatecut td.gp,table.sheet.gatecut td.gp b,table.sheet.gatecut td.gp 
       <input type="text" id="rmNote" maxlength="200" placeholder="Note for the shop, e.g. Standoff 2&quot; instead of 1 1/2&quot;" aria-label="Note for the shop">
       <button type="button" class="rmsend" id="rmSend" disabled>Send remake</button>
     </div>
+    </div>
+    <div class="mgrpanel" data-mp="notes">
     <h3 class="mgrh mgrh2">Special instructions</h3>
     <p class="mgrnote">Instructions for a job. The shop sees them in a yellow box on the job's card and at the top of every tab inside the job.</p>
     <div class="prio" id="insList"></div>
-    <h3 class="mgrh mgrh2">Job priority</h3>
-    <p class="mgrnote">Jobs on this list show at the top of the shop tablets, numbered, in this order, and first under Ready to weld on the weld tablet. Everything else follows, newest first.</p>
-    <div class="prio" id="prioOn"></div>
-    <button type="button" class="pclear" id="prioClear" hidden>Clear all priorities</button>
-    <h3 class="mgrh mgrh2">Not prioritized</h3>
-    <div class="prio" id="prioRest"></div>
-    <h3 class="mgrh mgrh3">Job order</h3>
-    <p class="mgrnote" id="ordNote"></p>
-    <h4 class="mgrh4">In progress</h4>
-    <div class="prio" id="ordProg"></div>
-    <h4 class="mgrh4">Not started</h4>
-    <div class="prio" id="ordRest"></div>
-    <button type="button" class="pclear" id="ordClear" hidden>Back to automatic order</button>
+    </div>
+    <div class="mgrpanel" data-mp="times">
     <h3 class="mgrh mgrh3">Fab times</h3>
     <p class="mgrnote">Time between ticks, with breaks over 25 minutes left out (overnight, weekends, lunch). It starts at the first tick, so the first cut's own time isn't counted.</p>
     <div class="mgrwrap"><table class="mgr"><thead><tr><th>Job</th><th>Cut by</th><th>Cutting time</th><th>Assembled by</th><th>Assembly time</th><th>Welded by</th><th>Dates</th></tr></thead><tbody id="mgrBody"></tbody></table></div>
+    </div>
   </section>
 
   <section id="job" hidden>
@@ -1081,7 +1102,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.11.1032', toastT = null;
+var VERSION = '12.11.1048', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -1157,6 +1178,13 @@ function listGroups(){
   var prog = ks.filter(function(k){ return atw.indexOf(k) < 0 && pri.indexOf(k) < 0 && pct[k] >= 0; }).sort(byOrder(function(a, b){ return pct[b] - pct[a] || a - b; }));
   var rest = ks.filter(function(k){ return atw.indexOf(k) < 0 && pri.indexOf(k) < 0 && prog.indexOf(k) < 0; }).sort(byOrder(function(a, b){ return a - b; }));
   return { pri: pri, prog: prog, rest: rest, atw: atw };
+}
+// the job order's two groups with the stair-sheet PDF jobs mixed in: [{ id, k } for a cut sheet, { id, q, f } for a PDF job], your order first
+function ordItems(G){
+  var it = function(k){ return { id: jobs[k].id, k: k }; };
+  var pd = function(started){ var a = []; pdfJobs.forEach(function(f, q){ var s = lsGet('pdfsum:' + f.id); if (!pdfIsJob(f) || prioRank(f.id) < Infinity || !!(s && s.done) !== started) return; a.push({ id: f.id, q: q, f: f }); }); return a; };
+  var srt = function(a){ a.forEach(function(x, i){ x.i = i; }); return a.sort(function(x, y){ var rx = orderRank(x.id), ry = orderRank(y.id); return rx !== ry ? (rx < ry ? -1 : 1) : x.i - y.i; }); };
+  return { prog: srt(G.prog.map(it).concat(pd(true))), rest: srt(pd(false).concat(G.rest.map(it))) };
 }
 function prioRank(id){ var i = prio.indexOf(id); return i < 0 ? Infinity : i; }
 // the #number on a card: its place among the priority jobs still on the card (completed, assembled or removed jobs don't hold a number)
@@ -1653,6 +1681,7 @@ function renderList(cached){
     // signed off Assembly: the shop is finished with it, so it drops to its own card at the bottom until the welder completes it
     var G = listGroups(), atw = G.atw, pri = G.pri, prog = G.prog, rest = G.rest, ordered = jorder.length > 0;
     var pick = function(arr){ return arr.map(function(k){ return cards[k]; }).join(''); };
+    var OI = ordItems(G), pickI = function(a){ return a.map(function(x){ return x.k != null ? cards[x.k] : pdfBtn(x.f, x.q, have); }).join(''); };
     var rmCard = function(rm, i){
       var f = remakeJob(rm), s = lsGet(SUM + f.id), p = s && s.total ? s.done / s.total : 0, pr = prioNum(f.id);
       return '<button type="button" class="job rmjob" data-rm="' + i + '">' + ring(p) + '<span class="t"><b>' + (pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + '<span class="rmtag">' + esc(rm.tags.join(', ')) + '</span>' + esc(rm.name.replace(/\.xls[xm]$/i, '')) + '</b>' +
@@ -1667,8 +1696,8 @@ function renderList(cached){
       return '';
     }).join('');
     box.innerHTML = (rmc ? '<div class="prcard rmcard"><div class="prhead"><span class="prflame" aria-hidden="true">↻</span>Remakes<span>· just these rails, cut and assemble</span></div>' + rmc + '</div>' : '') + (priHtml ? '<div class="prcard"><div class="prhead"><span class="prflame" aria-hidden="true">⚡</span>Priority<span>· rush these first, in this order</span></div>' + priHtml + '</div>' : '') +
-      (prog.length || pdfJobCards(have, true) ? '<div class="prcard ipcard"><div class="prhead"><span class="prflame" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-4px"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 5.5A6.5 6.5 0 0 1 18.5 12H12z" fill="currentColor"/></svg></span>In progress' + (ordered ? '' : '<span>· most done first</span>') + '</div>' + pick(prog) + pdfJobCards(have, true) + '</div>' : '') +
-      ((rest.length || pdfJobCards(have, false)) && (pri.length || prog.length || pdfJobCards(have, true)) ? '<div class="prrest">Not started</div>' : '') + pdfJobCards(have, false) + pick(rest) + pdfCard(have) + holdCard(have) +
+      (prog.length || pdfJobCards(have, true) ? '<div class="prcard ipcard"><div class="prhead"><span class="prflame" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-4px"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 5.5A6.5 6.5 0 0 1 18.5 12H12z" fill="currentColor"/></svg></span>In progress' + (ordered ? '' : '<span>· most done first</span>') + '</div>' + pickI(OI.prog) + '</div>' : '') +
+      ((rest.length || pdfJobCards(have, false)) && (pri.length || prog.length || pdfJobCards(have, true)) ? '<div class="prrest">Not started</div>' : '') + pickI(OI.rest) + pdfCard(have) + holdCard(have) +
       (atw.length ? '<div class="prcard wcard"><div class="prhead"><span class="prflame" aria-hidden="true">' + SPARK + '</span>At welding<span>· cut and assembled, waiting on the welder</span></div>' + pick(atw) + '</div>' : '') + done;
   });
   el('listNote').hidden = !cached;
@@ -3892,7 +3921,7 @@ function renderPrio(){
   var rms = remakes.map(function(rm){ var f = { id: 'rm' + rm.id, name: rm.name, updated: rm.at || 0, rm: rm }; ids[f.id] = f; return f; });
   var pdfs = pdfJobs.map(function(f){ var g = Object.assign({ pdf: 1 }, f); ids[g.id] = g; return g; });
   var on = prio.filter(function(id){ return ids[id]; }), rest = rms.concat(pdfs, jobs.slice().sort(function(a, b){ return b.updated - a.updated; })).filter(function(f){ return on.indexOf(f.id) < 0; });
-  var nm = function(f){ var n = esc(f.name.replace(/\.(xls[xm]|pdf)$/i, '')); return f.rm ? '<span class="rmtag">↻ ' + esc(f.rm.tags.join(', ')) + '</span>' + n : f.pdf ? '<span class="rmtag pdftag">PDF</span>' + n : n; };
+  var nm = function(f){ var n = esc(f.name.replace(/\.(xls[xm]|pdf)$/i, '')); return f.rm ? '<span class="rmtag">↻ ' + esc(f.rm.tags.join(', ')) + '</span>' + n : f.pdf ? '<span class="rmtag pdftag">' + esc(pdfIsJob(f) ? ((lsGet('pdfsum:' + f.id) || {}).tag || 'Stairs') : 'PDF') + '</span>' + n : n; };
   el('prioOn').innerHTML = on.length ? on.map(function(id, i){
     return '<div class="prow"><span class="pnum">' + (i + 1) + '</span><span class="pname">' + nm(ids[id]) + '</span>' +
       '<button type="button" class="pbtn" data-pa="up" data-pi="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">▲</button>' +
@@ -3904,6 +3933,7 @@ function renderPrio(){
       '<button type="button" class="pbtn padd" data-pa="add" data-id="' + esc(f.id) + '">+ Add</button></div>' + (noteOf(f.id) ? '<div class="pnoteshow">' + esc(noteOf(f.id)) + '</div>' : '');
   }).join('') : '<div class="pempty">Every job and remake is on the list.</div>';
   el('prioClear').hidden = !on.length;
+  mgrBadge('mtPrio', on.length); mgrBadge('mtIns', pdfs.concat(jobs).filter(function(f){ return noteOf(f.id); }).length);
   // Special instructions: every job (Excel and PDF), jobs with instructions first
   var all = pdfs.concat(jobs.slice().sort(function(a, b){ return b.updated - a.updated; }));
   all.sort(function(a, b){ return (noteOf(b.id) ? 1 : 0) - (noteOf(a.id) ? 1 : 0); });
@@ -3914,9 +3944,9 @@ function renderPrio(){
   return on;
 }
 function renderOrder(){
-  var G = listGroups(), nm = function(f){ return esc(f.name.replace(/\.xls[xm]$/i, '')); };
-  var block = function(arr, g){ return arr.length ? arr.map(function(k, i){ var f = jobs[k], p = jobPct(k);
-    return '<div class="prow"><span class="pnum on2">' + (i + 1) + '</span><span class="pname">' + nm(f) + '</span><span class="pday">' + (p >= 0 ? Math.round(p * 100) + '%' : 'saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' }))) + '</span>' +
+  var G = ordItems(listGroups()), nm = function(f, pdf){ return (pdf ? '<span class="rmtag pdftag">' + esc((lsGet('pdfsum:' + f.id) || {}).tag || 'Stairs') + '</span>' : '') + esc(f.name.replace(/\.(xls[xm]|pdf)$/i, '')); };
+  var block = function(arr, g){ return arr.length ? arr.map(function(x, i){ var pdf = x.k == null, f = pdf ? x.f : jobs[x.k], q = pdf && lsGet('pdfsum:' + f.id), p = pdf ? (q && q.done ? q.done / q.total : -1) : jobPct(x.k);
+    return '<div class="prow"><span class="pnum on2">' + (i + 1) + '</span><span class="pname">' + nm(f, pdf) + '</span><span class="pday">' + (p >= 0 ? Math.round(p * 100) + '%' : f.updated ? 'saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) : 'not started') + '</span>' +
       '<button type="button" class="pbtn" data-oa="top" data-og="' + g + '" data-oi="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move to the top">⤒</button>' +
       '<button type="button" class="pbtn" data-oa="up" data-og="' + g + '" data-oi="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">▲</button>' +
       '<button type="button" class="pbtn" data-oa="down" data-og="' + g + '" data-oi="' + i + '"' + (i < arr.length - 1 ? '' : ' disabled') + ' aria-label="Move down">▼</button></div>'; }).join('') : '<div class="pempty">None right now.</div>'; };
@@ -3941,12 +3971,12 @@ el('mgr').addEventListener('click', function(e){
   var G = renderOrder(), g = b.getAttribute('data-og'), arr = G[g].slice(), i = +b.getAttribute('data-oi'), a = b.getAttribute('data-oa');
   var j = a === 'top' ? 0 : a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= arr.length || j === i) return;
   var x = arr.splice(i, 1)[0]; arr.splice(j, 0, x); G[g] = arr;
-  saveOrder(G.prog.concat(G.rest).map(function(k){ return jobs[k].id; }));
+  saveOrder(G.prog.concat(G.rest).map(function(x){ return x.id; }));
 });
 // ---------- remakes (manager screen): pick a job, tick the rail tags, add a note, send ----------
 var rmTagsFor = null;
 function renderRemakes(){
-  var box = el('rmList'); if (!box) return;
+  var box = el('rmList'); if (!box) return; mgrBadge('mtRm', remakes.length);
   box.innerHTML = remakes.length ? remakes.map(function(rm, i){
     var s = lsGet(SUM + 'rm' + rm.id);
     return '<div class="prow"><span class="pnum rmn">↻</span><span class="pname">' + esc(rm.name.replace(/\.xls[xm]$/i, '')) + ' · <b>' + esc(rm.tags.join(', ')) + '</b>' + (rm.note ? '<span class="rmnote2">' + esc(rm.note) + '</span>' : '') + '</span>' +
@@ -4020,6 +4050,16 @@ el('mgr').addEventListener('click', function(e){
   else { var j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= on.length) return; var t = on[i]; on[i] = on[j]; on[j] = t; }
   savePrio(on);
 });
+// manager screen tabs: one section at a time, the last one used comes back
+function mgrBadge(id, n){ var b = el(id); if (b) b.textContent = n ? n : ''; }
+function mgrShow(t){
+  var ps = document.querySelectorAll('#mgr .mgrpanel'); if (!ps.length) return;
+  if (!document.querySelector('#mgr .mgrpanel[data-mp="' + t + '"]')) t = 'prio';
+  lsSet('mgr-tab', t);
+  ps.forEach(function(p){ p.hidden = p.getAttribute('data-mp') !== t; });
+  document.querySelectorAll('#mgrTabs .mgrtab').forEach(function(b){ var on = b.getAttribute('data-mp') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+}
+if (el('mgrTabs')){ el('mgrTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-mp]'); if (!b) return; mgrShow(b.getAttribute('data-mp')); window.scrollTo(0, 0); }); mgrShow(lsGet('mgr-tab') || 'prio'); }
 function openMgr(){
   // ticks made on other tablets come in through the backend first
   pullAll(renderMgr);
@@ -4427,13 +4467,16 @@ document.addEventListener('input', function(e){ if (e.target && e.target.id === 
   var np = document.createElement('div'); np.id = 'mpRow'; np.className = 'mprow';
   if (WELD) np.hidden = true;   // Matt's phone runs Shop Cuts
   np.innerHTML = '<div class="mi"><b>Notifications on this phone</b><span id="mpSt">Get a notification for every new message, even with the app closed.</span></div><button type="button" class="mpbtn" id="mpBtn">Turn on</button>';
-  var after = ins.nextSibling; ins.parentNode.insertBefore(h, after); ins.parentNode.insertBefore(p, after); ins.parentNode.insertBefore(np, after); ins.parentNode.insertBefore(box, after);
+  var pan = mg.querySelector('.mgrpanel[data-mp="msgs"]');
+  if (pan){ h.className = 'mgrh'; p.textContent = 'Everything on the Messages board, grouped by job, the job with the newest message first. Delete takes a message off every tablet (its screenshot goes to the Drive trash).'; [h, p, np, box].forEach(function(n){ pan.appendChild(n); }); }
+  else { var after = ins.nextSibling; ins.parentNode.insertBefore(h, after); ins.parentNode.insertBefore(p, after); ins.parentNode.insertBefore(np, after); ins.parentNode.insertBefore(box, after); }
   var css = document.createElement('style');
   css.textContent = '#mgrMsgs .mrow2{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border-radius:14px;padding:10px 14px;margin-bottom:8px;border:2px solid var(--line,#DDE3E8)}' +
     '#mgrMsgs .mrow2 .mi{flex:1;min-width:0}#mgrMsgs .mrow2 .mi b{font-size:17px;font-weight:900}#mgrMsgs .mrow2 .mi span{display:block;font-size:14px;font-weight:700;color:#5B6B78}' +
     '#mgrMsgs .mrow2 .mi p{margin:2px 0 0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mgrMsgs .mrow2 img{width:72px;border-radius:6px;border:1px solid var(--line,#DDE3E8);flex:none}' +
     '.mprow{display:flex;align-items:center;gap:12px;background:#E8F1FA;border:2px solid #B9D3EC;border-radius:14px;padding:12px 14px;margin:0 0 12px}.mprow .mi{flex:1;min-width:0}.mprow b{font-size:18px;font-weight:900}.mprow span{display:block;font-size:15px;font-weight:700;color:#33434F}' +
     '.mpbtn{min-height:52px;padding:0 20px;border-radius:12px;border:0;background:#1F6FB2;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;flex:none}.mpbtn.on{background:#1E7A46}' +
+    '#mgrMsgs .mgrp{margin:0 0 14px}#mgrMsgs .mgrph{display:flex;align-items:baseline;gap:10px;font-size:18px;font-weight:900;margin:4px 2px 8px;padding-bottom:4px;border-bottom:2px solid var(--line,#DDE3E8)}#mgrMsgs .mgrph small{font-size:14px;font-weight:800;color:#5B6B78}' +
     '#mgrMsgs .mdel{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid #C62828;background:#fff;color:#C62828;font:inherit;font-size:16px;font-weight:900;cursor:pointer;flex:none}#mgrMsgs .mempty{color:#5B6B78;font-weight:700;padding:4px 2px}';
   document.head.appendChild(css);
   // draw it whenever the manager screen opens
@@ -4448,10 +4491,14 @@ document.addEventListener('input', function(e){ if (e.target && e.target.id === 
 })();
 function msgMgrRender(){
   var box = el('mgrMsgs'); if (!box) return;
-  var list = shopMsgs.slice().reverse();
-  box.innerHTML = list.length ? list.map(function(m){
-    return '<div class="mrow2">' + (m.thumb ? '<img src="' + esc(m.thumb) + '" alt="">' : '') + '<div class="mi"><b>' + esc(m.by || '?') + '</b><span>' + (m.from === 'weld' ? 'Weld · ' : '') + msgWhen(m.at) + (m.jobName ? ' · ' + esc(m.jobName) : '') + '</span>' +
-      (m.text ? '<p>' + esc(m.text) + '</p>' : '') + '</div><button type="button" class="mdel" data-mdel="' + esc(m.id) + '">Delete</button></div>'; }).join('') : '<div class="mempty">No messages.</div>';
+  var list = shopMsgs.slice().reverse(), groups = [], gi = {};
+  if (el('mtMsgs')) el('mtMsgs').textContent = list.length ? list.length : '';
+  // grouped by job (messages with no job together), the group with the newest message first
+  list.forEach(function(m){ var k = m.jobName || ''; if (!gi[k]){ gi[k] = { name: k, ms: [] }; groups.push(gi[k]); } gi[k].ms.push(m); });
+  var row = function(m){
+    return '<div class="mrow2">' + (m.thumb ? '<img src="' + esc(m.thumb) + '" alt="">' : '') + '<div class="mi"><b>' + esc(m.by || '?') + '</b><span>' + (m.from === 'weld' ? 'Weld · ' : '') + msgWhen(m.at) + '</span>' +
+      (m.text ? '<p>' + esc(m.text) + '</p>' : '') + '</div><button type="button" class="mdel" data-mdel="' + esc(m.id) + '">Delete</button></div>'; };
+  box.innerHTML = groups.length ? groups.map(function(g){ return '<div class="mgrp"><div class="mgrph">' + esc(g.name ? g.name.replace(/\.(xls[xm]|pdf)$/i, '') : 'Not about a job') + '<small>' + g.ms.length + ' message' + (g.ms.length === 1 ? '' : 's') + '</small></div>' + g.ms.map(row).join('') + '</div>'; }).join('') : '<div class="mempty">No messages.</div>';
 }
 // ---- push notifications for Matt's phone (manager screen) ----
 // The backend sends an empty push; the app's service worker fetches the new messages (mattpushnotes) and shows them.
