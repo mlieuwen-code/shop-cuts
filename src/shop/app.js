@@ -494,7 +494,7 @@ function railLabel(book){
     return posts + (posts === 1 ? ' Post' : ' Posts') + '|' + ch + (ch === 1 ? ' Channel' : ' Channels');
   });
   var scr = book.sheets.filter(function(s){ return s.name === 'Rail to Wall' || s.name === 'Wall to Wall'; });
-  if (scr.length) return Promise.all(scr.map(function(sh){ return parseSheet(book, sh).then(function(sd){ var n = 0; for (var r = 7; r <= sd.maxR; r++){ var v = cellVal(sd, r, 1); if (v != null && v !== '' && !isNaN(+v)) n++; } return n; }); })).then(function(a){ var n = a.reduce(function(x, y){ return x + y; }, 0); return n + (n === 1 ? ' Screen' : ' Screens'); });
+  if (scr.length) return Promise.all(scr.map(function(sh){ return parseSheet(book, sh).then(function(sd){ var n = 0; for (var r = 7; r <= sd.maxR; r++){ if (scrUnit(cellVal(sd, r, 1))) n++; } return n; }); })).then(function(a){ var n = a.reduce(function(x, y){ return x + y; }, 0); return n + (n === 1 ? ' Screen' : ' Screens'); });
   return '';
 }
 // the count bubble(s) on a job card: "12 Rails", or "16 Posts|28 Channels" as two bubbles
@@ -658,13 +658,15 @@ var SHOP = [
   { n: 'Wall to Wall', label: 'Screens · Wall to Wall', has: screenUnits }
 ];
 // privacy screens: a tab only when column A lists at least one unit number (row 7 down)
-function screenUnits(sd){ for (var r = 7; r <= (sd.maxR || 60); r++){ var v = cellVal(sd, r, 1); if (v !== null && v !== '' && !isNaN(+v) && +v > 0) return true; } return false; }
+// a unit label in column A: a number (303) or a tag with a number in it (SS5.1)
+function scrUnit(v){ if (v == null) return false; var t = String(v).trim(); if (!t) return false; if (!isNaN(+t)) return +t > 0; return /\d/.test(t) && !/total|unit|amt/i.test(t); }
+function screenUnits(sd){ for (var r = 7; r <= (sd.maxR || 60); r++){ if (scrUnit(cellVal(sd, r, 1))) return true; } return false; }
 var SCREEN_RE = /^(Rail|Wall) to Wall$/;
 // how many units of a screen sheet are short (wide Post B, no channels) and how many are regular
 function screenShort(sd){
   var pa = 0, out = { short: 0, reg: 0, size: '' }; for (var c = 1; c <= (sd.maxC || 30); c++) if (/^post a$/i.test(String(cellVal(sd, 6, c) || '').trim())) pa = c;
   for (var r = 7; r <= (sd.maxR || 60); r++){
-    var u = cellVal(sd, r, 1); if (u === null || u === '' || isNaN(+u) || !(+u > 0)) continue;
+    var u = cellVal(sd, r, 1); if (!scrUnit(u)) continue;
     var m = pa ? String(cellVal(sd, r, pa) || '').match(/(\d+)\s*x\s*(\d+)/) : null;
     if (m){ out.short++; if (!out.size) out.size = m[1] + 'x' + m[2]; } else out.reg++;
   }
@@ -1360,7 +1362,7 @@ function layout(book, item){
 // and a double channel (between the two glass panes), the same length and count as the sheet's Channels; each gets its own ✓ box.
 function screenify(L, sd){
   L.rowTap = {}; L.div = {}; L.vchk = {};
-  var units = L.rows.filter(function(r){ var v = L.txt(r, L.cols[0]); return r > L.hdr && v !== '' && !isNaN(+v); });
+  var units = L.rows.filter(function(r){ return r > L.hdr && scrUnit(L.txt(r, L.cols[0])); });
   var cols = L.cols.slice(), next = function(c){ return cols[cols.indexOf(c) + 1]; }, isAmt = function(c){ return c != null && /^(amt|qty)$/i.test(L.txt(L.hdr, c)); };
   var put = function(key, cell){ if (cell) sd.cells[key] = cell; };
   cols.forEach(function(c){
@@ -1395,7 +1397,7 @@ function screenMid(sd, base){
   for (var c = 1; c <= (sd.maxC || 30); c++) if (/^post b$/i.test(String(cellVal(sd, 6, c) || '').trim()) && /^amt$/i.test(String(cellVal(sd, 6, c + 1) || '').trim())) pb = c + 1;
   if (!pb) return out;
   for (var r = 7; r <= (sd.maxR || 60); r++){
-    var u = cellVal(sd, r, 1); if (u === null || u === '' || isNaN(+u) || !(+u > 0)) continue;
+    var u = cellVal(sd, r, 1); if (!scrUnit(u)) continue;
     if (+cellVal(sd, r, pb) > base) out.mid++; else out.reg++;
   }
   return out;
@@ -1508,7 +1510,7 @@ function screenPosts(list){
       var h = String(cellVal(sd, H, c) || '').trim(); if (!/^post [a-z]$/i.test(h)) continue;
       for (var r = H + 1; r <= (sd.maxR || 60); r++){
         var u = cellVal(sd, r, 1), len = cellVal(sd, r, c), n = +cellVal(sd, r, c + 1) || 1, label = h.replace(/^post/i, 'Post');
-        if (u == null || u === '' || isNaN(+u) || len == null || len === '') continue;
+        if (!scrUnit(u) || len == null || len === '') continue;
         // short rail-to-wall screens (no channels, 2 top rails): the sheet puts a post size ("4x2 Post") in Post A. No Post A is cut;
         // the one post cut is Post B, in that wider size
         if (/^post a$/i.test(h) && /\d+\s*x\s*\d+/.test(String(len))) continue;
@@ -1528,7 +1530,7 @@ function screenPosts(list){
   if (!rows.length) return null;
   var many = list.filter(function(x){ return SCREEN_RE.test(x.sh.name); }).length > 1, all = {};
   list.forEach(function(it){ if (!SCREEN_RE.test(it.sh.name)) return; var t = it.sh.name === 'Rail to Wall' ? 'R–W' : 'W–W', a = [];
-    for (var r = 7; r <= (it.sd.maxR || 60); r++){ var u = cellVal(it.sd, r, 1); if (u !== null && u !== '' && !isNaN(+u) && +u > 0) a.push(String(u) + (many ? ' ' + t : '')); } all[t] = a; });
+    for (var r = 7; r <= (it.sd.maxR || 60); r++){ var u = cellVal(it.sd, r, 1); if (scrUnit(u)) a.push(String(u) + (many ? ' ' + t : '')); } all[t] = a; });
   rows.forEach(function(x){
     var parts = []; Object.keys(all).forEach(function(t){ var a = all[t], mine = x.units.filter(function(u){ return a.indexOf(u) >= 0; });
       if (!mine.length) return; parts.push(mine.length === a.length && a.length > 1 ? 'All ' + (many ? t + ' ' : '') + 'units (' + a.length + ')' : mine.join(', ')); });
@@ -2308,6 +2310,7 @@ function floatBanner(it){
 function renderCur(){
   if (cutsGone(cur.items[cur.tab])){ var si = cur.items.map(function(x){ return x.sh.name; }).indexOf('SCREENS'); cur.tab = si >= 0 ? si : 0; }
   var it = cur.items[cur.tab];
+  if (!it){ el('sheet').innerHTML = '<p class="empty" style="padding:24px;font-size:19px;font-weight:700">Nothing for the shop in this file. It has no cut sheet, post sheet or screen units the app can read. Ask Matt to check it.</p>'; return; }
   el('sheet').innerHTML = noteBanner(cur.f.src || cur.f.id) + floatBanner(it) + renderSheet(cur.book, it, cur.done);
   fitSheet();
   var c = counts(it);

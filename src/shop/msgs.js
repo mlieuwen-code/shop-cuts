@@ -26,7 +26,11 @@ function msgCrew(){ return (WELD ? WELD_CREW : SHOP_CREW).concat([MSG_ME]); }
     '#msgs .apphead{position:sticky;top:0;z-index:20;background:linear-gradient(160deg,#184A66 0%,#0E2A3B 100%);color:#fff;margin:-18px calc(-1 * max(16px,env(safe-area-inset-right,0px))) 12px calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:12px 16px;border-bottom:4px solid var(--rblue,#1F6FB2);transition:transform .22s ease;will-change:transform}',
     '#msgs .apphead .round{background:rgba(255,255,255,.14);color:#fff}#msgs .apphead .eyebrow{color:#8FBBD6}#msgs .apphead h2{color:#fff}',
     'body.mtuck #msgs .apphead{transform:translateY(-110%)}',
-    '#msgs .mlist{display:flex;flex-direction:column;gap:10px;margin:8px 0 18px}',
+    '#msgs .mlist{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px}',
+    '#msgs .mdays{margin:4px 0 18px}#msgs .mday{border-top:2px solid var(--line,#DDE3E8)}#msgs .mday:first-child{border-top:0}',
+    '#msgs .mday summary{list-style:none;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-height:56px;padding:14px 4px;cursor:pointer;-webkit-user-select:none;user-select:none}#msgs .mday summary::-webkit-details-marker{display:none}',
+    '#msgs .mday summary::before{content:"";flex:none;width:10px;height:10px;border-right:3px solid #16445F;border-bottom:3px solid #16445F;transform:rotate(-45deg);transition:transform .15s;align-self:center;margin:0 4px 0 2px}#msgs .mday[open] summary::before{transform:rotate(45deg)}',
+    '#msgs .mday .mdn{font-size:20px;font-weight:900;color:#0F1E29}#msgs .mday .mdc{font-size:15px;font-weight:800;color:#5B6B78}',
     '#msgs .mm{max-width:min(720px,88%);background:var(--card,#fff);border-radius:16px;padding:10px 14px;border:2px solid var(--line,#DDE3E8);align-self:flex-start}',
     '#msgs .mm.me{align-self:flex-end;background:#E8F1FA;border-color:#B9D3EC}#msgs .mm.boss{border-color:#1F6FB2}',
     '#msgs .mm .mh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px;font-weight:800;color:#5B6B78}#msgs .mm .mh b{font-size:17px;color:#0F1E29}',
@@ -100,6 +104,7 @@ function msgOpen(){ if (el('msgAlert')) el('msgAlert').hidden = true; document.b
   var pv = el('pdfv');
   msgBack = pv && !pv.hidden ? { v: 'pdf', y: pv.scrollTop } : (el('job') && !el('job').hidden) ? { v: 'job', y: window.scrollY } : (el('mgr') && !el('mgr').hidden) ? { v: 'mgr', y: window.scrollY } : (el('parts') && !el('parts').hidden) ? { v: 'parts', y: window.scrollY } : null;
   if (pv && !pv.hidden){ pv.hidden = true; document.body.classList.remove('pdfopen'); }
+  msgFresh = {}; msgUnread().forEach(function(m){ msgFresh[m.id] = 1; });   // keep days with unread messages open on this visit
   ['list', 'job', 'mgr', 'parts'].forEach(function(id){ if (el(id)) el(id).hidden = true; }); el('msgs').hidden = false; lsSet('shop-msg-seen', Date.now()); msgBadge(); msgRender(); msgPull(); var t = el('msgText'); setTimeout(function(){ window.scrollTo(0, document.body.scrollHeight); }, 30); }
 function msgClose(){ el('msgs').hidden = true; var b = msgBack; msgBack = null;
   if (b && b.v === 'pdf' && el('pdfv') && el('pdfv').innerHTML){ var pv = el('pdfv'); pv.hidden = false; document.body.classList.add('pdfopen'); pv.scrollTop = b.y; el('list').hidden = false; return; }
@@ -116,17 +121,29 @@ function msgRender(){
   var box = el('msgs');
   var head = '<div class="apphead"><button type="button" class="round" data-m="back" aria-label="Back to the job list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>' +
     '<div class="ttl"><div class="eyebrow">Shop, weld and Matt</div><h2>Messages</h2></div></div>';
-  var list = shopMsgs.slice(-80).map(function(m){
+  // grouped by day: today (and any day with unread messages) open, older days folded to one line — tap to open
+  var unread = {}; for (var fk in msgFresh) unread[fk] = 1; msgUnread().forEach(function(m){ unread[m.id] = 1; });
+  var days = [], byKey = {};
+  shopMsgs.slice(-80).forEach(function(m){ var k = new Date(m.at).toDateString(); if (!byKey[k]){ byKey[k] = { k: k, at: m.at, ms: [] }; days.push(byKey[k]); } byKey[k].ms.push(m); });
+  var today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
+  var list = days.map(function(d){
+    var open = d.k === today || d.ms.some(function(m){ return unread[m.id]; }); if (msgDayOpen[d.k] != null) open = msgDayOpen[d.k];
+    var nm = d.k === today ? 'Today' : d.k === yest ? 'Yesterday' : new Date(d.at).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+    var who = []; d.ms.forEach(function(m){ if (m.by && who.indexOf(m.by) < 0) who.push(m.by); });
+    return '<details class="mday" data-k="' + esc(d.k) + '"' + (open ? ' open' : '') + '><summary><span class="mdn">' + nm + '</span><span class="mdc">' + d.ms.length + (d.ms.length === 1 ? ' message' : ' messages') + (who.length ? ' · ' + esc(who.slice(0, 4).join(', ')) + (who.length > 4 ? '…' : '') : '') + '</span></summary><div class="mlist">' +
+      d.ms.map(function(m){
     var me = msgMine.indexOf(m.id) >= 0;
-    return '<div class="mm' + (me ? ' me' : '') + (m.by === MSG_ME ? ' boss' : '') + '"><div class="mh"><b>' + esc(m.by || '?') + '</b><span>' + (m.from === 'weld' ? 'Weld · ' : '') + msgWhen(m.at) + '</span></div>' +
+    return '<div class="mm' + (me ? ' me' : '') + (m.by === MSG_ME ? ' boss' : '') + '"><div class="mh"><b>' + esc(m.by || '?') + '</b><span>' + (m.from === 'weld' ? 'Weld · ' : '') + new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</span></div>' +
       (m.jobName ? '<span class="mj">' + esc(m.jobName) + (m.tab ? ' · ' + esc(m.tab) : '') + '</span>' : '') +
       (m.text ? '<div class="mt">' + esc(m.text) + '</div>' : '') +
-      (m.shot ? '<button type="button" class="mshot" data-m="shot" data-id="' + esc(m.shot) + '">' + (m.thumb ? '<img src="' + esc(m.thumb) + '" alt="Screenshot">' : '') + 'View screenshot</button>' : '') + '</div>'; }).join('');
+      (m.shot ? '<button type="button" class="mshot" data-m="shot" data-id="' + esc(m.shot) + '">' + (m.thumb ? '<img src="' + esc(m.thumb) + '" alt="Screenshot">' : '') + 'View screenshot</button>' : '') + '</div>'; }).join('') + '</div></details>'; }).join('');
   var any = !!(el('msgText') && el('msgText').value.trim());
-  box.innerHTML = head + '<div class="mlist">' + (list || '<div class="mempty">No messages yet.</div>') + '</div>' +
+  box.innerHTML = head + '<div class="mdays">' + (list || '<div class="mempty">No messages yet.</div>') + '</div>' +
     '<div class="mcomp"><textarea id="msgText" maxlength="1000" placeholder="Write a message…">' + esc(box.getAttribute('data-draft') || '') + '</textarea>' + msgWhoHtml() +
     '<button type="button" class="msend" data-m="send"' + (msgWho ? '' : ' disabled') + '>' + (msgBusy ? 'Sending…' : 'Send') + '</button></div></div>';
+  [].forEach.call(box.querySelectorAll('details.mday'), function(dt){ dt.addEventListener('toggle', function(){ msgDayOpen[dt.getAttribute('data-k')] = dt.open; }); });
 }
+var msgDayOpen = {}, msgFresh = {};
 // the board's header (with Back) tucks away while scrolling down and comes straight back on any move up, like the tick pages
 (function(){
   var lastY = window.scrollY, ticking = false;
