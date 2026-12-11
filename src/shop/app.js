@@ -352,7 +352,10 @@ function stairRender(v, box){
     return ['k' + d[0], d[1], keys.filter(on).length, keys.length]; }).filter(function(t){ return t[3]; });
   var tabs = kinds.concat(S.stairs.map(function(s, i){ return ['s' + i, s.name, pdfCur.wst.done['SW' + s.i] ? 1 : 0, 1, 1]; })).concat(S.stairs.length > 1 ? [['saw', 'Cut by size', got, all]] : []);
   var T = pdfCur.tab; if (!tabs.some(function(t){ return t[0] === T; })) T = pdfCur.tab = tabs[0][0];
-  var bar = '<div class="tabs mtabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (t[0] === T ? ' on' : '') + (t[3] && t[2] === t[3] ? ' full' : '') + '" data-mtab="' + t[0] + '">' + esc(t[1]) + '<small>' + (t[4] ? (t[2] ? 'Welded' : 'Not welded') : t[2] + '/' + t[3]) + '</small></button>'; }).join('') + '</div>';
+  var tb = function(t){ return '<button type="button" class="tab' + (t[0] === T ? ' on' : '') + (t[3] && t[2] === t[3] ? ' full' : '') + '" data-mtab="' + t[0] + '">' + esc(t[1]) + '<small>' + (t[4] ? (t[2] ? 'Welded' : 'Not welded') : t[2] + '/' + t[3]) + '</small></button>'; };
+  // two rows that both fit the screen: the kinds of piece + Cut by size, then the stairs
+  var row = function(ts){ return '<div class="srowtabs">' + ts.map(tb).join('') + '</div>'; };
+  var bar = '<div class="tabs mtabs stabs">' + row(tabs.filter(function(t){ return !t[4]; })) + row(tabs.filter(function(t){ return t[4]; })) + '</div>';
   var tick = function(keys, lab){ var d = keys.filter(on).length, o = d === keys.length;
     return '<button type="button" class="sbox' + (o ? ' on' : d ? ' part' : '') + '" data-sk="' + esc(keys.join(',')) + '" aria-pressed="' + o + '" aria-label="' + esc(lab) + '">' + (o ? '✓' : d ? d + '/' + keys.length : '') + '</button>'; };
   var cutChips = function(c, cols, r){ return cols.map(function(k, q){ return k === 'cut' ? '<span class="schip' + (/^0°?$/.test(r[q].trim()) ? ' sq' : '') + '"><em>' + esc(stairCutLabel(c.head[q].t)) + '</em>' + esc(/^0°?$/.test(r[q].trim()) ? 'square' : r[q]) + '</span>' : ''; }).join(''); };
