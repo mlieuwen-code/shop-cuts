@@ -296,7 +296,7 @@ function stairParse(lines){
     L.forEach(function(l){ var t = tx(l), m = null;
       if (l.cells.length === 1){ STAIR_SECS.forEach(function(d){ if (!m && d[0].test(t) && / · |\(/.test(t)) m = d; }); }
       if (m){ var parts = t.split(/\s+·\s+/), head = parts[0];
-        sec = { k: m[1], name: m[2] || head, mat: head.replace(m[0], '').trim(), notes: parts.slice(1), head: null, rows: [] }; s.secs.push(sec); found = true; return; }
+        sec = { k: m[1], name: m[2] || head, mat: head.replace(m[0], '').replace(/\s*\(length = long side\)/i, '').trim(), notes: parts.slice(1).filter(function(n){ return !/channel marks/i.test(n); }), head: null, rows: [] }; s.secs.push(sec); found = true; return; }
       if (/^CUT LIST$/.test(t)){ sec = null; return; }
       if (!sec) return;
       if (!sec.head){ if (l.cells.length >= 2) sec.head = l.cells; return; }
@@ -319,7 +319,7 @@ function stairParse(lines){
 // what each column of a stair table is: the piece, its length, a cut angle, a count, or something to read
 function stairCols(c){
   return c.head.map(function(h, q){ var t = h.t;
-    if (q === 0) return 'name'; if (/^length$/i.test(t)) return 'len'; if (/\bcut$/i.test(t)) return 'cut'; if (/^(count|qty|punches)$/i.test(t)) return 'n'; return 'info'; });
+    if (q === 0) return 'name'; if (/^length$/i.test(t)) return 'len'; if (/\bface$/i.test(t)) return 'skip'; if (/\bcut$/i.test(t)) return 'cut'; if (/^(count|qty|punches)$/i.test(t)) return 'n'; return 'info'; });
 }
 // a piece's short name: its code when it has one (P1, CH3), otherwise the whole name (Top rail 1)
 function stairId(t){ var w = String(t || '').split(/\s+/); return /^[A-Z]{1,3}\d+[A-Z]?$/.test(w[0]) ? [w[0], w.slice(1).join(' ')] : [String(t || ''), '']; }
