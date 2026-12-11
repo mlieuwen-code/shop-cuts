@@ -210,13 +210,16 @@ document.addEventListener('input', function(e){ if (e.target && e.target.id === 
   var np = document.createElement('div'); np.id = 'mpRow'; np.className = 'mprow';
   if (WELD) np.hidden = true;   // Matt's phone runs Shop Cuts
   np.innerHTML = '<div class="mi"><b>Notifications on this phone</b><span id="mpSt">Get a notification for every new message, even with the app closed.</span></div><button type="button" class="mpbtn" id="mpBtn">Turn on</button>';
-  var after = ins.nextSibling; ins.parentNode.insertBefore(h, after); ins.parentNode.insertBefore(p, after); ins.parentNode.insertBefore(np, after); ins.parentNode.insertBefore(box, after);
+  var pan = mg.querySelector('.mgrpanel[data-mp="msgs"]');
+  if (pan){ h.className = 'mgrh'; p.textContent = 'Everything on the Messages board, grouped by job, the job with the newest message first. Delete takes a message off every tablet (its screenshot goes to the Drive trash).'; [h, p, np, box].forEach(function(n){ pan.appendChild(n); }); }
+  else { var after = ins.nextSibling; ins.parentNode.insertBefore(h, after); ins.parentNode.insertBefore(p, after); ins.parentNode.insertBefore(np, after); ins.parentNode.insertBefore(box, after); }
   var css = document.createElement('style');
   css.textContent = '#mgrMsgs .mrow2{display:flex;align-items:center;gap:12px;background:var(--card,#fff);border-radius:14px;padding:10px 14px;margin-bottom:8px;border:2px solid var(--line,#DDE3E8)}' +
     '#mgrMsgs .mrow2 .mi{flex:1;min-width:0}#mgrMsgs .mrow2 .mi b{font-size:17px;font-weight:900}#mgrMsgs .mrow2 .mi span{display:block;font-size:14px;font-weight:700;color:#5B6B78}' +
     '#mgrMsgs .mrow2 .mi p{margin:2px 0 0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mgrMsgs .mrow2 img{width:72px;border-radius:6px;border:1px solid var(--line,#DDE3E8);flex:none}' +
     '.mprow{display:flex;align-items:center;gap:12px;background:#E8F1FA;border:2px solid #B9D3EC;border-radius:14px;padding:12px 14px;margin:0 0 12px}.mprow .mi{flex:1;min-width:0}.mprow b{font-size:18px;font-weight:900}.mprow span{display:block;font-size:15px;font-weight:700;color:#33434F}' +
     '.mpbtn{min-height:52px;padding:0 20px;border-radius:12px;border:0;background:#1F6FB2;color:#fff;font:inherit;font-size:17px;font-weight:900;cursor:pointer;flex:none}.mpbtn.on{background:#1E7A46}' +
+    '#mgrMsgs .mgrp{margin:0 0 14px}#mgrMsgs .mgrph{display:flex;align-items:baseline;gap:10px;font-size:18px;font-weight:900;margin:4px 2px 8px;padding-bottom:4px;border-bottom:2px solid var(--line,#DDE3E8)}#mgrMsgs .mgrph small{font-size:14px;font-weight:800;color:#5B6B78}' +
     '#mgrMsgs .mdel{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid #C62828;background:#fff;color:#C62828;font:inherit;font-size:16px;font-weight:900;cursor:pointer;flex:none}#mgrMsgs .mempty{color:#5B6B78;font-weight:700;padding:4px 2px}';
   document.head.appendChild(css);
   // draw it whenever the manager screen opens
@@ -231,10 +234,14 @@ document.addEventListener('input', function(e){ if (e.target && e.target.id === 
 })();
 function msgMgrRender(){
   var box = el('mgrMsgs'); if (!box) return;
-  var list = shopMsgs.slice().reverse();
-  box.innerHTML = list.length ? list.map(function(m){
-    return '<div class="mrow2">' + (m.thumb ? '<img src="' + esc(m.thumb) + '" alt="">' : '') + '<div class="mi"><b>' + esc(m.by || '?') + '</b><span>' + (m.from === 'weld' ? 'Weld · ' : '') + msgWhen(m.at) + (m.jobName ? ' · ' + esc(m.jobName) : '') + '</span>' +
-      (m.text ? '<p>' + esc(m.text) + '</p>' : '') + '</div><button type="button" class="mdel" data-mdel="' + esc(m.id) + '">Delete</button></div>'; }).join('') : '<div class="mempty">No messages.</div>';
+  var list = shopMsgs.slice().reverse(), groups = [], gi = {};
+  if (el('mtMsgs')) el('mtMsgs').textContent = list.length ? list.length : '';
+  // grouped by job (messages with no job together), the group with the newest message first
+  list.forEach(function(m){ var k = m.jobName || ''; if (!gi[k]){ gi[k] = { name: k, ms: [] }; groups.push(gi[k]); } gi[k].ms.push(m); });
+  var row = function(m){
+    return '<div class="mrow2">' + (m.thumb ? '<img src="' + esc(m.thumb) + '" alt="">' : '') + '<div class="mi"><b>' + esc(m.by || '?') + '</b><span>' + (m.from === 'weld' ? 'Weld · ' : '') + msgWhen(m.at) + '</span>' +
+      (m.text ? '<p>' + esc(m.text) + '</p>' : '') + '</div><button type="button" class="mdel" data-mdel="' + esc(m.id) + '">Delete</button></div>'; };
+  box.innerHTML = groups.length ? groups.map(function(g){ return '<div class="mgrp"><div class="mgrph">' + esc(g.name ? g.name.replace(/\.(xls[xm]|pdf)$/i, '') : 'Not about a job') + '<small>' + g.ms.length + ' message' + (g.ms.length === 1 ? '' : 's') + '</small></div>' + g.ms.map(row).join('') + '</div>'; }).join('') : '<div class="mempty">No messages.</div>';
 }
 // ---- push notifications for Matt's phone (manager screen) ----
 // The backend sends an empty push; the app's service worker fetches the new messages (mattpushnotes) and shows them.

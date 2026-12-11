@@ -49,7 +49,35 @@
 
   <section id="mgr" hidden>
     <div class="apphead"><button type="button" class="round" id="mgrBack" aria-label="Back to the job list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-      <div class="ttl"><div class="eyebrow">Manager</div><h2>Remakes, priority &amp; fab times</h2></div></div>
+      <div class="ttl"><div class="eyebrow">Manager</div><h2>Shop manager</h2></div></div>
+    <div class="mgrtabs" id="mgrTabs" role="tablist">
+      <button type="button" class="mgrtab" data-mp="prio">Priority<small id="mtPrio"></small></button>
+      <button type="button" class="mgrtab" data-mp="order">Job order</button>
+      <button type="button" class="mgrtab" data-mp="msgs">Messages<small id="mtMsgs"></small></button>
+      <button type="button" class="mgrtab" data-mp="remakes">Remakes<small id="mtRm"></small></button>
+      <button type="button" class="mgrtab" data-mp="notes">Instructions<small id="mtIns"></small></button>
+      <button type="button" class="mgrtab" data-mp="times">Fab times</button>
+    </div>
+    <div class="mgrpanel" data-mp="prio">
+    <h3 class="mgrh mgrh2">Job priority</h3>
+    <p class="mgrnote">Jobs on this list show at the top of the shop tablets, numbered, in this order, and first under Ready to weld on the weld tablet. Everything else follows, newest first.</p>
+    <div class="prio" id="prioOn"></div>
+    <button type="button" class="pclear" id="prioClear" hidden>Clear all priorities</button>
+    <h3 class="mgrh mgrh2">Not prioritized</h3>
+    <div class="prio" id="prioRest"></div>
+    </div>
+    <div class="mgrpanel" data-mp="order">
+    <h3 class="mgrh mgrh3">Job order</h3>
+    <p class="mgrnote" id="ordNote"></p>
+    <h4 class="mgrh4">In progress</h4>
+    <div class="prio" id="ordProg"></div>
+    <h4 class="mgrh4">Not started</h4>
+    <div class="prio" id="ordRest"></div>
+    <button type="button" class="pclear" id="ordClear" hidden>Back to automatic order</button>
+    </div>
+    <div class="mgrpanel" data-mp="msgs">
+    </div>
+    <div class="mgrpanel" data-mp="remakes">
     <h3 class="mgrh">Remakes</h3>
     <p class="mgrnote">Send one or more rails of a job back to the shop. The tablets show just those rails, with your note, in a Remakes card at the top. Add one to Job priority below to rank it with the other jobs. It clears itself once every box is ticked. The job's own ticks aren't touched.</p>
     <div class="prio" id="rmList"></div>
@@ -59,25 +87,17 @@
       <input type="text" id="rmNote" maxlength="200" placeholder="Note for the shop, e.g. Standoff 2&quot; instead of 1 1/2&quot;" aria-label="Note for the shop">
       <button type="button" class="rmsend" id="rmSend" disabled>Send remake</button>
     </div>
+    </div>
+    <div class="mgrpanel" data-mp="notes">
     <h3 class="mgrh mgrh2">Special instructions</h3>
     <p class="mgrnote">Instructions for a job. The shop sees them in a yellow box on the job's card and at the top of every tab inside the job.</p>
     <div class="prio" id="insList"></div>
-    <h3 class="mgrh mgrh2">Job priority</h3>
-    <p class="mgrnote">Jobs on this list show at the top of the shop tablets, numbered, in this order, and first under Ready to weld on the weld tablet. Everything else follows, newest first.</p>
-    <div class="prio" id="prioOn"></div>
-    <button type="button" class="pclear" id="prioClear" hidden>Clear all priorities</button>
-    <h3 class="mgrh mgrh2">Not prioritized</h3>
-    <div class="prio" id="prioRest"></div>
-    <h3 class="mgrh mgrh3">Job order</h3>
-    <p class="mgrnote" id="ordNote"></p>
-    <h4 class="mgrh4">In progress</h4>
-    <div class="prio" id="ordProg"></div>
-    <h4 class="mgrh4">Not started</h4>
-    <div class="prio" id="ordRest"></div>
-    <button type="button" class="pclear" id="ordClear" hidden>Back to automatic order</button>
+    </div>
+    <div class="mgrpanel" data-mp="times">
     <h3 class="mgrh mgrh3">Fab times</h3>
     <p class="mgrnote">Time between ticks, with breaks over 25 minutes left out (overnight, weekends, lunch). It starts at the first tick, so the first cut's own time isn't counted.</p>
     <div class="mgrwrap"><table class="mgr"><thead><tr><th>Job</th><th>Cut by</th><th>Cutting time</th><th>Assembled by</th><th>Assembly time</th><th>Welded by</th><th>Dates</th></tr></thead><tbody id="mgrBody"></tbody></table></div>
+    </div>
   </section>
 
   <section id="job" hidden>

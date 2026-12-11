@@ -96,6 +96,13 @@ function listGroups(){
   var rest = ks.filter(function(k){ return atw.indexOf(k) < 0 && pri.indexOf(k) < 0 && prog.indexOf(k) < 0; }).sort(byOrder(function(a, b){ return a - b; }));
   return { pri: pri, prog: prog, rest: rest, atw: atw };
 }
+// the job order's two groups with the stair-sheet PDF jobs mixed in: [{ id, k } for a cut sheet, { id, q, f } for a PDF job], your order first
+function ordItems(G){
+  var it = function(k){ return { id: jobs[k].id, k: k }; };
+  var pd = function(started){ var a = []; pdfJobs.forEach(function(f, q){ var s = lsGet('pdfsum:' + f.id); if (!pdfIsJob(f) || prioRank(f.id) < Infinity || !!(s && s.done) !== started) return; a.push({ id: f.id, q: q, f: f }); }); return a; };
+  var srt = function(a){ a.forEach(function(x, i){ x.i = i; }); return a.sort(function(x, y){ var rx = orderRank(x.id), ry = orderRank(y.id); return rx !== ry ? (rx < ry ? -1 : 1) : x.i - y.i; }); };
+  return { prog: srt(G.prog.map(it).concat(pd(true))), rest: srt(pd(false).concat(G.rest.map(it))) };
+}
 function prioRank(id){ var i = prio.indexOf(id); return i < 0 ? Infinity : i; }
 // the #number on a card: its place among the priority jobs still on the card (completed, assembled or removed jobs don't hold a number)
 var prioLive = [];
@@ -591,6 +598,7 @@ function renderList(cached){
     // signed off Assembly: the shop is finished with it, so it drops to its own card at the bottom until the welder completes it
     var G = listGroups(), atw = G.atw, pri = G.pri, prog = G.prog, rest = G.rest, ordered = jorder.length > 0;
     var pick = function(arr){ return arr.map(function(k){ return cards[k]; }).join(''); };
+    var OI = ordItems(G), pickI = function(a){ return a.map(function(x){ return x.k != null ? cards[x.k] : pdfBtn(x.f, x.q, have); }).join(''); };
     var rmCard = function(rm, i){
       var f = remakeJob(rm), s = lsGet(SUM + f.id), p = s && s.total ? s.done / s.total : 0, pr = prioNum(f.id);
       return '<button type="button" class="job rmjob" data-rm="' + i + '">' + ring(p) + '<span class="t"><b>' + (pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + '<span class="rmtag">' + esc(rm.tags.join(', ')) + '</span>' + esc(rm.name.replace(/\.xls[xm]$/i, '')) + '</b>' +
@@ -605,8 +613,8 @@ function renderList(cached){
       return '';
     }).join('');
     box.innerHTML = (rmc ? '<div class="prcard rmcard"><div class="prhead"><span class="prflame" aria-hidden="true">↻</span>Remakes<span>· just these rails, cut and assemble</span></div>' + rmc + '</div>' : '') + (priHtml ? '<div class="prcard"><div class="prhead"><span class="prflame" aria-hidden="true">⚡</span>Priority<span>· rush these first, in this order</span></div>' + priHtml + '</div>' : '') +
-      (prog.length || pdfJobCards(have, true) ? '<div class="prcard ipcard"><div class="prhead"><span class="prflame" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-4px"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 5.5A6.5 6.5 0 0 1 18.5 12H12z" fill="currentColor"/></svg></span>In progress' + (ordered ? '' : '<span>· most done first</span>') + '</div>' + pick(prog) + pdfJobCards(have, true) + '</div>' : '') +
-      ((rest.length || pdfJobCards(have, false)) && (pri.length || prog.length || pdfJobCards(have, true)) ? '<div class="prrest">Not started</div>' : '') + pdfJobCards(have, false) + pick(rest) + pdfCard(have) + holdCard(have) +
+      (prog.length || pdfJobCards(have, true) ? '<div class="prcard ipcard"><div class="prhead"><span class="prflame" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-4px"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 5.5A6.5 6.5 0 0 1 18.5 12H12z" fill="currentColor"/></svg></span>In progress' + (ordered ? '' : '<span>· most done first</span>') + '</div>' + pickI(OI.prog) + '</div>' : '') +
+      ((rest.length || pdfJobCards(have, false)) && (pri.length || prog.length || pdfJobCards(have, true)) ? '<div class="prrest">Not started</div>' : '') + pickI(OI.rest) + pdfCard(have) + holdCard(have) +
       (atw.length ? '<div class="prcard wcard"><div class="prhead"><span class="prflame" aria-hidden="true">' + SPARK + '</span>At welding<span>· cut and assembled, waiting on the welder</span></div>' + pick(atw) + '</div>' : '') + done;
   });
   el('listNote').hidden = !cached;
@@ -2830,7 +2838,7 @@ function renderPrio(){
   var rms = remakes.map(function(rm){ var f = { id: 'rm' + rm.id, name: rm.name, updated: rm.at || 0, rm: rm }; ids[f.id] = f; return f; });
   var pdfs = pdfJobs.map(function(f){ var g = Object.assign({ pdf: 1 }, f); ids[g.id] = g; return g; });
   var on = prio.filter(function(id){ return ids[id]; }), rest = rms.concat(pdfs, jobs.slice().sort(function(a, b){ return b.updated - a.updated; })).filter(function(f){ return on.indexOf(f.id) < 0; });
-  var nm = function(f){ var n = esc(f.name.replace(/\.(xls[xm]|pdf)$/i, '')); return f.rm ? '<span class="rmtag">↻ ' + esc(f.rm.tags.join(', ')) + '</span>' + n : f.pdf ? '<span class="rmtag pdftag">PDF</span>' + n : n; };
+  var nm = function(f){ var n = esc(f.name.replace(/\.(xls[xm]|pdf)$/i, '')); return f.rm ? '<span class="rmtag">↻ ' + esc(f.rm.tags.join(', ')) + '</span>' + n : f.pdf ? '<span class="rmtag pdftag">' + esc(pdfIsJob(f) ? ((lsGet('pdfsum:' + f.id) || {}).tag || 'Stairs') : 'PDF') + '</span>' + n : n; };
   el('prioOn').innerHTML = on.length ? on.map(function(id, i){
     return '<div class="prow"><span class="pnum">' + (i + 1) + '</span><span class="pname">' + nm(ids[id]) + '</span>' +
       '<button type="button" class="pbtn" data-pa="up" data-pi="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">▲</button>' +
@@ -2842,6 +2850,7 @@ function renderPrio(){
       '<button type="button" class="pbtn padd" data-pa="add" data-id="' + esc(f.id) + '">+ Add</button></div>' + (noteOf(f.id) ? '<div class="pnoteshow">' + esc(noteOf(f.id)) + '</div>' : '');
   }).join('') : '<div class="pempty">Every job and remake is on the list.</div>';
   el('prioClear').hidden = !on.length;
+  mgrBadge('mtPrio', on.length); mgrBadge('mtIns', pdfs.concat(jobs).filter(function(f){ return noteOf(f.id); }).length);
   // Special instructions: every job (Excel and PDF), jobs with instructions first
   var all = pdfs.concat(jobs.slice().sort(function(a, b){ return b.updated - a.updated; }));
   all.sort(function(a, b){ return (noteOf(b.id) ? 1 : 0) - (noteOf(a.id) ? 1 : 0); });
@@ -2852,9 +2861,9 @@ function renderPrio(){
   return on;
 }
 function renderOrder(){
-  var G = listGroups(), nm = function(f){ return esc(f.name.replace(/\.xls[xm]$/i, '')); };
-  var block = function(arr, g){ return arr.length ? arr.map(function(k, i){ var f = jobs[k], p = jobPct(k);
-    return '<div class="prow"><span class="pnum on2">' + (i + 1) + '</span><span class="pname">' + nm(f) + '</span><span class="pday">' + (p >= 0 ? Math.round(p * 100) + '%' : 'saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' }))) + '</span>' +
+  var G = ordItems(listGroups()), nm = function(f, pdf){ return (pdf ? '<span class="rmtag pdftag">' + esc((lsGet('pdfsum:' + f.id) || {}).tag || 'Stairs') + '</span>' : '') + esc(f.name.replace(/\.(xls[xm]|pdf)$/i, '')); };
+  var block = function(arr, g){ return arr.length ? arr.map(function(x, i){ var pdf = x.k == null, f = pdf ? x.f : jobs[x.k], q = pdf && lsGet('pdfsum:' + f.id), p = pdf ? (q && q.done ? q.done / q.total : -1) : jobPct(x.k);
+    return '<div class="prow"><span class="pnum on2">' + (i + 1) + '</span><span class="pname">' + nm(f, pdf) + '</span><span class="pday">' + (p >= 0 ? Math.round(p * 100) + '%' : f.updated ? 'saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) : 'not started') + '</span>' +
       '<button type="button" class="pbtn" data-oa="top" data-og="' + g + '" data-oi="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move to the top">⤒</button>' +
       '<button type="button" class="pbtn" data-oa="up" data-og="' + g + '" data-oi="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">▲</button>' +
       '<button type="button" class="pbtn" data-oa="down" data-og="' + g + '" data-oi="' + i + '"' + (i < arr.length - 1 ? '' : ' disabled') + ' aria-label="Move down">▼</button></div>'; }).join('') : '<div class="pempty">None right now.</div>'; };
@@ -2879,12 +2888,12 @@ el('mgr').addEventListener('click', function(e){
   var G = renderOrder(), g = b.getAttribute('data-og'), arr = G[g].slice(), i = +b.getAttribute('data-oi'), a = b.getAttribute('data-oa');
   var j = a === 'top' ? 0 : a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= arr.length || j === i) return;
   var x = arr.splice(i, 1)[0]; arr.splice(j, 0, x); G[g] = arr;
-  saveOrder(G.prog.concat(G.rest).map(function(k){ return jobs[k].id; }));
+  saveOrder(G.prog.concat(G.rest).map(function(x){ return x.id; }));
 });
 // ---------- remakes (manager screen): pick a job, tick the rail tags, add a note, send ----------
 var rmTagsFor = null;
 function renderRemakes(){
-  var box = el('rmList'); if (!box) return;
+  var box = el('rmList'); if (!box) return; mgrBadge('mtRm', remakes.length);
   box.innerHTML = remakes.length ? remakes.map(function(rm, i){
     var s = lsGet(SUM + 'rm' + rm.id);
     return '<div class="prow"><span class="pnum rmn">↻</span><span class="pname">' + esc(rm.name.replace(/\.xls[xm]$/i, '')) + ' · <b>' + esc(rm.tags.join(', ')) + '</b>' + (rm.note ? '<span class="rmnote2">' + esc(rm.note) + '</span>' : '') + '</span>' +
@@ -2958,6 +2967,16 @@ el('mgr').addEventListener('click', function(e){
   else { var j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= on.length) return; var t = on[i]; on[i] = on[j]; on[j] = t; }
   savePrio(on);
 });
+// manager screen tabs: one section at a time, the last one used comes back
+function mgrBadge(id, n){ var b = el(id); if (b) b.textContent = n ? n : ''; }
+function mgrShow(t){
+  var ps = document.querySelectorAll('#mgr .mgrpanel'); if (!ps.length) return;
+  if (!document.querySelector('#mgr .mgrpanel[data-mp="' + t + '"]')) t = 'prio';
+  lsSet('mgr-tab', t);
+  ps.forEach(function(p){ p.hidden = p.getAttribute('data-mp') !== t; });
+  document.querySelectorAll('#mgrTabs .mgrtab').forEach(function(b){ var on = b.getAttribute('data-mp') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+}
+if (el('mgrTabs')){ el('mgrTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-mp]'); if (!b) return; mgrShow(b.getAttribute('data-mp')); window.scrollTo(0, 0); }); mgrShow(lsGet('mgr-tab') || 'prio'); }
 function openMgr(){
   // ticks made on other tablets come in through the backend first
   pullAll(renderMgr);
