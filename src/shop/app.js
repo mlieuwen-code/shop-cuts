@@ -148,11 +148,15 @@ function jobStatus(s){
 function pdfBtn(f, k, have, pr){
   var on = have.indexOf(f.id) >= 0, q = lsGet('pdfsum:' + f.id), p = q && q.total ? q.done / q.total : 0;
   return '<button type="button" class="job pdfjob' + (q && q.total && q.done >= q.total ? ' done' : '') + '" data-pdf="' + k + '">' + ring(p) + '<span class="t"><b>' + (pr != null && pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + esc(f.name.replace(/\.pdf$/i, '')) + '</b>' +
-    '<span class="s">' + (q && q.total ? q.done + ' of ' + q.total + ' ticked' : 'Cut list') + ' · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) + (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span>' + noteLine(f.id) + '</span></button>';
+    '<span class="s">' + (q && q.total ? (q.done || !q.job ? q.done + ' of ' + q.total + ' ticked' : 'Not started') : pdfIsJob(f) ? 'Not started' : 'Cut list') + ' · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) + (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span>' + noteLine(f.id) + '</span>' + (q && q.tag ? cntHtml(q.tag) : '') + '</button>';
 }
+// stair sheets sit in the job list like any job (In progress or Not started); other PDF cut lists keep their own card
+function pdfIsJob(f){ var q = lsGet('pdfsum:' + f.id); return !!(q && q.job) || /\bstairs?\b/i.test(f.name); }
+function pdfJobCards(have, started){ return pdfJobs.map(function(f, k){ var q = lsGet('pdfsum:' + f.id);
+  if (!pdfIsJob(f) || prioRank(f.id) < Infinity || !!(q && q.done) !== started) return ''; return pdfBtn(f, k, have); }).join(''); }
 function pdfCard(have){
   if (WELD) return '';
-  var list = pdfJobs.map(function(f, k){ return prioRank(f.id) < Infinity ? '' : pdfBtn(f, k, have); }).join('');
+  var list = pdfJobs.map(function(f, k){ return prioRank(f.id) < Infinity || pdfIsJob(f) ? '' : pdfBtn(f, k, have); }).join('');
   if (!list) return '';
   return '<div class="prcard pdfcard"><div class="prhead"><span class="prflame" aria-hidden="true">' + PDF_ICON + '</span>Cut lists</div>' + list + '</div>';
 }
@@ -328,13 +332,25 @@ function stairDraw(pn, crop, H){
   return C.doc.getPage(pn).then(function(pg){ var vp0 = pg.getViewport({ scale: 1 }), sc = Math.min(2600 / vp0.width, 3.2), vp = pg.getViewport({ scale: sc }), cv = document.createElement('canvas');
     cv.width = vp.width; cv.height = vp.height; return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function(){ return (img[pn] = cv.toDataURL('image/png')); }); });
 }
+function stairRows(c, on, tick, fr, cutChips){
+  var cols = stairCols(c), nq = cols.indexOf('n'), lq = cols.indexOf('len');
+  return '<div class="slist">' + c.rows.map(function(r){ var cl = r.cells, o = on(r.key), nm = stairId(cl[0]), id = nm[0], rest = nm[1];
+            var info = cols.map(function(k, q){ return k === 'info' && cl[q] && cl[q] !== '–' ? '<span class="sinfo"><em>' + esc(c.head[q].t) + '</em>' + fr(cl[q]) + '</span>' : ''; }).join('');
+            return '<div class="srow' + (o ? ' sdone' : '') + '">' + tick([r.key], 'Done') + '<div class="sid"><b>' + esc(id) + '</b>' + (rest ? '<span>' + esc(rest) + '</span>' : '') + '</div><div class="smain"><div class="sline">' +
+              (lq >= 0 ? '<b class="slen">' + fr(cl[lq]) + '</b>' : '') + (nq >= 0 && c.k === 'k' ? '<span class="sqty">× ' + esc(cl[nq]) + '</span>' : '') + cutChips(c, cols, cl) + '</div>' +
+              (info || nq >= 0 && c.k !== 'k' ? '<div class="sinfos">' + (nq >= 0 && c.k !== 'k' ? '<span class="sinfo"><em>' + esc(c.head[nq].t) + '</em>' + esc(cl[nq]) + '</span>' : '') + info + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
+}
 function stairRender(v, box){
   var S = pdfCur.stair, st = pdfCur.st, on = function(k){ return !!st.done[k]; };
   var fr = function(t){ return measure(String(t || '').replace(/(\d+)\s+(\d+\/\d+)/g, '$1 $2')); };
   var rowsOf = function(s){ var a = []; s.secs.forEach(function(c){ c.rows.forEach(function(r){ a.push(r); }); }); return a; };
   var all = 0, got = 0, per = S.stairs.map(function(s){ var a = rowsOf(s), d = a.filter(function(r){ return on(r.key); }).length; all += a.length; got += d; return [d, a.length]; });
-  var T = pdfCur.tab; if (!(T === 'saw' || /^s\d+$/.test(T) && S.stairs[+T.slice(1)])) T = pdfCur.tab = S.stairs.length > 1 ? 'saw' : 's0';
-  var tabs = (S.stairs.length > 1 ? [['saw', 'Cut by size', got, all]] : []).concat(S.stairs.map(function(s, i){ return ['s' + i, s.name, per[i][0], per[i][1]]; }));
+  // a tab per kind of piece (Posts, Channel, Top rail, Pickets), stair by stair; then a tab per stair; then the same cut together
+  var kinds = [['p', 'Posts'], ['c', 'Channel'], ['t', 'Top rail'], ['k', 'Pickets'], ['x', 'Other']].map(function(d){
+    var keys = []; S.stairs.forEach(function(s){ s.secs.forEach(function(c){ if (c.k === d[0]) c.rows.forEach(function(r){ keys.push(r.key); }); }); });
+    return ['k' + d[0], d[1], keys.filter(on).length, keys.length]; }).filter(function(t){ return t[3]; });
+  var tabs = kinds.concat(S.stairs.map(function(s, i){ return ['s' + i, s.name, per[i][0], per[i][1]]; })).concat(S.stairs.length > 1 ? [['saw', 'Cut by size', got, all]] : []);
+  var T = pdfCur.tab; if (!tabs.some(function(t){ return t[0] === T; })) T = pdfCur.tab = tabs[0][0];
   var bar = '<div class="tabs mtabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (t[0] === T ? ' on' : '') + (t[3] && t[2] === t[3] ? ' full' : '') + '" data-mtab="' + t[0] + '">' + esc(t[1]) + '<small>' + t[2] + '/' + t[3] + '</small></button>'; }).join('') + '</div>';
   var tick = function(keys, lab){ var d = keys.filter(on).length, o = d === keys.length;
     return '<button type="button" class="sbox' + (o ? ' on' : d ? ' part' : '') + '" data-sk="' + esc(keys.join(',')) + '" aria-pressed="' + o + '" aria-label="' + esc(lab) + '">' + (o ? '✓' : d ? d + '/' + keys.length : '') + '</button>'; };
@@ -356,6 +372,13 @@ function stairRender(v, box){
         return '<h3 class="pdfh">' + esc(c0.name) + (c0.mat ? ' <span class="smat">' + esc(c0.mat) + '</span>' : '') + '</h3><div class="slist">' + gs.map(function(g){ var done = g.keys.every(on);
           return '<div class="srow' + (done ? ' sdone' : '') + '">' + tick(g.keys, 'Cut') + '<div class="smain"><div class="sline"><b class="slen">' + fr(g.len) + '</b><span class="sqty">× ' + g.n + '</span>' + cutChips(g.c, g.cols, g.cl) + '</div>' +
             '<div class="swho">' + esc(g.who.join(' · ')) + '</div></div></div>'; }).join('') + '</div>'; }).join('');
+  } else if (/^k/.test(T)){
+    // one kind of piece, a block per stair: the stair's name, then its rows
+    var kk = T.slice(1);
+    body = S.stairs.map(function(s){ return s.secs.filter(function(c){ return c.k === kk && c.rows.length; }).map(function(c){ var keys = c.rows.map(function(r){ return r.key; }), d = keys.filter(on).length;
+      return '<h3 class="pdfh sstair">' + esc(s.name) + ' <span class="smat">' + esc(c.mat) + (s.sub ? ' · ' + esc(s.sub.split(/\s+·\s+/)[0]) : '') + '</span><small>' + d + '/' + keys.length + '</small></h3>' + stairRows(c, on, tick, fr, cutChips); }).join(''); }).join('');
+    var c0 = null; S.stairs.some(function(s){ return s.secs.some(function(c){ if (c.k === kk){ c0 = c; return true; } }); });
+    if (c0 && c0.notes.length) body = '<p class="pdfnote">' + esc(c0.notes.join(' · ')) + '</p>' + body;
   } else {
     var s = S.stairs[+T.slice(1)];
     body = (s.warn ? '<div class="swarn">' + esc(s.warn) + '</div>' : '') + (s.sub ? '<p class="pdfnote">' + esc(s.sub) + '</p>' : '') +
@@ -363,16 +386,12 @@ function stairRender(v, box){
       (s.draw ? '<button type="button" class="sdraw" data-zoom="' + s.draw + '"><img alt="Drawing of ' + esc(s.name) + '" data-pg="' + s.draw + '"><span class="szhint">Tap to zoom</span></button>' : '') +
       s.secs.map(function(c){ var cols = stairCols(c), nq = cols.indexOf('n'), lq = cols.indexOf('len');
         return '<h3 class="pdfh">' + esc(c.name) + (c.mat ? ' <span class="smat">' + esc(c.mat) + '</span>' : '') + '</h3>' + (c.notes.length ? '<p class="snote">' + esc(c.notes.join(' · ')) + '</p>' : '') +
-          '<div class="slist">' + c.rows.map(function(r){ var cl = r.cells, o = on(r.key), nm = stairId(cl[0]), id = nm[0], rest = nm[1];
-            var info = cols.map(function(k, q){ return k === 'info' && cl[q] && cl[q] !== '–' ? '<span class="sinfo"><em>' + esc(c.head[q].t) + '</em>' + fr(cl[q]) + '</span>' : ''; }).join('');
-            return '<div class="srow' + (o ? ' sdone' : '') + '">' + tick([r.key], 'Done') + '<div class="sid"><b>' + esc(id) + '</b>' + (rest ? '<span>' + esc(rest) + '</span>' : '') + '</div><div class="smain"><div class="sline">' +
-              (lq >= 0 ? '<b class="slen">' + fr(cl[lq]) + '</b>' : '') + (nq >= 0 && c.k === 'k' ? '<span class="sqty">× ' + esc(cl[nq]) + '</span>' : '') + cutChips(c, cols, cl) + '</div>' +
-              (info || nq >= 0 && c.k !== 'k' ? '<div class="sinfos">' + (nq >= 0 && c.k !== 'k' ? '<span class="sinfo"><em>' + esc(c.head[nq].t) + '</em>' + esc(cl[nq]) + '</span>' : '') + info + '</div>' : '') + '</div></div>'; }).join('') + '</div>'; }).join('');
+          stairRows(c, on, tick, fr, cutChips); }).join('');
   }
   box.innerHTML = noteBanner(pdfCur.f.id) + '<h2 class="sjob">' + esc(S.job || pdfCur.f.name.replace(/\.pdf$/i, '')) + ' · ' + S.stairs.length + ' stair' + (S.stairs.length === 1 ? '' : 's') + '</h2>' + bar + body + '<div class="pdfhint">Tap a box when it’s done. Tap again to undo.</div>';
   box.querySelectorAll('img[data-pg]').forEach(function(im){ stairDraw(+im.getAttribute('data-pg'), true).then(function(u){ im.src = u; }).catch(function(){}); });
   var sub = el('pdfSub'); if (sub) sub.textContent = got + ' of ' + all + ' ticked';
-  lsSet('pdfsum:' + pdfCur.f.id, { done: got, total: all });
+  lsSet('pdfsum:' + pdfCur.f.id, { done: got, total: all, job: 1, tag: S.stairs.length + (S.stairs.length === 1 ? ' Stair' : ' Stairs') });
   box.onclick = function(e){ var t = e.target.closest('[data-mtab]'); if (t){ pdfCur.tab = t.getAttribute('data-mtab'); pdfRender(); v.scrollTop = 0; return; }
     var z = e.target.closest('[data-zoom]'); if (z){ stairDraw(+z.getAttribute('data-zoom')).then(function(u){ pdfZoom(u, z.querySelector('img').alt); }); return; }
     var b = e.target.closest('[data-sk]'); if (!b) return;
@@ -535,7 +554,7 @@ function renderList(cached){
         '<span class="s"><span class="fin-tag">✓ Completed · ' + (f.by ? esc(f.by) + ' · ' : '') + esc(new Date(f.doneAt).toLocaleDateString([], { month: 'short', day: 'numeric' })) + '</span>' + (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span></span></button>';
     }).join('') + '<div class="empty" id="doneNone" hidden>No completed jobs match.</div>');
     if (WELD){ renderWeldList(box, have, done); setTimeout(filterDone, 0); return; }
-    if (!jobs.length){ box.innerHTML = '<div class="empty">No jobs in Ready to Fab yet. When a job is ready, it’s saved there from the office and shows up here.</div>' + pdfCard(have) + holdCard(have) + done; return; }
+    if (!jobs.length){ box.innerHTML = (pdfJobCards(have, true) + pdfJobCards(have, false) || '<div class="empty">No jobs in Ready to Fab yet. When a job is ready, it’s saved there from the office and shows up here.</div>') + pdfCard(have) + holdCard(have) + done; return; }
     setTimeout(filterDone, 0);
     var G0 = listGroups(), atwIds = G0.atw.map(function(k){ return jobs[k].id; });
     prioLive = prio.filter(function(id){ return remakes.some(function(r){ return 'rm' + r.id === id; }) || pdfJobs.some(function(f){ return f.id === id; }) || jobs.some(function(f){ return f.id === id; }) && atwIds.indexOf(id) < 0; });
@@ -566,8 +585,8 @@ function renderList(cached){
       return '';
     }).join('');
     box.innerHTML = (rmc ? '<div class="prcard rmcard"><div class="prhead"><span class="prflame" aria-hidden="true">↻</span>Remakes<span>· just these rails, cut and assemble</span></div>' + rmc + '</div>' : '') + (priHtml ? '<div class="prcard"><div class="prhead"><span class="prflame" aria-hidden="true">⚡</span>Priority<span>· rush these first, in this order</span></div>' + priHtml + '</div>' : '') +
-      (prog.length ? '<div class="prcard ipcard"><div class="prhead"><span class="prflame" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-4px"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 5.5A6.5 6.5 0 0 1 18.5 12H12z" fill="currentColor"/></svg></span>In progress' + (ordered ? '' : '<span>· most done first</span>') + '</div>' + pick(prog) + '</div>' : '') +
-      (rest.length && (pri.length || prog.length) ? '<div class="prrest">Not started</div>' : '') + pick(rest) + pdfCard(have) + holdCard(have) +
+      (prog.length || pdfJobCards(have, true) ? '<div class="prcard ipcard"><div class="prhead"><span class="prflame" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-4px"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 5.5A6.5 6.5 0 0 1 18.5 12H12z" fill="currentColor"/></svg></span>In progress' + (ordered ? '' : '<span>· most done first</span>') + '</div>' + pick(prog) + pdfJobCards(have, true) + '</div>' : '') +
+      ((rest.length || pdfJobCards(have, false)) && (pri.length || prog.length || pdfJobCards(have, true)) ? '<div class="prrest">Not started</div>' : '') + pdfJobCards(have, false) + pick(rest) + pdfCard(have) + holdCard(have) +
       (atw.length ? '<div class="prcard wcard"><div class="prhead"><span class="prflame" aria-hidden="true">' + SPARK + '</span>At welding<span>· cut and assembled, waiting on the welder</span></div>' + pick(atw) + '</div>' : '') + done;
   });
   el('listNote').hidden = !cached;
