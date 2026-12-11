@@ -195,7 +195,7 @@ function showPdf(f, b64){
       var mj = miterParse(lines);   // a post bottom miter sheet (rock posts): its own tabs
       if (mj){ pdfCur = { f: f, miter: mj, tab: 'saw', st: decodeProg(lsGet(progKey(f.id))) }; pdfRender(); pdfSync(); return; }
       var sj = stairParse(lines);   // stair sheets: a drawing and a cut list for each stair
-      if (sj){ pdfCur = { f: f, stair: sj, doc: doc, tab: lsGet('pdftab:' + f.id) || '', st: decodeProg(lsGet(progKey(f.id))) }; pdfRender(); pdfSync(); return; }
+      if (sj){ pdfCur = { f: f, stair: sj, doc: doc, tab: lsGet('pdftab:' + f.id) || '', st: decodeProg(lsGet(progKey(f.id))), wst: decodeProg(lsGet(progKey(wId(f.id)))) }; pdfRender(); pdfSync(); stairWSync(); return; }
       var blocks = pdfBlocks(lines);
       if (!blocks.some(function(b){ return b.rows; })){ v.querySelector('.pdftog').click(); v.querySelector('.pdftog').hidden = true; return; }   // nothing to tick: just the pages
       pdfCur = { f: f, blocks: blocks, st: decodeProg(lsGet(progKey(f.id))) };
@@ -333,10 +333,11 @@ function stairDraw(pn, crop, H){
     cv.width = vp.width; cv.height = vp.height; return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function(){ return (img[pn] = cv.toDataURL('image/png')); }); });
 }
 function stairRows(c, on, tick, fr, cutChips){
-  var cols = stairCols(c), nq = cols.indexOf('n'), lq = cols.indexOf('len');
-  return '<div class="slist">' + c.rows.map(function(r){ var cl = r.cells, o = on(r.key), nm = stairId(cl[0]), id = nm[0], rest = nm[1];
-            var info = cols.map(function(k, q){ return k === 'info' && cl[q] && cl[q] !== '–' ? '<span class="sinfo"><em>' + esc(c.head[q].t) + '</em>' + fr(cl[q]) + '</span>' : ''; }).join('');
-            return '<div class="srow' + (o ? ' sdone' : '') + '">' + tick([r.key], 'Done') + '<div class="sid"><b>' + esc(id) + '</b>' + (rest ? '<span>' + esc(rest) + '</span>' : '') + '</div><div class="smain"><div class="sline">' +
+  var cols = stairCols(c), nq = cols.indexOf('n'), lq = cols.indexOf('len'), bare = c.k === 'c';
+  if (bare) nq = -1; // channel: just the piece, its length and its cuts
+  return '<div class="slist">' + c.rows.map(function(r){ var cl = r.cells, o = tick && on(r.key), nm = stairId(cl[0]), id = nm[0], rest = nm[1];
+            var info = bare ? '' : cols.map(function(k, q){ return k === 'info' && cl[q] && cl[q] !== '–' ? '<span class="sinfo"><em>' + esc(c.head[q].t) + '</em>' + fr(cl[q]) + '</span>' : ''; }).join('');
+            return '<div class="srow' + (o ? ' sdone' : '') + '">' + (tick ? tick([r.key], 'Done') : '') + '<div class="sid"><b>' + esc(id) + '</b>' + (rest ? '<span>' + esc(rest) + '</span>' : '') + '</div><div class="smain"><div class="sline">' +
               (lq >= 0 ? '<b class="slen">' + fr(cl[lq]) + '</b>' : '') + (nq >= 0 && c.k === 'k' ? '<span class="sqty">× ' + esc(cl[nq]) + '</span>' : '') + cutChips(c, cols, cl) + '</div>' +
               (info || nq >= 0 && c.k !== 'k' ? '<div class="sinfos">' + (nq >= 0 && c.k !== 'k' ? '<span class="sinfo"><em>' + esc(c.head[nq].t) + '</em>' + esc(cl[nq]) + '</span>' : '') + info + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
 }
@@ -349,9 +350,9 @@ function stairRender(v, box){
   var kinds = [['p', 'Posts'], ['c', 'Channel'], ['t', 'Top rail'], ['k', 'Pickets'], ['x', 'Other']].map(function(d){
     var keys = []; S.stairs.forEach(function(s){ s.secs.forEach(function(c){ if (c.k === d[0]) c.rows.forEach(function(r){ keys.push(r.key); }); }); });
     return ['k' + d[0], d[1], keys.filter(on).length, keys.length]; }).filter(function(t){ return t[3]; });
-  var tabs = kinds.concat(S.stairs.map(function(s, i){ return ['s' + i, s.name, per[i][0], per[i][1]]; })).concat(S.stairs.length > 1 ? [['saw', 'Cut by size', got, all]] : []);
+  var tabs = kinds.concat(S.stairs.map(function(s, i){ return ['s' + i, s.name, pdfCur.wst.done['SW' + s.i] ? 1 : 0, 1, 1]; })).concat(S.stairs.length > 1 ? [['saw', 'Cut by size', got, all]] : []);
   var T = pdfCur.tab; if (!tabs.some(function(t){ return t[0] === T; })) T = pdfCur.tab = tabs[0][0];
-  var bar = '<div class="tabs mtabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (t[0] === T ? ' on' : '') + (t[3] && t[2] === t[3] ? ' full' : '') + '" data-mtab="' + t[0] + '">' + esc(t[1]) + '<small>' + t[2] + '/' + t[3] + '</small></button>'; }).join('') + '</div>';
+  var bar = '<div class="tabs mtabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (t[0] === T ? ' on' : '') + (t[3] && t[2] === t[3] ? ' full' : '') + '" data-mtab="' + t[0] + '">' + esc(t[1]) + '<small>' + (t[4] ? (t[2] ? 'Welded' : 'Not welded') : t[2] + '/' + t[3]) + '</small></button>'; }).join('') + '</div>';
   var tick = function(keys, lab){ var d = keys.filter(on).length, o = d === keys.length;
     return '<button type="button" class="sbox' + (o ? ' on' : d ? ' part' : '') + '" data-sk="' + esc(keys.join(',')) + '" aria-pressed="' + o + '" aria-label="' + esc(lab) + '">' + (o ? '✓' : d ? d + '/' + keys.length : '') + '</button>'; };
   var cutChips = function(c, cols, r){ return cols.map(function(k, q){ return k === 'cut' ? '<span class="schip' + (/^0°?$/.test(r[q].trim()) ? ' sq' : '') + '"><em>' + esc(stairCutLabel(c.head[q].t)) + '</em>' + esc(/^0°?$/.test(r[q].trim()) ? 'square' : r[q]) + '</span>' : ''; }).join(''); };
@@ -376,27 +377,43 @@ function stairRender(v, box){
     // one kind of piece, a block per stair: the stair's name, then its rows
     var kk = T.slice(1);
     body = S.stairs.map(function(s){ return s.secs.filter(function(c){ return c.k === kk && c.rows.length; }).map(function(c){ var keys = c.rows.map(function(r){ return r.key; }), d = keys.filter(on).length;
-      return '<h3 class="pdfh sstair">' + esc(s.name) + ' <span class="smat">' + esc(c.mat) + (s.sub ? ' · ' + esc(s.sub.split(/\s+·\s+/)[0]) : '') + '</span><small>' + d + '/' + keys.length + '</small></h3>' + stairRows(c, on, tick, fr, cutChips); }).join(''); }).join('');
+      return '<h3 class="pdfh sstair">' + esc(s.name) + ' <span class="smat">' + (kk === 'c' ? '' : esc(c.mat)) + (s.sub && kk !== 'c' ? ' · ' + esc(s.sub.split(/\s+·\s+/)[0]) : '') + '</span><small>' + d + '/' + keys.length + '</small></h3>' + stairRows(c, on, tick, fr, cutChips); }).join(''); }).join('');
     var c0 = null; S.stairs.some(function(s){ return s.secs.some(function(c){ if (c.k === kk){ c0 = c; return true; } }); });
-    if (c0 && c0.notes.length) body = '<p class="pdfnote">' + esc(c0.notes.join(' · ')) + '</p>' + body;
+    if (c0 && c0.notes.length && kk !== 'c') body = '<p class="pdfnote">' + esc(c0.notes.join(' · ')) + '</p>' + body;
   } else {
-    var s = S.stairs[+T.slice(1)];
-    body = (s.warn ? '<div class="swarn">' + esc(s.warn) + '</div>' : '') + (s.sub ? '<p class="pdfnote">' + esc(s.sub) + '</p>' : '') +
+    var si = +T.slice(1), s = S.stairs[si], wk = 'SW' + s.i, wo = !!pdfCur.wst.done[wk];
+    body = '<div class="srow sweld' + (wo ? ' sdone' : '') + '"><button type="button" class="sbox' + (wo ? ' on' : '') + '" data-sw="' + si + '" aria-pressed="' + wo + '" aria-label="Welded">' + (wo ? '✓' : '') + '</button><div class="smain"><b class="slen">Welded</b><div class="swho">' + (wo ? 'This stair is welded' : 'Tap when ' + esc(s.name) + ' is welded') + '</div></div></div>' + (s.warn ? '<div class="swarn">' + esc(s.warn) + '</div>' : '') + (s.sub ? '<p class="pdfnote">' + esc(s.sub) + '</p>' : '') +
       (s.spec.length ? '<div class="sspec">' + s.spec.map(function(p){ return '<div><span>' + esc(p[0]) + '</span><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>' : '') +
       (s.draw ? '<button type="button" class="sdraw" data-zoom="' + s.draw + '"><img alt="Drawing of ' + esc(s.name) + '" data-pg="' + s.draw + '"><span class="szhint">Tap to zoom</span></button>' : '') +
       s.secs.map(function(c){ var cols = stairCols(c), nq = cols.indexOf('n'), lq = cols.indexOf('len');
-        return '<h3 class="pdfh">' + esc(c.name) + (c.mat ? ' <span class="smat">' + esc(c.mat) + '</span>' : '') + '</h3>' + (c.notes.length ? '<p class="snote">' + esc(c.notes.join(' · ')) + '</p>' : '') +
-          stairRows(c, on, tick, fr, cutChips); }).join('');
+        return '<h3 class="pdfh">' + esc(c.name) + (c.mat ? ' <span class="smat">' + esc(c.mat) + '</span>' : '') + '</h3>' + (c.notes.length && c.k !== 'c' ? '<p class="snote">' + esc(c.notes.join(' · ')) + '</p>' : '') +
+          stairRows(c, on, null, fr, cutChips); }).join('');
   }
   box.innerHTML = noteBanner(pdfCur.f.id) + '<h2 class="sjob">' + esc(S.job || pdfCur.f.name.replace(/\.pdf$/i, '')) + ' · ' + S.stairs.length + ' stair' + (S.stairs.length === 1 ? '' : 's') + '</h2>' + bar + body + '<div class="pdfhint">Tap a box when it’s done. Tap again to undo.</div>';
   box.querySelectorAll('img[data-pg]').forEach(function(im){ stairDraw(+im.getAttribute('data-pg'), true).then(function(u){ im.src = u; }).catch(function(){}); });
   var sub = el('pdfSub'); if (sub) sub.textContent = got + ' of ' + all + ' ticked';
   lsSet('pdfsum:' + pdfCur.f.id, { done: got, total: all, job: 1, tag: S.stairs.length + (S.stairs.length === 1 ? ' Stair' : ' Stairs') });
   box.onclick = function(e){ var t = e.target.closest('[data-mtab]'); if (t){ pdfCur.tab = t.getAttribute('data-mtab'); pdfRender(); v.scrollTop = 0; return; }
+    var w = e.target.closest('[data-sw]'); if (w) return stairWeld(S.stairs[+w.getAttribute('data-sw')].i);
     var z = e.target.closest('[data-zoom]'); if (z){ stairDraw(+z.getAttribute('data-zoom')).then(function(u){ pdfZoom(u, z.querySelector('img').alt); }); return; }
     var b = e.target.closest('[data-sk]'); if (!b) return;
     var ks = b.getAttribute('data-sk').split(','), allOn = ks.every(on);
     ks.forEach(function(k){ if (allOn || !on(k)) pdfToggle(k, true); }); pdfToggle(null); };
+}
+// the stair's Welded box: kept with Shop Welds' ticks for this PDF (id + '.w'), so both apps show the same
+function stairWeld(i){
+  var k = 'SW' + i, t = nowSec(), st = pdfCur.wst; st.un = st.un || {};
+  if (st.done[k]){ delete st.done[k]; st.un[k] = t; } else { st.done[k] = t; delete st.un[k]; }
+  st.t = Date.now(); lsSet(progKey(wId(pdfCur.f.id)), encodeProg(st)); var v = el('pdfv'), y = v.scrollTop; pdfRender(); v.scrollTop = y;
+  clearTimeout(stairWT); stairWT = setTimeout(stairWSync, 800);
+}
+var stairWT = null;
+function stairWSync(){
+  if (!pdfCur || !pdfCur.stair) return; var P = pdfCur, id = wId(P.f.id), enc = function(x){ return JSON.stringify(encodeProg(x)); };
+  api('progget', { id: id }).then(function(r){ if (pdfCur !== P) return;
+    var m = mergeProg(Object.assign({ tl: [], tla: [] }, P.wst), decodeProg(r.prog ? JSON.parse(r.prog) : null)), mJ = enc(m);
+    if (mJ !== enc(P.wst)){ P.wst = m; lsSet(progKey(id), encodeProg(m)); var v = el('pdfv'), y = v ? v.scrollTop : 0; pdfRender(); if (v) v.scrollTop = y; }
+    if (mJ !== r.prog) return api('progset', { id: id, prog: mJ }); }).catch(function(){});
 }
 // full screen picture of a page: pinch or the buttons to zoom, drag to move, double-tap to zoom in / back to fit
 function pdfZoom(src, label){
