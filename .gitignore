@@ -1,0 +1,3 @@
+# artifact preview builds (made by src/build_shop.py, published to the Claude artifact)
+src/shop/shop-artifact.html
+src/shop/shop-artifact-3d.html
