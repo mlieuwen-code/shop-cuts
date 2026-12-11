@@ -559,4 +559,11 @@ table.sheet.gatecut tbody tr.gr td{background:#fff}table.sheet.gatecut tbody tr.
 .gateart .gclip{fill:#E07A1F;fill-opacity:.35;stroke:#E07A1F;stroke-width:.25;stroke-dasharray:.6 .4}.gateart .gscrew{fill:#E07A1F;stroke:#7a3f0a;stroke-width:.1}.gateart .gnote{fill:#B85E10;font:800 1.7px system-ui,sans-serif}
 table.sheet.gatecut td.gp,table.sheet.gatecut td.gp b,table.sheet.gatecut td.gp span{white-space:normal;word-break:normal;overflow-wrap:break-word}table.sheet.gatecut td.gp{width:auto}table.sheet.gatecut td.gq,table.sheet.gatecut td.gc,table.sheet.gatecut td.chk{white-space:nowrap}table.sheet.gatecut td.chk{min-width:56px}
 @media (max-width:600px){table.sheet.gatecut{table-layout:fixed}table.sheet.gatecut th:nth-child(2),table.sheet.gatecut td.gq{width:30px}table.sheet.gatecut th:nth-child(3),table.sheet.gatecut td.gc{width:78px;white-space:normal}table.sheet.gatecut th:nth-child(4),table.sheet.gatecut td.chk{width:50px;min-width:0}}
+/* motion: the check draws itself left to right (a cover the box's own colour slides off it); confetti pieces when a unit is done */
+.drawck{position:relative;overflow:hidden;animation:ckpop .2s ease-out}
+.drawck::after{content:'';position:absolute;inset:0;background:inherit;transform-origin:right center;animation:ckwipe .24s .05s ease-out both;pointer-events:none}
+@keyframes ckwipe{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes ckpop{from{transform:scale(.9)}to{transform:none}}
+.ckfx{position:fixed;width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px;pointer-events:none;z-index:9999}
+@media (prefers-reduced-motion:reduce){.drawck,.drawck::after{animation:none}}
 </style>

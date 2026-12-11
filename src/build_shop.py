@@ -4,7 +4,7 @@ jszip='\n'.join(src[111:124])
 jszip += '\n<script>\n' + open('deps/html-to-image.js', encoding='utf-8').read().split('//# sourceMappingURL')[0] + '\n</script>'   # screenshots for Ask Matt
 D='shop/'; O='out/shop-app/'; os.makedirs(O, exist_ok=True)
 WEBAPP='https://script.google.com/macros/s/AKfycbzfJwNBkDvCyr3_mzOfKA5q_bELUvgF2WyBoN8fEH86KNsbvvuhpJL575SkwAcsx3zj0A/exec'
-head=open(D+'head.html').read(); body=open(D+'body.html').read(); _ap=open(D+'app.js').read().rstrip(); assert _ap.endswith('})();'); app=(_ap[:-5] + open(D+'parts.js').read() + '\n' + open(D+'msgs.js').read() + '\n})();\n').replace('__WEBAPP__', WEBAPP)   # small parts module goes inside the app's scope
+head=open(D+'head.html').read(); body=open(D+'body.html').read(); _ap=open(D+'app.js').read().rstrip(); assert _ap.endswith('})();'); app=(_ap[:-5] + open(D+'parts.js').read() + '\n' + open(D+'msgs.js').read() + '\n' + open(D+'motion.js').read() + '\n})();\n').replace('__WEBAPP__', WEBAPP)   # small parts module goes inside the app's scope
 # the bird's-eye layout drawing, shared with the field app (read-only here)
 _fa=open('live/app.js').read()
 _h=_fa[_fa.index('var JOINT_CODES'):_fa.index('function layoutSvg(u){')]
