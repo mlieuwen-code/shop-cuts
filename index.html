@@ -568,6 +568,13 @@ table.sheet.gatecut tbody tr.gr td{background:#fff}table.sheet.gatecut tbody tr.
 .gateart .gclip{fill:#E07A1F;fill-opacity:.35;stroke:#E07A1F;stroke-width:.25;stroke-dasharray:.6 .4}.gateart .gscrew{fill:#E07A1F;stroke:#7a3f0a;stroke-width:.1}.gateart .gnote{fill:#B85E10;font:800 1.7px system-ui,sans-serif}
 table.sheet.gatecut td.gp,table.sheet.gatecut td.gp b,table.sheet.gatecut td.gp span{white-space:normal;word-break:normal;overflow-wrap:break-word}table.sheet.gatecut td.gp{width:auto}table.sheet.gatecut td.gq,table.sheet.gatecut td.gc,table.sheet.gatecut td.chk{white-space:nowrap}table.sheet.gatecut td.chk{min-width:56px}
 @media (max-width:600px){table.sheet.gatecut{table-layout:fixed}table.sheet.gatecut th:nth-child(2),table.sheet.gatecut td.gq{width:30px}table.sheet.gatecut th:nth-child(3),table.sheet.gatecut td.gc{width:78px;white-space:normal}table.sheet.gatecut th:nth-child(4),table.sheet.gatecut td.chk{width:50px;min-width:0}}
+/* motion: the check draws itself left to right (a cover the box's own colour slides off it); confetti pieces when a unit is done */
+.drawck{position:relative;overflow:hidden;animation:ckpop .2s ease-out}
+.drawck::after{content:'';position:absolute;inset:0;background:inherit;transform-origin:right center;animation:ckwipe .24s .05s ease-out both;pointer-events:none}
+@keyframes ckwipe{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes ckpop{from{transform:scale(.9)}to{transform:none}}
+.ckfx{position:fixed;width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px;pointer-events:none;z-index:9999}
+@media (prefers-reduced-motion:reduce){.drawck,.drawck::after{animation:none}}
 </style>
 </head><body>
 <div id="sc-splash" role="img" aria-label="Ridgeway Aluminum, Shop Cuts" style=" overflow: hidden;  display: flex; align-items: center; justify-content: center; font-family: Barlow, system-ui, sans-serif; color: #fff; background: radial-gradient(36% 30% at 24% 22%, #3BA7E0 0, transparent 70%), radial-gradient(32% 28% at 80% 26%, #2392C9 0, transparent 70%), radial-gradient(40% 32% at 70% 80%, #1B78B6 0, transparent 70%), radial-gradient(34% 30% at 18% 82%, #2B6F9E 0, transparent 70%), linear-gradient(160deg, #0F3550 0%, #0A2438 55%, #071827 100%)">
@@ -1102,7 +1109,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.11.1048', toastT = null;
+var VERSION = '12.11.301', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -4542,6 +4549,53 @@ if (mpOk() && lsGet('matt-push-on')) mpCheck();
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.type === 'open-msgs'){ msgPull(); msgOpen(); } });
 if (/[#&]msgs\b/.test(location.hash)){ try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} msgOpenPending = true; }
 // ==== SHOP MESSAGES (end) ====
+
+// ---------- motion: the check draws itself when a box is ticked; a small confetti pop when a unit's last box is ticked ----------
+// Works on every tick box (cut sheet, post sheet, PDF lists, stair tabs, weld boxes) by watching the tap, letting the app
+// redraw, then finding the same box again. Nothing here changes what gets saved. Off when the tablet asks for less motion.
+(function(){
+  var calm = function(){ try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  var q = function(v){ return String(v).replace(/["\\]/g, '\\$&'); };
+  var dataSel = function(n){ var a = []; for (var i = 0; i < n.attributes.length; i++){ var at = n.attributes[i]; if (/^data-/.test(at.name)) a.push('[' + at.name + '="' + q(at.value) + '"]'); } return a.join(''); };
+  // a selector that finds this box again after the app redraws the table
+  var findSel = function(t){
+    var base = t.tagName.toLowerCase() + '.' + (t.classList.contains('sbox') ? 'sbox' : 'chk'), own = dataSel(t);
+    if (own) return base + own;
+    var tr = t.closest('tr'), up = tr && dataSel(tr);
+    return up ? 'tr' + up + ' ' + base : null;
+  };
+  var boxes = function(rows){ var a = []; rows.forEach(function(r){ var c = r.querySelectorAll('td.chk:not(.ro):not(.wchk)'); for (var i = 0; i < c.length; i++) a.push(c[i]); }); return a; };
+  // the unit this box sits in (rows between two "Unit … layout" bars); no unit bars = the whole table
+  var unitJustDone = function(td){
+    var tr = td.closest('tr'), tb = tr && tr.parentNode; if (!tb) return false;
+    var rows = Array.prototype.slice.call(tb.children), i = rows.indexOf(tr), hasBars = rows.some(function(r){ return r.classList.contains('unitbar'); });
+    var a = i, b = i; if (hasBars){ while (a > 0 && !rows[a - 1].classList.contains('unitbar')) a--; while (b < rows.length - 1 && !rows[b + 1].classList.contains('unitbar')) b++; } else { a = 0; b = rows.length - 1; }
+    var bx = boxes(rows.slice(a, b + 1));
+    return bx.length >= (hasBars ? 2 : 3) && bx.every(function(c){ return c.classList.contains('on'); });
+  };
+  var burst = function(from){
+    if (!from || !from.animate) return;
+    var r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, cols = ['#E8590C', '#2E6B2A', '#0F1E29', '#FFD23F', '#DCEFD8'];
+    for (var i = 0; i < 26; i++){
+      var d = document.createElement('i'); d.className = 'ckfx'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.background = cols[i % cols.length];
+      if (i % 3 === 0){ d.style.borderRadius = '50%'; d.style.height = '8px'; }
+      document.body.appendChild(d);
+      var ang = Math.random() * Math.PI * 2, v = 50 + Math.random() * 80, dx = Math.cos(ang) * v, dy = Math.sin(ang) * v - 50, rot = Math.random() * 720 - 360;
+      d.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot / 2 + 'deg)', opacity: 1, offset: .45 },
+        { transform: 'translate(' + dx * 1.2 + 'px,' + (dy + 100) + 'px) rotate(' + rot + 'deg)', opacity: 0 }], { duration: 850 + Math.random() * 250, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = (function(n){ return function(){ n.remove(); }; })(d);
+    }
+  };
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('td.chk:not(.ro), button.sbox');
+    if (!t || t.classList.contains('on') || calm()) return;   // only a box going from empty to ticked
+    var s = findSel(t); if (!s) return;
+    setTimeout(function(){
+      var n = document.querySelector(s); if (!n || !n.classList.contains('on')) return;   // on hold, or nothing changed
+      var b = n.querySelector('.box') || n; b.classList.remove('drawck'); void b.offsetWidth; b.classList.add('drawck');
+      if (!WELD && n.tagName === 'TD' && !n.classList.contains('wchk') && unitJustDone(n)) burst(b);
+    }, 0);
+  }, true);
+})();
 
 })();
 
