@@ -61,6 +61,11 @@ body.over::after{content:"Drop the cut sheet";position:fixed;inset:0;z-index:90;
 #asForm{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}#asIn{flex:1;min-width:0;font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--field);color:var(--ink);resize:none;height:64px}
 .alt{display:block;margin-top:8px;width:100%;background:var(--chip);color:var(--ink);border:0;border-radius:12px;padding:10px 12px;font-weight:800}
 /* CAD tools (live/cad.js) */
+#cadEdit .cadtabs{display:flex;gap:4px;padding-right:40px}#cadEdit .cadtabs button{flex:1;min-height:36px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:inherit;font-weight:800;font-size:13.5px}#cadEdit .cadtabs button[aria-selected="true"]{background:var(--accent);color:var(--onaccent)}
+#cadEdit details{border-top:1px solid var(--line);padding-top:6px}#cadEdit details[open]{display:flex;flex-direction:column;gap:8px}#cadEdit summary{font-weight:800;font-size:13.5px;cursor:pointer;min-height:30px;display:flex;align-items:center}#cadEdit summary::before{content:'▸';margin-right:6px}#cadEdit details[open] summary::before{content:'▾'}
+#cadEdit .cadstep{display:flex;align-items:center;gap:8px}#cadEdit .cadstep button{width:40px;height:40px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:inherit;font-size:20px;font-weight:800}#cadEdit .cadstep output{flex:1;text-align:center;font-weight:700;font-size:13.5px}
+#cadEdit .cadsub{font-weight:800;font-size:12.5px;margin-top:2px}#cadEdit .cadchk i{font-style:normal;font-weight:500;color:var(--muted,#5b6770);font-size:12px}#cadEdit .cad2:empty{display:none}
+#v3dSum.caded [data-ed]{cursor:pointer;border-bottom:2px dotted var(--accent);padding:0 1px}#v3dSum.caded [data-ed]:hover,#v3dSum.caded [data-ed]:focus-visible{background:var(--chip);outline:none;border-radius:4px}#v3dSum.caded [data-ed] select{min-height:34px;margin:0}#v3dSum.caded [data-ed] input{width:92px}
 #v3d .v3bar button:disabled{opacity:.4}
 #cadEdit,#cadLayBox{position:absolute;z-index:3;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:12px;font-size:14px}
 #cadEdit{left:8px;top:8px;width:268px;max-height:calc(100% - 16px);overflow:auto;display:flex;flex-direction:column;gap:8px}#cadLayBox{right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
@@ -75,17 +80,68 @@ body.over::after{content:"Drop the cut sheet";position:fixed;inset:0;z-index:90;
 #cadList table{width:100%;border-collapse:collapse;font-size:14px}#cadList th,#cadList td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}#cadList td:first-child,#cadList th:first-child{width:44px;font-weight:800}
 #cadList .cadrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 @media print{body>*{display:none !important}body{display:block !important;height:auto !important;overflow:visible !important}#cadList{display:block !important;position:static;background:none;padding:0}#cadList .cadrow{display:none}}
-@media (max-width:700px){#v3d.cadediting #v3dSum,#v3d.cadediting #v3dPick .muted{display:none}#cadEdit{position:relative;flex:none;margin:6px;width:auto;max-height:none;box-shadow:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px 6px;padding:8px;font-size:13px}#cadEdit>*{grid-column:1/-1}#cadEdit>label:not(.cadchk){grid-column:auto}#cadEdit .cad2{display:contents}#cadEdit .cadchk{grid-column:1;min-height:24px;font-size:12.5px}#cadEdit .cadcalc{grid-column:2/-1;align-self:center;font-size:11.5px}#cadEdit input:not([type=checkbox]),#cadEdit select{min-height:36px;padding:0 6px}#cadEdit .cadnav button,#cadEdit .cadx{width:32px;height:32px}#cadEdit .cadnav b{font-size:14px}#cadEdit .cadadd{grid-template-columns:1fr 1.5fr 1.3fr 1fr}#cadEdit .cadadd .btn{font-size:11px;padding:4px 2px;min-height:34px}}
+@media (max-width:700px){#v3d.cadediting #v3dSum,#v3d.cadediting #v3dPick .muted{display:none}#cadEdit{position:relative;flex:none;margin:6px;width:auto;max-height:none;box-shadow:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px 6px;padding:8px;font-size:13px}#cadEdit{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}#cadEdit .cadcalc{font-size:11.5px}#cadEdit input:not([type=checkbox]),#cadEdit select{min-height:36px;padding:0 6px}#cadEdit .cadnav button,#cadEdit .cadx{width:32px;height:32px}#cadEdit .cadnav b{font-size:14px}#cadEdit .cadadd{grid-template-columns:1fr 1.5fr 1.3fr 1fr}#cadEdit .cadadd .btn{font-size:11px;padding:4px 2px;min-height:34px}}
+/* ---------- the Ridgeway look (Matt, 3 Dec): the app's navy, RA blue and steel, the logo, Montserrat headings. One light theme, by choice. ---------- */
+:root{color-scheme:light;--navy:#1B4A6B;--navy2:#0F2638;--blue:#2392C9;--blue2:#1A6290;--steel:#A0B5D2;--sky1:#EAF1F7;--sky2:#C9D6E2}
+body{background:var(--bg)}
+#side{background:linear-gradient(170deg,var(--navy) 0%,var(--navy2) 70%);color:#E9EFF6;border-right:0;box-shadow:2px 0 18px rgba(15,38,56,.18)}
+#side .top{border-top:0;border-bottom:1px solid rgba(160,181,210,.22);padding:18px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#side .top>*{grid-column:1/-1}#side .top>.alt{grid-column:auto}#side .top>#cadNew{grid-column:1/-1}
+.rwbrand{display:flex;align-items:center;gap:10px;margin-bottom:6px}.rwmark{width:74px;height:auto;flex:none}.rwtxt{display:flex;flex-direction:column;gap:3px;min-width:0}.rwword{width:118px;height:auto;color:#fff;fill:currentColor}
+.rwtxt b{font:800 11px/1 var(--hfont);letter-spacing:.16em;text-transform:uppercase;color:var(--steel)}
+#side h1{color:#fff;font-size:19px;margin:6px 0 0}#side .sub{color:var(--steel);font-size:12.5px;margin-bottom:4px}
+.pick,.alt{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:0;border-radius:12px;padding:10px 4px;font-weight:800;font-size:13px;white-space:nowrap;text-align:center;border:0;transition:background .15s,transform .1s}
+.pick svg,.alt svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pick{background:linear-gradient(180deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25)}.pick:hover{filter:brightness(1.07)}.pick:focus-within{outline:2px solid #fff}
+.alt{background:rgba(255,255,255,.09);color:#E9EFF6;box-shadow:inset 0 0 0 1px rgba(160,181,210,.28)}.alt:hover{background:rgba(255,255,255,.17)}.pick:active,.alt:active{transform:translateY(1px)}
+#side :focus-visible{outline:2px solid #fff;outline-offset:2px}
+#meta{border-bottom:1px solid rgba(160,181,210,.22);color:var(--steel);line-height:1.55}#meta b{color:#fff}
+#units{padding:10px 8px;gap:3px}#units button{color:#DCE6F0;border-radius:10px;padding:9px 12px}#units button small{color:var(--steel)}#units button:hover{background:rgba(255,255,255,.1)}
+#units button[aria-current="true"]{background:#fff;color:var(--navy2);box-shadow:inset 4px 0 0 var(--blue),0 2px 8px rgba(0,0,0,.2)}#units button[aria-current="true"] small{color:var(--muted);opacity:1}
+#asBtn{background:rgba(255,255,255,.09) !important;color:#fff !important;box-shadow:inset 0 0 0 1px rgba(160,181,210,.35)}
+#drop{background:linear-gradient(180deg,var(--sky1),var(--bg))}#drop .box{max-width:640px;border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:14px;width:100%}
+.rwhero{border-radius:24px;padding:28px 28px 26px;color:#fff;background:linear-gradient(160deg,var(--navy) 0%,var(--navy2) 75%);box-shadow:0 12px 32px rgba(15,38,56,.25);outline:3px dashed transparent;outline-offset:-10px;transition:outline-color .15s}
+.rwhero .rwmark{width:112px;margin-bottom:16px}#drop .rwhero h2{color:#fff;font-size:30px;margin:0 0 8px}#drop .rwhero p{color:var(--steel);font-size:15.5px;max-width:52ch}
+body.over .rwhero{outline-color:var(--steel)}body.over #drop .box{background:none}
+.rwtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rwtile{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;box-shadow:0 1px 3px rgba(15,38,56,.06);transition:border-color .15s,box-shadow .15s,transform .1s}
+.rwtile b{font:800 15.5px/1.2 var(--hfont);color:var(--navy2)}.rwtile span{font-size:13px;color:var(--muted)}.rwtile:hover{border-color:var(--blue);box-shadow:0 6px 18px rgba(15,38,56,.12)}.rwtile:active{transform:translateY(1px)}
+body.over::after{background:rgba(15,38,56,.86);font-size:28px}
+.btn{border-radius:999px;background:var(--chip);transition:background .15s}.btn:hover:not(:disabled){background:#D5DEE6}.btn.go{background:linear-gradient(180deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 2px 8px rgba(26,98,144,.35)}.btn.go:hover:not(:disabled){background:linear-gradient(180deg,var(--blue),var(--blue2));filter:brightness(1.07)}
+#dkBar,#sbBar{box-shadow:0 1px 0 var(--line),0 4px 14px rgba(15,38,56,.05);border-bottom:0}#dkSvg{border-radius:16px;box-shadow:0 2px 10px rgba(15,38,56,.07)}
+#sbForm fieldset{border-radius:16px;box-shadow:0 1px 3px rgba(15,38,56,.06)}#sbForm legend{color:var(--navy)}
+/* the 3D view's own chrome (its styles are added later by view3d.js, so these carry the extra 'body') */
+body #v3d{background:var(--bg)}body #v3d .v3bar{background:var(--card);padding:9px 12px;gap:6px;box-shadow:0 1px 0 var(--line),0 4px 14px rgba(15,38,56,.06);position:relative;z-index:2}
+body #v3d .v3bar button{border-radius:999px;min-height:36px;padding:0 14px;font-weight:700;font-size:13.5px;background:var(--chip);color:var(--navy2);transition:background .15s}
+body #v3d .v3bar button:hover:not(:disabled):not([aria-pressed="true"]):not(#cadCut){background:#D5DEE6}body #v3d .v3bar button[aria-pressed="true"]{background:linear-gradient(180deg,var(--navy),var(--navy2));color:#fff;box-shadow:0 2px 6px rgba(15,38,56,.3)}
+body #v3d .v3bar #cadUndo,body #v3d .v3bar #cadRedo{padding:0 11px;font-size:17px}body #v3d .v3bar #cadCut{background:linear-gradient(180deg,var(--blue),var(--blue2));color:#fff}
+body #v3d .v3sep{width:1px;height:22px;background:var(--line);margin:0 4px;align-self:center}
+body #v3dStage{background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 100%)}
+body #v3dFull{border-radius:999px;background:linear-gradient(180deg,var(--navy),var(--navy2));box-shadow:0 4px 12px rgba(15,38,56,.3)}
+body #v3dPick{border-top:0;box-shadow:0 -1px 0 var(--line)}body #v3dPick b{color:var(--navy)}
+body #v3dSum{padding-top:6px}body #v3dSum [data-sec]{border-top:1px solid var(--line);padding:7px 0}body #v3dSum [data-sec]:first-child{border-top:0}
+body #v3dSum [data-sec]>b:first-child{display:inline-block;min-width:44px;text-align:center;background:var(--navy);color:#fff;border-radius:999px;padding:1px 9px;font-size:13px;margin-right:2px}
+#v3dSum.caded [data-ed]{border-bottom:2px dotted var(--blue)}
+#cadEdit,#cadLayBox{border:0;border-radius:18px;box-shadow:0 10px 34px rgba(15,38,56,.22),0 0 0 1px rgba(15,38,56,.06)}
+#cadEdit .cadtabs{background:var(--chip);border-radius:12px;padding:3px;margin-right:42px;padding-right:3px}#cadEdit .cadtabs button{background:none;min-height:32px;border-radius:9px;color:var(--muted)}
+#cadEdit .cadtabs button[aria-selected="true"]{background:#fff;color:var(--navy2);box-shadow:0 1px 4px rgba(15,38,56,.18)}
+#cadEdit label{color:var(--muted)}#cadEdit input:not([type=checkbox]),#cadEdit select{background:var(--field);border:1.5px solid var(--line);font-weight:700;transition:border-color .15s,box-shadow .15s}
+#cadEdit input:not([type=checkbox]):focus,#cadEdit select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(35,146,201,.2)}
+#cadEdit .cadchk{color:var(--ink)}#cadEdit .cadchk input{width:18px;height:18px;accent-color:var(--blue2)}#cadEdit summary{color:var(--navy)}#cadEdit .cadadd .btn{border-radius:10px}
+#cadEdit .cadx{border-radius:999px;width:32px;height:32px;font-size:18px}
+#cadList .cadbox{border-radius:20px;box-shadow:0 20px 60px rgba(15,38,56,.35);border-top:6px solid var(--navy)}#cadList h2{font-family:var(--hfont);color:var(--navy2)}#cadList th{font:800 12px var(--hfont);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}#cadList tbody tr:nth-child(even){background:var(--field)}
+#as header{background:linear-gradient(160deg,var(--navy),var(--navy2))}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
 /* phone: a slim bar on top (job name, the three buttons in one row, units as a strip of chips), and the 3D gets the rest of the screen */
 @media (max-width:700px){
 body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
 #side{position:static;width:auto;flex:none;border-right:0;border-bottom:1px solid var(--line)}
-#side .top{padding:6px 10px 8px;border-top-width:4px;border-bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:5px}
-#side h1{grid-column:1/-1;font-size:15px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#side .sub,#meta{display:none}
+#side .top{padding:6px 10px 6px;border-bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px 5px}
+#side h1{grid-column:1/-1;font-size:15px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#side .sub,#meta,.rwtxt b{display:none}#side .top>.alt,#side .top>#cadNew,#side .top>.pick{grid-column:auto}.rwbrand{grid-column:1/-1;margin:0}.rwmark{width:46px}.rwword{width:92px}.pick svg,.alt svg{display:none}#side{box-shadow:none;border-bottom:0}#units button{background:rgba(255,255,255,.1);color:#fff}#units button[aria-current="true"]{box-shadow:none}.rwhero{padding:20px}#drop .rwhero h2{font-size:22px}.rwhero .rwmark{width:80px}.rwtiles{grid-template-columns:1fr}
 .pick,.alt{margin-top:0;padding:7px 2px;font-size:12px;line-height:1.15;border-radius:10px;text-align:center;display:flex;align-items:center;justify-content:center}
 #warn{margin:0 10px 6px}
 #units{flex:none;flex-direction:row;overflow-x:auto;padding:0 10px 8px;gap:6px;scrollbar-width:none}#units:empty{display:none}#units::-webkit-scrollbar{display:none}
-#units button{flex:none;white-space:nowrap;background:var(--chip);padding:6px 12px;min-height:34px;align-items:center}
+#units button{flex:none;white-space:nowrap;background:rgba(255,255,255,.13);color:#fff;padding:6px 12px;min-height:34px;align-items:center}
 #asBtn{margin:0 10px 8px;padding:8px 12px;font-size:13px}
 #drop,#dk,#sb{position:static;flex:1;min-height:0;height:auto}#drop{padding:16px}
 #v3d:not(.v3full){position:relative !important;inset:auto !important;left:auto !important;flex:1;min-height:0}
@@ -104,12 +160,15 @@ body.embed #v3d{left:0!important}
 body.embed .swclose{position:fixed;top:10px;right:12px;z-index:90;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:#16445F;color:#fff;font:800 17px Lexend,system-ui,sans-serif}
 body.embed .swwait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:700 18px/1.4 Lexend,system-ui,sans-serif;color:#3C4E5C;background:#EDF1F5;z-index:1}
 </style></head><body>
-<div id="side"><div class="top"><h1 id="job">Railing 3D Builder</h1><div class="sub" id="file">Built from a finished railing cut sheet.</div>
-<label class="pick">Open a cut sheet<input type="file" id="f" accept=".xlsx,.xlsm"></label><button type="button" class="alt" id="dkOpen">Draw a deck</button><button type="button" class="alt" id="sbOpen">Build a stair</button><button type="button" class="alt" id="cadNew">New rails</button></div>
+<!--BRAND--><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="raLb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F7FA"/><stop offset="1" stop-color="#A0B5D2"/></linearGradient><linearGradient id="raDb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B4A6B"/><stop offset="1" stop-color="#0F2638"/></linearGradient><linearGradient id="raS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2392C9"/><stop offset="1" stop-color="#1A6290"/></linearGradient><symbol id="ra-light" viewBox="0 0 1280 568"><path fill="url(#raLb)" fill-rule="evenodd" d="M63.0 411.0L63.0 254.0L253.2 253.8L443.5 253.5L450.5 251.2C470.2 244.6 484.7 230.0 491.1 210.5C493.4 203.7 493.4 202.1 493.8 162.1C494.1 119.7 493.9 116.8 490.2 113.8C489.0 112.8 462.6 112.4 359.7 112.0L230.7 111.5L192.0 56.0L153.3 0.5L370.9 0.2C613.7 -0.1 593.5 -0.7 600.4 7.0C602.3 9.1 604.4 12.7 605.0 14.9C605.7 17.8 606.0 54.7 605.7 139.2C605.4 257.4 605.4 259.7 603.3 268.5C597.8 291.9 587.9 310.7 572.3 327.1C555.9 344.4 536.2 355.8 511.6 362.2C504.1 364.2 500.1 364.4 454.3 364.9L405.1 365.5L425.7 394.5C436.9 410.4 448.7 426.1 451.8 429.3C463.4 441.1 478.0 449.3 494.9 453.6L504.3 456.0L789.0 456.0L1073.8 456.0L1076.4 452.9C1078.0 451.0 1079.0 448.6 1079.0 446.6C1079.0 441.6 932.1 146.8 928.5 144.4C924.7 141.9 919.3 142.3 916.4 145.2C915.2 146.4 887.1 200.6 854.0 265.5C820.9 330.4 792.7 385.1 791.4 387.1C790.1 389.0 787.1 391.7 784.7 393.1L780.5 395.5L708.8 395.8C657.7 396.0 637.0 395.8 637.0 395.0C637.0 394.4 680.1 309.5 732.8 206.3C816.9 41.4 829.1 18.0 833.7 13.0C839.2 7.0 846.7 2.7 854.7 1.0C857.9 0.3 883.0 0.0 927.0 0.2L994.5 0.5L1001.3 3.7C1005.6 5.8 1010.0 8.9 1013.3 12.3C1018.1 17.2 1027.9 36.5 1148.9 279.6C1240.6 463.8 1279.4 542.8 1279.7 545.8C1280.7 553.9 1275.6 562.4 1267.6 566.1C1263.6 567.9 1251.8 568.0 872.7 568.0C604.2 568.0 478.9 567.7 472.2 566.9C426.8 562.0 385.1 540.6 355.5 507.2C351.0 502.1 326.2 468.1 300.4 431.5L253.5 365.1L222.8 365.0L192.0 365.0L192.0 466.5L192.0 568.0L127.5 568.0L63.0 568.0L63.0 411.0Z"/><path fill="url(#raS)" d="M68.8 98.7C36.5 52.4 7.8 11.2 5.0 7.2L-0.1 -0.0L76.6 0.2L153.3 0.5L192.1 56.0C213.4 86.5 230.6 111.8 230.4 112.1C230.2 112.5 240.7 128.0 253.6 146.6C266.6 165.3 277.5 181.1 277.7 181.8C278.1 182.7 262.7 183.0 202.9 183.0L127.5 183.0L68.8 98.7Z"/></symbol><symbol id="ra-dark" viewBox="0 0 1280 568"><path fill="url(#raDb)" fill-rule="evenodd" d="M63.0 411.0L63.0 254.0L253.2 253.8L443.5 253.5L450.5 251.2C470.2 244.6 484.7 230.0 491.1 210.5C493.4 203.7 493.4 202.1 493.8 162.1C494.1 119.7 493.9 116.8 490.2 113.8C489.0 112.8 462.6 112.4 359.7 112.0L230.7 111.5L192.0 56.0L153.3 0.5L370.9 0.2C613.7 -0.1 593.5 -0.7 600.4 7.0C602.3 9.1 604.4 12.7 605.0 14.9C605.7 17.8 606.0 54.7 605.7 139.2C605.4 257.4 605.4 259.7 603.3 268.5C597.8 291.9 587.9 310.7 572.3 327.1C555.9 344.4 536.2 355.8 511.6 362.2C504.1 364.2 500.1 364.4 454.3 364.9L405.1 365.5L425.7 394.5C436.9 410.4 448.7 426.1 451.8 429.3C463.4 441.1 478.0 449.3 494.9 453.6L504.3 456.0L789.0 456.0L1073.8 456.0L1076.4 452.9C1078.0 451.0 1079.0 448.6 1079.0 446.6C1079.0 441.6 932.1 146.8 928.5 144.4C924.7 141.9 919.3 142.3 916.4 145.2C915.2 146.4 887.1 200.6 854.0 265.5C820.9 330.4 792.7 385.1 791.4 387.1C790.1 389.0 787.1 391.7 784.7 393.1L780.5 395.5L708.8 395.8C657.7 396.0 637.0 395.8 637.0 395.0C637.0 394.4 680.1 309.5 732.8 206.3C816.9 41.4 829.1 18.0 833.7 13.0C839.2 7.0 846.7 2.7 854.7 1.0C857.9 0.3 883.0 0.0 927.0 0.2L994.5 0.5L1001.3 3.7C1005.6 5.8 1010.0 8.9 1013.3 12.3C1018.1 17.2 1027.9 36.5 1148.9 279.6C1240.6 463.8 1279.4 542.8 1279.7 545.8C1280.7 553.9 1275.6 562.4 1267.6 566.1C1263.6 567.9 1251.8 568.0 872.7 568.0C604.2 568.0 478.9 567.7 472.2 566.9C426.8 562.0 385.1 540.6 355.5 507.2C351.0 502.1 326.2 468.1 300.4 431.5L253.5 365.1L222.8 365.0L192.0 365.0L192.0 466.5L192.0 568.0L127.5 568.0L63.0 568.0L63.0 411.0Z"/><path fill="url(#raS)" d="M68.8 98.7C36.5 52.4 7.8 11.2 5.0 7.2L-0.1 -0.0L76.6 0.2L153.3 0.5L192.1 56.0C213.4 86.5 230.6 111.8 230.4 112.1C230.2 112.5 240.7 128.0 253.6 146.6C266.6 165.3 277.5 181.1 277.7 181.8C278.1 182.7 262.7 183.0 202.9 183.0L127.5 183.0L68.8 98.7Z"/></symbol><symbol id="ra-word" viewBox="-2 504 1443 329"><path fill="currentColor" fill-rule="evenodd" d="M281.3 830.5C269.0 827.8 261.1 821.7 256.1 811.0C253.5 805.5 253.5 805.3 253.2 777.2L252.9 749.0L261.9 749.0L271.0 749.0L271.0 770.9C271.0 795.8 271.8 802.0 275.8 806.9C280.6 812.8 285.1 814.5 296.0 814.5C304.6 814.5 306.0 814.2 310.3 811.7C313.4 809.9 315.8 807.5 317.3 804.7C319.4 800.7 319.5 799.2 319.8 774.8L320.1 749.0L329.7 749.0L339.2 749.0L338.8 776.2C338.4 801.9 338.2 803.8 336.1 809.4C333.2 816.6 327.2 823.3 320.7 826.7C310.7 831.7 294.3 833.3 281.3 830.5ZM772.4 830.5C760.5 827.9 752.3 822.0 747.4 812.3L744.5 806.5L744.2 777.8L743.9 749.0L752.9 749.0L762.0 749.0L762.0 771.5C762.0 784.1 762.5 796.2 763.1 799.1C765.5 810.0 775.0 815.8 789.1 814.8C798.4 814.1 804.3 811.1 807.8 805.2L810.5 800.5L810.8 774.8L811.1 749.0L820.7 749.0L830.2 749.0L829.8 776.2C829.4 801.4 829.2 803.9 827.1 809.1C824.3 816.4 818.1 823.4 811.8 826.6C801.7 831.7 785.3 833.3 772.4 830.5ZM1.0 829.8C1.0 829.1 9.8 810.7 20.5 789.0L39.9 749.5L48.1 749.5L56.3 749.5L75.6 789.4C86.3 811.3 95.0 829.6 95.0 830.1C95.0 830.6 90.7 831.0 85.5 831.0L75.9 831.0L73.0 824.5L70.1 818.0L48.0 818.0L25.9 818.0L22.9 824.5L19.8 831.0L10.4 831.0C3.5 831.0 1.0 830.7 1.0 829.8ZM141.0 790.0L141.0 749.0L150.0 749.0L159.0 749.0L159.0 782.0L159.0 815.0L184.5 815.0L210.0 815.0L210.0 823.0L210.0 831.0L175.5 831.0L141.0 831.0L141.0 790.0ZM385.7 830.3C385.3 830.0 385.0 811.5 385.0 789.3L385.0 748.9L394.7 749.2L404.4 749.5L421.1 776.5C430.3 791.3 438.2 803.6 438.7 803.7C439.1 803.8 447.1 791.6 456.5 776.5L473.4 749.0L482.7 749.0L492.0 749.0L492.0 790.0L492.0 831.0L483.0 831.0L474.0 831.0L474.0 806.8C474.0 788.5 473.7 782.9 472.8 783.8C472.2 784.4 465.3 795.2 457.6 807.7L443.5 830.5L438.9 830.8L434.3 831.1L419.4 807.1L404.5 783.1L404.2 807.0L404.0 831.0L395.1 831.0C390.3 831.0 386.0 830.7 385.7 830.3ZM541.0 790.0L541.0 749.0L550.0 749.0L559.0 749.0L559.0 790.0L559.0 831.0L550.0 831.0L541.0 831.0L541.0 790.0ZM609.0 790.0L609.0 749.0L616.3 749.0L623.5 749.0L649.5 775.0C663.8 789.3 675.8 801.0 676.2 801.0C676.7 801.0 677.0 789.3 677.0 775.0L677.0 749.0L686.0 749.0L695.0 749.0L695.0 790.0L695.0 831.0L688.6 831.0L682.2 831.0L655.1 804.4L628.0 777.8L627.8 804.2L627.5 830.5L618.2 830.8L609.0 831.1L609.0 790.0ZM876.7 830.3C876.3 830.0 876.0 811.5 876.0 789.3L876.0 749.0L885.4 749.0L894.9 749.0L912.0 776.5C921.5 791.6 929.5 804.0 929.8 804.0C930.2 803.9 938.1 791.6 947.4 776.5L964.3 749.0L973.7 749.0L983.0 749.0L983.0 790.0L983.0 831.1L973.8 830.8L964.5 830.5L964.0 807.0L963.5 783.5L948.9 807.0L934.4 830.5L929.8 830.8L925.3 831.1L910.1 806.8L895.0 782.6L895.0 806.8L895.0 831.0L886.2 831.0C881.3 831.0 877.0 830.7 876.7 830.3ZM1095.7 830.3C1095.3 830.0 1095.0 811.5 1095.0 789.3L1095.0 749.0L1104.5 749.0L1114.0 749.0L1114.0 782.0L1114.0 815.0L1139.0 815.0L1164.0 815.0L1164.0 823.0L1164.0 831.0L1130.2 831.0C1111.6 831.0 1096.0 830.7 1095.7 830.3ZM1213.0 798.0L1213.0 765.0L1198.5 765.0L1184.0 765.0L1184.0 757.0L1184.0 749.0L1222.0 749.0L1260.0 749.0L1260.0 757.0L1260.0 765.0L1245.5 765.0L1231.0 765.0L1231.0 798.0L1231.0 831.0L1222.0 831.0L1213.0 831.0L1213.0 798.0ZM1305.0 790.0L1305.0 749.0L1330.2 749.0C1362.7 749.0 1368.5 750.4 1378.1 760.7C1384.1 767.1 1387.1 774.9 1387.7 786.2C1389.3 811.8 1377.8 827.0 1354.9 830.0C1350.8 830.5 1337.9 831.0 1326.2 831.0L1305.0 831.0L1305.0 790.0ZM1424.7 830.3C1424.3 830.0 1424.0 826.4 1424.0 822.3L1424.0 815.0L1432.0 815.0L1440.0 815.0L1440.0 823.0L1440.0 831.0L1432.7 831.0C1428.6 831.0 1425.0 830.7 1424.7 830.3ZM1355.0 812.9C1365.0 810.6 1370.3 802.8 1370.4 790.5C1370.4 778.5 1367.0 771.7 1359.3 767.9C1355.0 765.8 1353.1 765.6 1339.0 765.6L1323.5 765.5L1323.2 789.8L1323.0 814.0L1336.7 814.0C1344.3 814.0 1352.5 813.5 1355.0 812.9ZM63.0 803.5C63.0 803.2 59.6 795.9 55.5 787.3L48.1 771.6L40.5 787.3C36.4 796.0 33.0 803.3 33.0 803.5C33.0 803.8 39.8 804.0 48.0 804.0C56.2 804.0 63.0 803.8 63.0 803.5ZM542.0 657.9C532.7 656.5 518.7 651.6 510.0 646.7C501.1 641.7 488.0 629.0 483.2 620.8C476.0 608.6 472.3 592.5 473.4 578.1C474.3 566.7 476.3 559.2 481.3 549.0C484.7 542.0 487.1 538.8 495.0 530.9C503.5 522.3 505.7 520.7 515.0 516.2C531.9 508.0 539.0 506.5 561.0 506.5C577.2 506.5 580.6 506.8 588.0 508.9C601.4 512.5 613.4 518.6 624.9 527.8L627.3 529.8L617.5 543.1C612.1 550.5 607.6 556.7 607.4 556.9C607.3 557.0 605.6 556.1 603.8 554.7C585.6 540.8 553.5 537.4 533.2 547.1C526.8 550.2 518.4 558.4 515.5 564.4C510.2 575.3 510.2 590.2 515.5 601.5C518.7 608.1 527.3 616.3 534.6 619.7C552.2 627.7 579.2 625.8 593.1 615.6C598.5 611.6 601.0 606.9 601.0 600.6L601.0 596.0L578.5 596.0L555.9 596.0L556.2 583.8L556.5 571.5L597.8 571.2L639.0 571.0L639.0 588.3C639.0 606.7 638.1 611.8 633.5 621.1C625.5 636.7 606.6 650.5 585.5 656.1C576.2 658.5 552.6 659.5 542.0 657.9ZM-0.0 582.9L-0.0 508.8L45.2 509.3C96.0 509.8 99.4 510.2 113.5 516.9C133.1 526.2 143.0 543.0 143.0 567.0C143.0 588.7 134.6 604.6 118.7 613.0C115.9 614.5 114.2 616.0 114.5 616.8C114.7 617.5 121.5 626.6 129.5 637.0C137.5 647.4 144.0 656.1 144.0 656.4C144.0 656.7 133.9 657.0 121.6 657.0L99.2 657.0L86.9 639.8L74.5 622.5L56.2 622.2L38.0 622.0L38.0 639.5L38.0 657.0L19.0 657.0L0.0 657.0L-0.0 582.9ZM195.0 583.0L195.0 509.0L213.5 509.0L232.0 509.0L232.0 583.0L232.0 657.0L213.5 657.0L195.0 657.0L195.0 583.0ZM286.2 583.3L286.5 509.5L332.5 509.5C376.5 509.6 378.9 509.7 387.4 511.8C412.4 518.1 428.4 534.0 435.1 559.5C438.1 570.6 438.3 594.9 435.7 606.5C430.0 631.2 414.5 647.5 390.3 654.2C382.9 656.3 380.1 656.4 334.2 656.8L286.0 657.1L286.2 583.3ZM684.0 583.0L684.0 509.0L749.5 509.0L815.0 509.0L815.0 526.0L815.0 543.0L769.0 543.0L723.0 543.0L723.0 555.0L723.0 567.0L765.0 567.0L807.0 567.0L807.0 582.0L807.0 597.0L765.0 597.0L723.0 597.0L723.0 610.5L723.0 624.0L770.5 624.0L818.0 624.0L818.0 640.5L818.0 657.0L751.0 657.0L684.0 657.0L684.0 583.0ZM899.7 656.3C898.9 654.9 854.0 511.2 854.0 510.0C854.0 509.3 860.1 509.0 873.7 509.2L893.4 509.5L906.4 557.7C913.6 584.3 919.7 606.0 920.0 606.0C920.3 606.0 926.3 587.2 933.3 564.2C940.3 541.3 947.0 519.5 948.1 515.8L950.2 509.0L965.5 509.0C974.0 509.0 981.1 509.4 981.4 509.8C981.6 510.2 988.4 532.1 996.5 558.5C1004.6 584.9 1011.3 606.6 1011.4 606.8C1011.6 606.9 1017.4 586.0 1024.4 560.3C1031.3 534.5 1037.5 512.5 1038.0 511.2C1038.9 509.0 1039.2 509.0 1058.5 509.0C1069.2 509.0 1078.0 509.2 1078.0 509.5C1078.0 510.0 1038.2 637.4 1033.4 652.2L1031.8 657.0L1011.1 657.0L990.4 657.0L978.5 613.2C972.0 589.2 966.4 569.2 966.1 568.8C965.7 568.4 960.0 588.0 953.4 612.3L941.4 656.5L920.8 656.8C909.4 656.9 899.9 656.7 899.7 656.3ZM1088.3 655.8C1088.5 655.1 1104.6 621.8 1124.0 581.7L1159.3 509.0L1174.8 509.2L1190.3 509.5L1200.6 531.0C1206.2 542.8 1222.1 576.0 1235.8 604.8L1260.8 657.0L1240.2 656.8L1219.7 656.5L1215.0 646.0L1210.3 635.5L1174.4 635.2L1138.5 635.0L1133.6 646.0L1128.6 657.0L1108.2 657.0C1092.3 657.0 1087.9 656.7 1088.3 655.8ZM1335.0 630.2L1335.0 603.5L1302.0 556.7C1283.8 531.0 1269.0 509.7 1269.0 509.5C1269.0 509.2 1277.9 509.0 1288.9 509.0L1308.7 509.0L1331.6 541.4C1344.2 559.3 1354.7 573.6 1355.0 573.4C1355.2 573.1 1365.4 558.6 1377.6 541.2L1399.6 509.5L1419.3 509.2C1430.3 509.1 1439.0 509.3 1439.0 509.8C1439.0 510.3 1424.4 531.6 1406.5 557.1L1374.0 603.4L1374.0 630.2L1374.0 657.0L1354.5 657.0L1335.0 657.0L1335.0 630.2ZM384.2 618.7C395.3 613.2 400.9 603.3 401.8 587.3C402.9 567.1 397.1 554.1 384.2 547.8L377.6 544.5L350.8 544.2L324.0 543.9L324.0 583.0L324.0 622.1L351.2 621.8L378.5 621.5L384.2 618.7ZM1197.0 606.4C1197.0 605.6 1175.9 559.7 1175.0 558.7C1174.5 558.2 1155.4 597.6 1152.4 605.3C1151.8 606.9 1153.8 607.0 1174.4 607.0C1186.8 607.0 1197.0 606.7 1197.0 606.4ZM91.5 586.0C97.5 584.1 102.5 578.6 103.9 572.2C105.4 564.9 103.8 557.6 99.6 553.4C94.1 547.9 88.8 547.0 61.8 547.0L38.0 547.0L38.0 567.6L38.0 588.2L62.8 587.7C78.4 587.4 89.0 586.8 91.5 586.0Z"/></symbol></defs></svg>
+<div id="side"><div class="top"><div class="rwbrand"><svg class="rwmark" viewBox="0 0 1280 568" role="img" aria-label="Ridgeway Aluminum"><use href="#ra-light"/></svg><div class="rwtxt"><svg class="rwword" viewBox="0 0 1443 329" aria-hidden="true"><use href="#ra-word"/></svg><b>3D Builder</b></div></div>
+<h1 id="job">Railing 3D Builder</h1><div class="sub" id="file">Built from a finished railing cut sheet.</div>
+<label class="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/></svg>Open a cut sheet<input type="file" id="f" accept=".xlsx,.xlsm"></label><button type="button" class="alt" id="dkOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h11v6h5v8H4Z"/></svg>Draw a deck</button><button type="button" class="alt" id="sbOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h5v-5h5v-5h5V5h3"/></svg>Build a stair</button><button type="button" class="alt" id="cadNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M5 8v11M12 8v11M19 8v11M3 17h18"/></svg>New rails</button></div>
 <div id="meta"></div><div id="warn"></div><div id="units" aria-label="Units"></div><button type="button" id="asBtn" style="display:none" aria-expanded="false" aria-controls="as">Ask Claude</button></div>
 <div id="as" role="complementary" aria-label="Ask Claude"><header><span>Ask Claude</span><button type="button" id="asX" aria-label="Close">×</button></header><div id="asLog" aria-live="polite"></div>
 <form id="asForm"><textarea id="asIn" placeholder="What should I draw or change?" aria-label="Message to Claude" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}"></textarea><button type="submit" class="btn go" id="asSend">Send</button></form></div>
-<div id="drop"><div class="box"><h2>Drag a cut sheet here</h2><p>Drop a finished railing cut sheet (.xlsx) anywhere on this page, or use Open a cut sheet. Every unit on it is built in 3D from its end codes, lengths and channels. The file stays on this computer.</p><p style="margin-top:16px"><button type="button" class="btn" id="dkOpen2">Or draw a deck and build the rails on it</button></p></div></div>
+<div id="drop"><div class="box"><div class="rwhero"><svg class="rwmark" viewBox="0 0 1280 568" aria-hidden="true"><use href="#ra-light"/></svg><h2>Drag a cut sheet here</h2><p>Drop a finished railing cut sheet (.xlsx) anywhere on this page. Every unit on it is built in 3D from its end codes, lengths and channels. The file stays on this computer.</p></div>
+<div class="rwtiles"><label class="rwtile" for="f"><b>Open a cut sheet</b><span>Pick the file instead of dragging it.</span></label><button type="button" class="rwtile" id="dkOpen2"><b>Draw a deck</b><span>Click the corners, mark the rails, build them on it.</span></button><button type="button" class="rwtile" onclick="document.getElementById('sbOpen').click()"><b>Build a stair</b><span>From the stair measurer’s numbers.</span></button><button type="button" class="rwtile" onclick="document.getElementById('cadNew').click()"><b>New rails</b><span>Start from one section and add as you go.</span></button></div></div></div>
 <div id="dk"><div id="dkBar"><button type="button" class="btn" id="dkUndo">Undo</button><button type="button" class="btn" id="dkClear">Start over</button><button type="button" class="btn" id="dkJoin">Close the deck</button><button type="button" class="btn" id="dkAll">Rail on every open edge</button>
 <label id="dkNextL">Type the next side <input id="dkNext" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 130" aria-label="Length of the next side in inches. Enter places it toward the pointer; an arrow key places it that way."></label>
 <label id="dkStairL"><input type="checkbox" id="dkStair" style="width:20px;min-height:20px;height:20px"> My stair on Stairs edges</label>
@@ -1250,8 +1309,24 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     'FC': [0, 1, -0.5, 1, -1, 1, 'corner', ''], 'FCO': [0, 1, -0.5, 1, -1, 1, 'open', ''],
     'CJ': [-1, 0, -1.25, 0, -1.25, 0, 'joint', ''], 'CJO': [-1, 0, -1.25, 0, -1.25, 0, 'open', ''],
     'CJO-1': [-1, 0, -2, 0, -2, 0, 'open', ''], '3x2E': [-3, 0, 0, 0, 0.125, 0, 'end', ''],
-    'W': [-5, 0, -0.75, 0, -0.75, 0, 'end', ''], 'T': [-2, 0, -2.5, 0, -3, 0, 'corner', ''], 'TO': [-2, 0, -2.5, 0, -3, 0, 'open', '']
+    'W': [-5, 0, -0.75, 0, -0.75, 0, 'end', ''], 'T': [-2, 0, -2.5, 0, -3, 0, 'corner', ''], 'TO': [-2, 0, -2.5, 0, -3, 0, 'open', ''],
+    // the rest of SPEC_EndTypes, so a sheet without that tab still reads every code
+    'FA': [-2.883883, 1, -0.5, 1, -0.75, 1, 'end', 'double_corner'], 'IA': [-4.883883, -1, -2.5, -1, -2.75, -1, 'end', 'double_corner'], '6EPA': [-4.883883, 0, -2.5, 0, -2.75, 0, 'end', 'double_corner'],
+    '3x2FE': [-0.5, 1, 2.5, 1, 2.625, 1, 'end', ''], '3x2IE': [-2.5, -1, 0.5, -1, 0.625, -1, 'end', ''], '3x2TE': [-3, 0, 0, 0, 0.125, 0, 'end', '']
   };
+  // ---------- the template's rail type catalogue (SPEC_RailTypes) and channel list (LISTS), used when a workbook does not carry those tabs ----------
+  // rail type: [family, top rail profile, channel profile, max channel, flat]
+  var RAILTYPES = { 'Glass': ['Glass', 'Glass', 'Glass', 46, 0], 'Relief': ['Glass', 'Picket', 'Glass and Relief', 46, 0], 'Glass Double': ['Glass', 'Glass', 'Glass and Double', 46, 0],
+    '3x1 Glass': ['Flat Glass', 'three_x_one_offset', 'Glass', 46, 1], '3x1 Double': ['Flat Glass', 'three_x_one_offset', 'Glass and Double', 46, 1],
+    '5/8"': ['Picket', 'Picket', '5/8 Punch', 54, 0], '3/4"': ['Picket', 'Picket', '3/4 Punch', 54, 0], '1"': ['Picket', 'Picket', '1 Punch', 54, 0], 'Wide': ['Picket', 'Picket', 'Wide Punch', 54, 0], 'Tight': ['Picket', 'Picket', 'Concentrated', 54, 0],
+    'Flat Glass': ['Flat Glass', 'Flat Glass', 'Glass', 46, 1], 'Flat Relief': ['Flat Glass', 'Flat Picket', 'Glass and Relief', 46, 1], 'Flat Double': ['Flat Glass', 'Flat Glass', 'Glass and Double', 46, 1],
+    'Flat 5/8"': ['Flat Picket', 'Flat Picket', '5/8 Punch', 54, 1], 'Flat 3/4"': ['Flat Picket', 'Flat Picket', '3/4 Punch', 54, 1], 'Flat 1"': ['Flat Picket', 'Flat Picket', '1 Punch', 54, 1], 'Flat Wide': ['Flat Picket', 'Flat Picket', 'Wide Punch', 54, 1], 'Flat Tight': ['Flat Picket', 'Flat Picket', 'Concentrated', 54, 1] };
+  // channel: [family, terminal (closes the infill), picket face, picket thickness, spacing on centre]
+  var CHANNELS = { 'Glass': ['glass', 0], '1 1/4 H Double': ['glass', 0], '1 U Relief': ['glass', 1], '5/8 Punch': ['picket', 0, 0.625, 0.625, 4.5], '3/4 Punch': ['picket', 0, 0.75, 0.75, 4.625], '1 Punch': ['picket', 0, 1, 1, 4.875],
+    'Wide Punch': ['picket', 0, 1.5, 0.625, 5.375], 'Concentrated': ['picket', 0, 0.625, 0.625, 2.25], '2x1 Tube': ['picket', 1] };
+  var MOUNT_STD = { Top: [0, 40.5, 38.3125], Fascia: [1.5, 49.5, 38.3125], Inside: [1.5, 39, 38.3125] };   // LISTS: standoff, post height, block height (Inside varies by site: 39 is only a stand-in)
+  function norm(t) { return txt(t).replace(/[”″]/g, '"').replace(/\s+/g, ' ').toLowerCase(); }
+  function lookup(table, name) { var n = norm(name), hit = null; Object.keys(table).forEach(function (k) { if (norm(k) === n) hit = table[k]; }); return hit; }
 
   function readSpec(XLSX, wb) {
     var spec = {};
@@ -1286,7 +1361,7 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     var R = rows(XLSX, wb, inName);
     var job = { file: fileName || '', name: '', colour: '', mount: 'Fascia', railType: 'Glass', standoff: 1.5,
       postHeight: 49.5, blockHeight: 38.3125, bracketHeight: null, postWall: '2x2', glassType: '', glassDed: 3,
-      spec: readSpec(XLSX, wb), sections: [], warnings: [] };
+      spec: readSpec(XLSX, wb), sections: [], warnings: [], stackIn: [], had: {} };
 
     var hdr = -1;
     for (var i = 0; i < Math.min(R.length, 60); i++) {
@@ -1294,14 +1369,19 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
       for (var c = 0; c < row.length; c++) if (txt(row[c]) === 'Measurement') { hdr = i; break; }
       if (hdr >= 0) break;
       var k = txt(row[0]).toLowerCase(), v = row[1];
+      // the channel stack sits beside the job block: Primary / Built in 2nd / Additional 1-3, each a channel name and a height
+      var sk = txt(row[2]).toLowerCase(), sm = /^(primary|built in 2nd|additional \d)/.exec(sk);
+      if (sm && txt(row[3]) && txt(row[3]) !== '—') job.stackIn.push({ slot: sm[1], name: txt(row[3]), at: num(row[4]) });
       if (!k) continue;
       if (k === 'job') job.name = txt(v);
       else if (k === 'colour' || k === 'color') job.colour = txt(v);
       else if (k === 'mount') job.mount = txt(v) || job.mount;
       else if (k === 'rail type') job.railType = txt(v) || job.railType;
-      else if (k.indexOf('standoff') === 0 && num(v) !== null) job.standoff = num(v);
-      else if (k.indexOf('post height') === 0 && num(v) !== null) job.postHeight = num(v);
-      else if (k.indexOf('block height') === 0 && num(v) !== null) job.blockHeight = num(v);
+      else if (k.indexOf('standoff') === 0 && num(v) !== null) { job.standoff = num(v); job.had.standoff = 1; }
+      else if (k.indexOf('post height') === 0 && num(v) !== null) { job.postHeight = num(v); job.had.post = 1; }
+      else if (k.indexOf('block height') === 0 && num(v) !== null) { job.blockHeight = num(v); job.had.block = 1; }
+      else if (k === 'glass type bottom') job.glassTypeBottom = txt(v);
+      else if (k === 'substrate') job.substrate = txt(v);
       else if (k.indexOf('bracket height') === 0) job.bracketHeight = num(v);
       else if (k === 'post wall') job.postWall = txt(v);
       else if (k === 'glass type') job.glassType = txt(v);
@@ -1312,6 +1392,9 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
       }
     }
     if (hdr < 0) throw new Error('Could not find the measurement table on the INPUT tab.');
+    // a sheet that was never calculated has no standoff / post / block numbers: use the mount's standards from the LISTS tab
+    var std = MOUNT_STD[job.mount] || MOUNT_STD.Fascia;
+    if (!job.had.standoff) job.standoff = std[0]; if (!job.had.post) { job.postHeight = std[1]; job.warnings.push('Post height is not on the sheet: the ' + job.mount + ' standard ' + fmtIn(std[1]) + ' is used.'); } if (!job.had.block) job.blockHeight = std[2];
     if (job.mount === 'Top') job.standoff = 0;
     if (!job.name) job.name = (fileName || 'Cut sheet').replace(/\.[a-z]+$/i, '');
 
@@ -1320,7 +1403,9 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     function col(n) { return H[n] === undefined ? -1 : H[n]; }
     var cM = col('measurement'), cTR = col('top rail'), cCh = col('channels (l→r)'), cMid = col('mids'),
       cAL = col('angle l'), cAR = col('angle r'), cSl = col('slope °'), cHi = col('high end'),
-      cFL = col('float l'), cFR = col('float r'), cSL = col('setback l'), cSR = col('setback r'), cScr = col('screen');
+      cFL = col('float l'), cFR = col('float r'), cSL = col('setback l'), cSR = col('setback r'), cScr = col('screen'),
+      cOL = col('ovr l'), cOR = col('ovr r'), cPL = col('plate l'), cPR = col('plate r'), cNS = col('non-sub'), cMA = col('mid ±'), cCu = col('custom');
+    var T = function (w, c) { return c >= 0 ? txt(w[c]) : ''; };
     if (cCh < 0) for (var hk in H) if (hk.indexOf('channels') === 0) cCh = H[hk];
 
     var blanks = 0;
@@ -1347,7 +1432,9 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
         floatL: cFL >= 0 && !!txt(w[cFL]), floatR: cFR >= 0 && !!txt(w[cFR]),
         floatLn: cFL >= 0 ? num(w[cFL]) : null, floatRn: cFR >= 0 ? num(w[cFR]) : null,
         scr: cScr >= 0 && /^y/i.test(txt(w[cScr])),   // INPUT column X: this rail is a privacy screen
-        setL: cSL >= 0 ? txt(w[cSL]) : '', setR: cSR >= 0 ? txt(w[cSR]) : ''
+        setL: cSL >= 0 ? txt(w[cSL]) : '', setR: cSR >= 0 ? txt(w[cSR]) : '',
+        ovrL: T(w, cOL), ovrR: T(w, cOR), plateL: T(w, cPL), plateR: T(w, cPR),   // Ovr = SF forces a single-flange bracket; Plate = Centered / Rev Offset base plate on top mount
+        nonSub: /^y/i.test(T(w, cNS)), midAdj: cMA >= 0 ? (num(w[cMA]) || 0) : 0, custom: /^y/i.test(T(w, cCu)), row: r - hdr - 1
       });
     }
     if (!job.sections.length) throw new Error('The INPUT tab has no measured rails yet.');
@@ -1364,16 +1451,26 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     // rail type catalogue
     job.flat = /flat|3x1/i.test(job.railType);
     job.family = /"|wide|tight|picket/i.test(job.railType) ? 'picket' : 'glass';
+    var rtRow = lookup(RAILTYPES, job.railType);
     var rtName = findSheet(wb, 'SPEC_RAILTYPES'), rt = rtName ? rows(XLSX, wb, rtName) : null;
     if (rt) for (var a = 0; a < rt.length; a++) {
-      if (txt((rt[a] || [])[0]) === job.railType) {
-        job.family = /picket/i.test(txt(rt[a][1])) ? 'picket' : 'glass';
-        job.flat = /yes/i.test(txt(rt[a][5]));
-      }
+      if (norm((rt[a] || [])[0]) === norm(job.railType) && txt(rt[a][1])) rtRow = [txt(rt[a][1]), txt(rt[a][2]), txt(rt[a][3]), num(rt[a][4]) || 0, /yes/i.test(txt(rt[a][5])) ? 1 : 0];
     }
-    setPickets(job);
+    // the workbook's own channel list (LISTS: display, family, is_terminal, picket face, thickness, spacing)
+    job.chList = {}; Object.keys(CHANNELS).forEach(function (kk) { job.chList[kk] = CHANNELS[kk]; });
+    var lsName = findSheet(wb, 'LISTS'), ls = lsName ? rows(XLSX, wb, lsName) : null;
+    if (ls) { var lc = -1; for (var li = 0; li < Math.min(ls.length, 6) && lc < 0; li++) (ls[li] || []).forEach(function (h, c) { if (txt(h) === 'profile_id') lc = c; });
+      if (lc >= 0) for (var lj = 0; lj < ls.length; lj++) { var lr = ls[lj] || [], dn = txt(lr[lc + 1]), fam = txt(lr[lc + 2]).toLowerCase(); if (dn && (fam === 'glass' || fam === 'picket')) job.chList[dn] = [fam, /yes/i.test(txt(lr[lc + 3])) ? 1 : 0, num(lr[lc + 4]), num(lr[lc + 5]), num(lr[lc + 6])]; } }
+    applyRailType(job, rtRow);
+    if (!rtRow) job.warnings.push('Rail type “' + job.railType + '” is not in the rail type list: it is drawn as ' + (job.family === 'picket' ? 'a 5/8″ picket' : 'a glass') + ' rail.');
+    // rows the workbook never calculated (no top rail, no channels): work them out with the workbook's rule
+    job.sections.forEach(function (q) { if (!q.channels.length && endSpec(job, q.endL) && endSpec(job, q.endR)) { computeRow(job, q); q.calc = true; } });
+    // per-end post lengths from the ENGINE tab (postL_len / postR_len): a number there is that end's own post, 'std' is the job post
+    var enName = findSheet(wb, 'ENGINE'), en = enName ? rows(XLSX, wb, enName) : null;
+    if (en) { var eh = -1, cA = -1, cB = -1; for (var ei = 0; ei < Math.min(en.length, 8) && eh < 0; ei++) (en[ei] || []).forEach(function (h, c) { if (txt(h) === 'postL_len') { eh = ei; cA = c; } if (txt(h) === 'postR_len') cB = c; });
+      if (eh >= 0) { var byTag = {}; for (var ej = eh + 1; ej < en.length; ej++) { var er = en[ej] || []; if (txt(er[0])) byTag[txt(er[0])] = er; }
+        job.sections.forEach(function (q) { var er = byTag[q.tag]; if (!er) return; if (typeof er[cA] === 'number' && er[cA] > 0) q.postLn = er[cA]; if (cB >= 0 && typeof er[cB] === 'number' && er[cB] > 0) q.postRn = er[cB]; }); } }
 
-    job.double = /double/i.test(job.railType);
     // glass order: tag -> {qty,w,h}; the bottom panes of a double rail are on their own tab
     job.glass = {}; job.glassBottom = {};
     (wb.SheetNames || []).forEach(function (sn) {
@@ -1419,11 +1516,29 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     return job;
   }
 
+  // rail type row -> family, flat, top rail profile, max channel, and the channel stack (primary, the 2nd channel the rail type implies, and any Additional ones typed on INPUT)
+  function applyRailType(job, rtRow) {
+    var list = job.chList || CHANNELS;
+    if (rtRow) { job.family = /picket/i.test(rtRow[0]) ? 'picket' : 'glass'; job.flat = !!rtRow[4]; job.maxCh = rtRow[3] || 0; job.trProfile = rtRow[1]; job.chProfile = rtRow[2]; }
+    job.topPicket = rtRow ? /picket/i.test(rtRow[1]) : job.family === 'picket';   // Relief is a glass rail under the picket top rail
+    job.offset31 = !!rtRow && /three_x_one/i.test(rtRow[1]);
+    job.double = /double/i.test(job.chProfile || job.railType); job.relief = /relief/i.test(job.chProfile || job.railType);
+    var prim = job.family === 'glass' ? 'Glass' : (job.chProfile || '5/8 Punch'), pc = lookup(list, prim);
+    job.primary = prim; setPickets(job);
+    if (job.family === 'picket' && pc && pc[2]) { job.picket = pc[2]; job.picketT = pc[3] || pc[2]; job.picketOC = pc[4] || job.picketOC; }
+    var D = job.distDown > 0 ? job.distDown : 0, stack = [];
+    if (job.relief) stack.push({ slot: 'built in 2nd', name: '1 U Relief', at: D || 2.25, family: 'glass', terminal: true, guess: !D });
+    else if (job.double) stack.push({ slot: 'built in 2nd', name: '1 1/4 H Double', at: D || job.blockHeight / 2, family: 'glass', terminal: false, guess: !D });
+    (job.stackIn || []).forEach(function (q) { if (!/^additional/.test(q.slot)) return; var c = lookup(list, q.name);
+      if (q.at === null || !(q.at > 0)) { job.warnings.push(q.slot.replace(/^a/, 'A') + ' channel “' + q.name + '” has no height on the sheet, so it is not drawn.'); return; }
+      stack.push({ slot: q.slot, name: q.name, at: q.at, family: c ? c[0] : 'glass', terminal: !!(c && c[1]), unknown: !c }); });
+    stack.sort(function (a, b) { return a.at - b.at; }); job.stack = stack;
+  }
   // picket face, thickness and spacing on centre, from the cut sheet's channel list (LISTS tab)
   function setPickets(job) {
-    var t = job.railType || '';
+    var t = (job.chProfile && job.family === 'picket' ? job.chProfile + ' ' : '') + (job.railType || '');
     var p = /tight|concentrated/i.test(t) ? [0.625, 0.625, 2.25] : /wide/i.test(t) ? [1.5, 0.625, 5.375] : /3\s*\/\s*4/.test(t) ? [0.75, 0.75, 4.625] :
-      /5\s*\/\s*8/.test(t) ? [0.625, 0.625, 4.5] : /1\s*"/.test(t) ? [1, 1, 4.875] : [0.625, 0.625, 4.5];
+      /5\s*\/\s*8/.test(t) ? [0.625, 0.625, 4.5] : /1\s*"|^1 punch/i.test(t) ? [1, 1, 4.875] : [0.625, 0.625, 4.5];
     job.picket = p[0]; job.picketT = p[1]; job.picketOC = p[2];
   }
   function parseChannels(text) {
@@ -1436,12 +1551,16 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
   function computeRow(job, sec) {
     var g = job.standoff || 0, a = endSpec(job, sec.endL), b = endSpec(job, sec.endR);
     if (!a || !b) return;
-    var maxCh = job.family === 'picket' && !sec.scr ? 54 : 46;
+    var maxCh = sec.scr ? 46 : job.maxCh || (job.family === 'picket' ? 54 : 46);
     var span = sec.M + (a.cb + a.cc * g) + (b.cb + b.cc * g);
-    var n = Math.max(1, Math.ceil((span + 2) / (maxCh + 2)));
-    var L = Math.floor(((span - (n - 1) * 2) / n) * 16) / 16;
-    sec.channels = []; for (var i = 0; i < n; i++) sec.channels.push(L);
-    sec.mids = n - 1; sec.chText = n + '@ ' + fmtIn(L).replace('″', '');
+    // a float end: the end post hangs free, the first mounted post sits the float distance in. That end gets its own short channel (float - 2) and the rest is divided as usual
+    var fl = sec.floatLn > 2 && sec.floatLn < sec.M ? sec.floatLn : 0, fr = sec.floatRn > 2 && sec.floatRn < sec.M ? sec.floatRn : 0;
+    if (fl) span -= fl; if (fr) span -= fr;   // the float takes its own length out: a (float - 2) channel plus the 2 in post
+    var n = Math.max(1, Math.ceil((span + 2) / (maxCh + 2)) + (sec.midAdj || 0));   // Mid ± adds or drops mid posts, as ENGINE!V does
+    var L = Math.floor(((span - (n - 1) * 2) / n) * 16) / 16, fx = function (v) { return fmtIn(v).replace('″', ''); };
+    sec.channels = []; if (fl) sec.channels.push(fl - 2); for (var i = 0; i < n; i++) sec.channels.push(L); if (fr) sec.channels.push(fr - 2);
+    sec.floatL = !!fl || !!sec.nonSub; sec.floatR = !!fr || !!sec.nonSub;
+    sec.mids = sec.channels.length - 1; sec.chText = (fl ? '1@ ' + fx(fl - 2) + ', ' : '') + n + '@ ' + fx(L) + (fr ? ', 1@ ' + fx(fr - 2) : '');
     sec.topRail = sec.M + (job.flat ? a.tfb + a.tfc * g + b.tfb + b.tfc * g : a.tnb + a.tnc * g + b.tnb + b.tnc * g);
   }
   function makeJob(head, rails) {
@@ -1451,6 +1570,7 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
       flat: false, family: /"|wide|tight|picket/i.test(head.railType || '') ? 'picket' : 'glass', glass: {}, postLen: head.postLen || {}, cut: head.cut || {} };
     if (head.glassDed) job.glassDed = head.glassDed;
     job.flat = /flat|3x1/i.test(head.railType || ''); job.double = /double/i.test(head.railType || ''); job.distDown = head.distDown || 0;
+    job.stackIn = head.stack || []; applyRailType(job, lookup(RAILTYPES, head.railType || 'Glass'));
     setPickets(job);
     rails.forEach(function (r) {
       var dot = r[0].lastIndexOf('.');
@@ -1478,6 +1598,7 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     }
     var cut = job.cut[sec.tag] || {};
     var eL = end(sec.endL, cut.l, sec.floatL), eR = end(sec.endR, cut.r, sec.floatR);
+    if (/^SF/i.test(sec.ovrL || '')) eL.bf = 'sf'; if (/^SF/i.test(sec.ovrR || '')) eR.bf = 'sf';   // INPUT Ovr L / Ovr R
     var ch = sec.channels.map(function (v) { return Math.max(0, v); });
     var nMid = Math.max(0, ch.length - 1), midW = 2;
     var used = ch.reduce(function (a, b) { return a + b; }, 0) + nMid * midW;
@@ -1498,6 +1619,7 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
 
     function postLen(e, kind) {
       if (sec.postH) return sec.postH;   // a privacy screen section carries its own (taller) post
+      if (kind !== 'mid' && e === eL && sec.postLn) return sec.postLn; if (kind !== 'mid' && e === eR && sec.postRn) return sec.postRn;   // this end's own post length from the ENGINE tab
       var pl = job.postLen, base = job.postHeight;
       var key = kind === 'mid' ? 'mids' : e.float ? 'fl ends' : e.cat === 'corner' ? 'corners' : e.cat === 'joint' ? 'joints' : 'ends';
       var v = pl[key];
@@ -1505,7 +1627,8 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
       return v === undefined ? base : v;
     }
     var block = sec.blockH || job.blockHeight, depth = sec.post32 ? 3 : 2;   // a 3x2 screen post: 2 along the rail (the channel lengths count it as 2), 3 across
-    var railW = job.flat ? 3 : job.family === 'picket' ? 2.5 : 2.378, railH = job.flat ? 1 : 2;   // 2 1/2 in glass top rail GF10-892: 60.4 x 50.8 mm
+    var topP = job.topPicket === undefined ? job.family === 'picket' : job.topPicket;
+    var railW = job.flat ? 3 : topP ? 2.5 : 2.378, railH = job.flat ? 1 : 2;   // 2 1/2 in glass top rail GF10-892: 60.4 x 50.8 mm
     function add(kind, x0, x1, w, z0, z1, label, size) {
       parts.push({ kind: kind, x0: x0, x1: x1, w: w, z0: z0, z1: z1, tag: sec.tag, label: label, size: size });
     }
@@ -1564,14 +1687,27 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
       var L = ch[i];
       if (L > 0) {
         add('channel', x, x + L, 1.25, -block - 0.75, -block + 0.5, 'Bottom channel', L);
+        // secondary channels: the rail type's own 2nd channel (Double, Relief) and any Additional ones, each at its height below the top rail
+        var stk = sec.scr ? [] : (job.stack || []).filter(function (q) { return q.at > 0.5 && q.at < block - 0.5; }), simpleDouble = stk.length === 1 && job.double && !stk[0].terminal && stk[0].slot === 'built in 2nd';
+        var stopAt = 0; stk.forEach(function (q) { if (q.terminal) stopAt = Math.max(stopAt, q.at); });   // a terminal channel (Relief, 2x1 Tube) closes the infill: nothing above it
+        if (!simpleDouble) stk.forEach(function (q) { var tube = /2x1/i.test(q.name), hh = tube ? 1 : 0.5;
+          add('channel', x, x + L, tube ? 2 : 1.25, -q.at - hh, -q.at + (tube ? 0 : 0.5), (/relief/i.test(q.name) ? 'Relief channel' : /double/i.test(q.name) ? 'Double (mid) channel' : tube ? '2x1 tube' : q.name + ' channel') + ' (' + q.name + '), ' + fmtIn(q.at) + ' down', L);
+          parts[parts.length - 1].sec2 = q.slot; });
         if (job.family === 'picket' && !sec.scr) {
           // the cut sheet counts floor(channel / spacing) pickets per channel; they sit at that spacing, centred
-          var s = job.picket, oc = job.picketOC, k = Math.floor(L / oc), plen = block + 0.8125;
+          var s = job.picket, oc = job.picketOC, k = Math.floor(L / oc), plen = stopAt ? block - stopAt : block + 0.8125;
           var first = x + (L - (k - 1) * oc) / 2;
           for (var p = 0; p < k; p++) { var pc = first + p * oc; add('picket', pc - s / 2, pc + s / 2, job.picketT, -block, -block + plen, 'Picket ' + fmtIn(s), plen); }
         } else {
           var gw = go ? go.w : L - job.glassDed, gh = go ? go.h : block + 0.1875;
           if (gw > L) gw = L - 0.5;
+          var cuts = stk.filter(function (q) { return q.family === 'glass' || q.terminal; });
+          if (!sec.scr && !simpleDouble && cuts.length && gw > 0.5) {
+            // one pane between each pair of channels, from the bottom channel up; no pane above a terminal channel
+            var lv = cuts.map(function (q) { return q.at; }).sort(function (a2, b2) { return b2 - a2; }), zb = -block;
+            lv.forEach(function (at, li2) { var hP = (-at - 0.3) - zb; if (go && lv.length === 1 && stopAt && go.h > 1 && go.h < hP + 2) hP = go.h;   /* a relief rail's one pane: the glass order's own height */ if (hP > 1) add('glass', x + (L - gw) / 2, x + (L + gw) / 2, 0.25, zb, zb + hP, (li2 || (lv.length === 1 && stopAt) ? 'Glass' : 'Bottom glass') + ' ' + fmtIn(gw) + ' × ' + fmtIn(hP), gw); zb = -at + 0.3; });
+            if (!stopAt || stopAt < lv[lv.length - 1] - 0.01) { var hT = -zb - 0.1; if (hT > 1) add('glass', x + (L - gw) / 2, x + (L + gw) / 2, 0.25, zb, zb + hT, 'Top glass ' + fmtIn(gw) + ' × ' + fmtIn(hT), gw); }
+          } else
           if ((job.double || sec.scr) && gw > 0.5) {
             var D = sec.scr && sec.down > 0 ? sec.down : job.distDown > 0 ? job.distDown : block / 2, gb = (job.glassBottom || {})[sec.tag];
             add('channel', x, x + L, 1.25, -D - 0.5, -D + 0.5, 'Double (mid) channel, ' + fmtIn(D) + ' down', L);
@@ -1601,7 +1737,10 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     if (job.mount === 'Top') parts.filter(function (q) { return q.kind === 'post'; }).forEach(function (q) {
       var c = (q.x0 + q.x1) / 2, ps = job.bracketHeight === 5 ? 5 : 4, E = 0.25;
       // end posts take the offset plate, with the plate running toward the railing; mids, corners and joints are centred
-      if (q.end === 'L') add('plate', q.x0 - E, q.x0 - E + ps, ps, q.z0 - 0.375, q.z0, 'Base plate ' + ps + ' × ' + ps + ', offset toward the rail', ps);
+      var pv = q.end === 'L' ? sec.plateL : q.end === 'R' ? sec.plateR : '', lab = 'Base plate ' + ps + ' × ' + ps;   // INPUT Plate L / Plate R: Centered, or Rev Offset (the plate runs away from the rail)
+      if (q.end && /^cent/i.test(pv || '')) add('plate', c - ps / 2, c + ps / 2, ps, q.z0 - 0.375, q.z0, lab + ', centred', ps);
+      else if (q.end && /^rev/i.test(pv || '')) { if (q.end === 'L') add('plate', q.x1 + E - ps, q.x1 + E, ps, q.z0 - 0.375, q.z0, lab + ', reverse offset', ps); else add('plate', q.x0 - E, q.x0 - E + ps, ps, q.z0 - 0.375, q.z0, lab + ', reverse offset', ps); }
+      else if (q.end === 'L') add('plate', q.x0 - E, q.x0 - E + ps, ps, q.z0 - 0.375, q.z0, 'Base plate ' + ps + ' × ' + ps + ', offset toward the rail', ps);
       else if (q.end === 'R') add('plate', q.x1 + E - ps, q.x1 + E, ps, q.z0 - 0.375, q.z0, 'Base plate ' + ps + ' × ' + ps + ', offset toward the rail', ps);
       else add('plate', c - ps / 2, c + ps / 2, ps, q.z0 - 0.375, q.z0, 'Base plate ' + ps + ' × ' + ps + ', centred', ps);
     });
@@ -1740,7 +1879,7 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     return list;
   }
 
-  root.RV3D = { computeRow: computeRow, endSpec: endSpec, makeJob: makeJob, parseCutSheet: parseCutSheet, buildSection: buildSection, layoutUnit: layoutUnit, units: units, fmtIn: fmtIn, frac: frac };
+  root.RV3D = { railTypes: RAILTYPES, channelList: CHANNELS, mountStd: MOUNT_STD, setRailType: function (job, name) { job.railType = name; applyRailType(job, lookup(RAILTYPES, name)); }, computeRow: computeRow, endSpec: endSpec, makeJob: makeJob, parseCutSheet: parseCutSheet, buildSection: buildSection, layoutUnit: layoutUnit, units: units, fmtIn: fmtIn, frac: frac };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 // ---------- Rail Measure adapter: one unit as it is typed in the app -> the engine's job ----------
@@ -1769,6 +1908,7 @@ function v3dMake(runs, tags, st, turnOf, name){
   g = mount === 'Top' ? 0 : v3dNum(soTxt);
   var post = v3dNum(st.post) || (mount === 'Top' ? 40.5 : mount === 'Inside' ? 39 : 49.5), block = v3dNum(st.block) || 38.3125;
   var scrH = v3dNum(st.scrH) || V3D_SCR_H, scrD = v3dNum(st.scrD) || V3D_SCR_D;
+  var cumH = 0;   // how far above (+) or below (-) the first section this one starts: steps and slopes add up along the unit
   var rows = runs.map(function(run, j){
     var tag = tags[j], L = v3dNum(run.len), known = L > 0; if (!known){ L = 36; missing.push(tag); }
     var isScr = !!st.allScr || run.scr === 'Yes';
@@ -1777,10 +1917,25 @@ function v3dMake(runs, tags, st, turnOf, name){
     var fx = function(x){ return RV3D.fmtIn(Math.max(0, x)).replace('″', ''); };
     var ch = []; if (fl > 2) ch.push('1@ ' + fx(fl - 2)); ch.push(ci.n + '@ ' + fx(ci.each)); if (fr > 2) ch.push('1@ ' + fx(fr - 2));
     var a = codeRow(mount, String(run.l || '')), b = codeRow(mount, String(run.r || '')), k = flat ? 'fl' : 'nf';
-    var tr = a && b && a[k][0] !== null && b[k][0] !== null ? L + a[k][0] + (a[k][1] || 0) * g + b[k][0] + (b[k][1] || 0) * g : null;
+    // top rail: the table's 90 deg number per end, or the angle formula when the end is an angled code (FA / IA / 6EPA / DC) with its angle
+    var trEnd = function(code, row, ang){ var t = typeof trDed === 'function' ? trDed(String(code || ''), mount, g, ang, flat) : null; return t !== null ? t : row && row[k][0] !== null ? row[k][0] + (row[k][1] || 0) * g : null; };
+    var tA = trEnd(run.l, a, run.al), tB = trEnd(run.r, b, run.ar), tr = tA !== null && tB !== null ? L + tA + tB : null;
     var ns = run.ns === 'Yes', ex = { floatLn: fl || null, floatRn: fr || null, floatL: !!fl || ns, floatR: !!fr || ns, unknown: !known, mids: ci.n - 1, each: ci.each };
     // a privacy screen in the run (Montgomery L1 sheet): same section, taller post, glass top and bottom of a double channel 28 in down
     if (isScr){ var lift = st.allScr ? 0 : v3dNum(st.scrH) ? Math.max(0, scrH - 42) : 30; /* the template's SCREENS tab: screen post = rail post + 30, block + 30 */ ex.scr = true; ex.lift = lift; ex.postH = post + lift; ex.blockH = block + lift; ex.down = scrD; }
+    // a section with its own post / block height (the section's Custom post height tick, or heights read back from the Custom Posts tab).
+    // Top mount posts stand on the deck, so a taller post lifts that section's rail; fascia and inside posts hang lower and the rail stays put
+    var hp = v3dNum(run.ph), hb = v3dNum(run.bh);
+    if (!isScr && (hp > 0 || hb > 0)){ ex.postH = hp > 0 ? hp : post; ex.blockH = hb > 0 ? hb : block; ex.ownHt = true; if (mount === 'Top' && Math.abs(ex.postH - post) > 0.01) ex.lift = ex.postH - post; }
+    // steps up / down and sloping sections (Sloping wall rise, or Slope ° + High end; DC ends): the section starts at the height the
+    // unit has reached and, when it slopes, climbs or drops by its rise over its length. Posts stay plumb.
+    var stp = j > 0 && typeof stepSigned === 'function' ? stepSigned(run) : 0; if (stp) cumH += stp;
+    var rise = 0, sdeg = v3dNum(run.slope);
+    if (typeof swOn === 'function' && swOn(run) && v3dNum(run.rise) > 0 && v3dNum(run.rise) < L) rise = v3dNum(run.rise);
+    else if (sdeg > 0 && sdeg < 80) rise = L * Math.sin(sdeg * Math.PI / 180);
+    var dn = rise && run.hi === 'L';
+    if (!isScr && (cumH || rise)){ ex.h0 = cumH; ex.lift = (ex.lift || 0) + cumH; if (stp) ex.step = stp; if (rise){ ex.rake = (dn ? -1 : 1) * rise / L; ex.rise = rise; } }
+    if (rise) cumH += dn ? -rise : rise;
     if (j < last){
       var t = turnOf(run, j);
       if (t !== null){ ov[tag] = t === 0 ? 'S' : t > 0 ? 'R' : 'L'; if (t && Math.abs(Math.abs(t) - 90) > 0.5) ex.angleR = 180 - Math.abs(t); }
@@ -1834,9 +1989,9 @@ function v3dOpen(u, game, sheet){   // sheet (the desktop viewer): { job, secs }
   if (game && game.sandbox) w.classList.add('v3sb');   // sandbox: everything round the model is squeezed so the model gets the room
   document.body.appendChild(w);
   var stage = el('v3dStage'), renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { stage.innerHTML = '<p style="padding:16px;color:#17212a">This tablet can’t start the 3D view.</p>'; el('v3dX').onclick = v3dClose; return; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !!sheet }); } catch (e) { stage.innerHTML = '<p style="padding:16px;color:#17212a">This tablet can’t start the 3D view.</p>'; el('v3dX').onclick = v3dClose; return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); stage.appendChild(renderer.domElement);
-  var scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe5ea);
+  var scene = new THREE.Scene(); if (sheet) renderer.setClearColor(0x000000, 0); else scene.background = new THREE.Color(0xdfe5ea);   /* the desktop builder shows its own sky behind the model (CSS on #v3dStage) */
   var camera = new THREE.PerspectiveCamera(38, 1, 2, 40000), controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true; controls.panSpeed = 1.4; controls.zoomSpeed = 1.2;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.95));
@@ -1857,6 +2012,7 @@ function v3dOpen(u, game, sheet){   // sheet (the desktop viewer): { job, secs }
     var pan = b.getAttribute('data-v3d') === 'pan';
     controls.touches.ONE = pan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; controls.mouseButtons.LEFT = pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = pan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
     w.querySelectorAll('[data-v3d]').forEach(function(o){ o.setAttribute('aria-pressed', String(o === b)); }); }; });
+  v3dMouse(stage, camera, controls);
   var down = null;
   if (sheet){ el('v3dMan').setAttribute('aria-pressed', String(v3dManOn()));
     el('v3dMan').onclick = function(){ v3d.manOn = !v3dManOn(); this.setAttribute('aria-pressed', String(v3d.manOn)); try { localStorage.setItem('v3dMan', v3d.manOn ? '1' : '0'); } catch (e){} v3dWorker(); }; }
@@ -1882,6 +2038,34 @@ function v3dFade(){
     if (behind === f.on) return; f.on = behind;
     f.objs.forEach(function(o){ var m = o.material; m.transparent = behind; m.opacity = behind ? (o.isLineSegments ? 0.45 : 0.16) : 1; m.depthWrite = !behind; m.needsUpdate = true; o.renderOrder = behind ? 8 : 0; });
   });
+}
+// Mouse on a computer (Matt, 3 Dec): the wheel zooms toward the pointer, not the middle of the screen; the middle button pans; and holding
+// the left and right buttons together pans too, without having to press them at the same instant (press one, then the other).
+// The listeners sit on the stage in the capture phase, so OrbitControls on the canvas only sees what is passed down to it.
+function v3dMouse(stage, camera, controls){
+  controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
+  var ray = new THREE.Raycaster(), ndc = function(e){ var r = stage.getBoundingClientRect(); return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
+  stage.addEventListener('wheel', function(e){
+    if (!v3d || e.target.tagName !== 'CANVAS') return; e.preventDefault(); e.stopPropagation();
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1), k = Math.exp(Math.max(-240, Math.min(240, dy)) * 0.0016);
+    ray.setFromCamera(ndc(e), camera); var P = null, list = []; v3d.world.traverse(function(o){ if (o.isMesh && o.visible) list.push(o); });
+    var h = ray.intersectObjects(list, false)[0]; if (h) P = h.point;
+    if (!P){ var n = camera.getWorldDirection(new THREE.Vector3()), t = controls.target.clone().sub(ray.ray.origin).dot(n) / ray.ray.direction.dot(n); P = ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(t > 0 ? t : camera.position.distanceTo(controls.target))); }
+    var cam = P.clone().add(camera.position.clone().sub(P).multiplyScalar(k)), tgt = P.clone().add(controls.target.clone().sub(P).multiplyScalar(k)), d = cam.distanceTo(tgt);
+    if (d < Math.max(controls.minDistance, 4) || d > Math.min(controls.maxDistance, 30000)) return;
+    camera.position.copy(cam); controls.target.copy(tgt); controls.update(); if (v3d) v3d.zoomAt = P.toArray();
+  }, { capture: true, passive: false });
+  var chord = null;
+  stage.addEventListener('pointermove', function(e){
+    if (e.pointerType !== 'mouse' || e.target.tagName !== 'CANVAS') return;
+    if ((e.buttons & 3) === 3){
+      if (chord){ var dist = camera.position.distanceTo(controls.target), per = 2 * dist * Math.tan(camera.fov * Math.PI / 360) / stage.clientHeight, m = camera.matrix.elements;
+        var mv = new THREE.Vector3(m[0], m[1], m[2]).multiplyScalar(-(e.clientX - chord[0]) * per).add(new THREE.Vector3(m[4], m[5], m[6]).multiplyScalar((e.clientY - chord[1]) * per));
+        camera.position.add(mv); controls.target.add(mv); controls.update(); if (v3d) v3d.chordPan = (v3d.chordPan || 0) + 1; }
+      chord = [e.clientX, e.clientY]; e.stopPropagation(); return; }
+    if (chord){ if (e.buttons) e.stopPropagation(); else chord = null; }   // one button let go: stay put until both are up, so the view does not jump
+  }, true);
+  stage.addEventListener('pointerup', function(){ if (chord) setTimeout(function(){ chord = null; }, 0); }, true);
 }
 function v3dLabel(text, bg){
   var c = document.createElement('canvas'), x = c.getContext('2d'); var lf = '700 44px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); x.font = lf;
@@ -1912,7 +2096,7 @@ function v3dProfile(q, job){
       glassCap: [[-1.25, -0.06], [1.25, -0.06]].concat(arch(1.25, 1.84, 2.06)), picketCap: [[-1.31, -0.06], [1.31, -0.06]].concat(arch(1.31, 1.84, 2.06))   // solid, a hair bigger than the rail it closes
     };
   }
-  var pk = job.family === 'picket';
+  var pk = job.topPicket === undefined ? job.family === 'picket' : job.topPicket;
   if (q.kind === 'toprail' && !job.flat) return V3D_PROFILES[pk ? 'picketTop' : 'glassTop'];
   if (q.kind === 'cap' && !job.flat) return V3D_PROFILES[pk ? 'picketCap' : 'glassCap'];
   if (q.kind === 'channel' && q.label === 'Bottom channel') return V3D_PROFILES[pk ? 'picketCh' : 'glassCh'];
@@ -1960,7 +2144,10 @@ function v3dBuild(){
   var chanZ = -dk.job.blockHeight - 0.75, PONY_H = Math.max(1, Math.min(12, chanZ - 0.25 - 0.12 - deckZ));   // the wall and its cap always stop just under the bottom glass channel   // inside mount: posts bracket onto the inside face of a pony wall. Sizes are placeholders until Matt gives real ones.   // top mount sits on a curb on the ground, never on a deck (Matt, 30 Nov)
   (showRail ? lay : deckLay).placed.forEach(function(p, pi){
     var grp = new THREE.Group(), c = Math.cos(p.th), s = Math.sin(p.th), m = new THREE.Matrix4();
-    m.set(c, -s, 0, p.x, s, c, 0, p.y, 0, 0, 1, p.sec.lift || 0, 0, 0, 0, 1); grp.matrixAutoUpdate = false; grp.matrix.copy(m);   // a screen section stands taller than the rail beside it
+    m.set(c, -s, 0, p.x, s, c, 0, p.y, p.sec.rake || 0, 0, 1, p.sec.lift || 0, 0, 0, 0, 1); grp.matrixAutoUpdate = false; grp.matrix.copy(m);   // rake: a sloping section climbs along its length (posts stay plumb, glass rakes with the rail)
+    if (showRail && job.mount === 'Top' && !p.sec.scr && (p.sec.h0 > 0.01 || p.sec.rake)){   // top mount: what the posts stand on where the unit steps or slopes up off the curb
+      var bz = -(p.sec.postH || job.postHeight) - 0.375, bh = Math.max(p.sec.h0 || 0, 0) + Math.abs((p.sec.rake || 0) * p.sec.M) + 0.5;
+      var blk = new THREE.Mesh(new THREE.BoxGeometry(p.sec.M, 8, bh), new THREE.MeshStandardMaterial({ color: 0xcfccc4, roughness: 0.95 })); blk.position.set(p.sec.M / 2, 0, bz - bh / 2); grp.add(blk); }   // a screen section stands taller than the rail beside it
     if (!showRail){   // before building: just a line where each section runs
       var gl = new THREE.Mesh(new THREE.BoxGeometry(p.sec.M, 1.2, 1.2), ghostM); gl.position.set(p.sec.M / 2, 0, deckZ + 43 - railH); grp.add(gl);
     }
@@ -1983,7 +2170,7 @@ function v3dBuild(){
       if (q.kind === 'glass') mesh.renderOrder = 5;
       mesh.userData = q; grp.add(mesh); S.picks.push(mesh); if (q.gid) (S.gids[q.gid] = S.gids[q.gid] || []).push(mesh);
     });
-    var lb = v3dLabel((G ? 'Section ' + p.sec.tag : p.sec.tag) + '  ' + (p.sec.unknown ? '?' : RV3D.fmtIn(p.sec.M)), S.mountCol); lb.position.set(p.sec.M / 2, 0, railH + 9); grp.add(lb);
+    var lb = v3dLabel((G ? 'Section ' + p.sec.tag : p.sec.tag) + '  ' + (p.sec.unknown ? '?' : RV3D.fmtIn(p.sec.M)), S.mountCol); lb.position.set(p.sec.M / 2, 0, railH + 9); lb.userData = { secTag: p.sec.tag }; grp.add(lb);
     grp.userData = { run: p.run }; world.add(grp); legs.push({ x: p.x + c * p.sec.M / 2, y: p.y + s * p.sec.M / 2, nx: s, ny: -c, len: p.sec.M });
   });
   // deck: its edge follows the measured lines; corners where neighbouring edges meet
@@ -2156,7 +2343,7 @@ function v3dBuild(){
   S.cur = { b: (showRail ? lay : deckLay).bounds, deckZ: deckZ, legs: legs, post: job.postHeight };
   v3dWorker();
   world.updateMatrixWorld(true);
-  if (!G) window.__v3dScr = function(){ return { wscr: S.wscr.map(function(w){ return { kind: w.kind, size: w.size, posts: w.posts, bays: w.bays, chan: w.chan }; }), secs: lay.placed.map(function(q){ return { tag: q.sec.tag, scr: !!q.sec.scr, lift: q.sec.lift || 0, frost: q.built.parts.filter(function(z){ return z.frost; }).length }; }), deckZ: deckZ }; };
+  if (!G) window.__v3dScr = function(){ return { wscr: S.wscr.map(function(w){ return { kind: w.kind, size: w.size, posts: w.posts, bays: w.bays, chan: w.chan }; }), secs: lay.placed.map(function(q){ return { tag: q.sec.tag, scr: !!q.sec.scr, lift: q.sec.lift || 0, rake: q.sec.rake || 0, endL: q.sec.endL, endR: q.sec.endR, posts: q.built.parts.filter(function(z){ return z.kind === 'post'; }).map(function(z){ return Math.round((z.z1 - z.z0) * 1000) / 1000; }), chanZ: (q.built.parts.filter(function(z){ return z.kind === 'channel'; })[0] || {}).z0, frost: q.built.parts.filter(function(z){ return z.frost; }).length }; }), deckZ: deckZ }; };
   if (G && G.sandbox){ v3dSbPanel(lay, d); v3dShowPick(null); return; }
   if (G){ v3dGamePanel(); v3dShowPick(null); return; }
   // what was built, in words: the check that it matches what the measurer meant
@@ -2166,8 +2353,8 @@ function v3dBuild(){
     var s = p.sec, j = jm[s.tag], nP = p.built.parts.filter(function(q){ return q.kind === 'post'; }).length;
     counts.post += nP; p.built.parts.forEach(function(q){ if (q.kind === 'glass') counts.glass++; if (q.kind === 'picket') counts.picket++; });
     var turn = j ? (j.type === 'joint' && j.pick === 'S' ? 'joins straight into ' : j.pick === 'L' ? 'turns left into ' : j.pick === 'R' ? 'turns right into ' : 'runs straight into ') + esc(j.b) : '';
-    return '<div' + (s.unknown ? ' class="v3warn"' : '') + '><b>' + esc(s.tag) + '</b> · ' + esc(s.endL) + ' – ' + esc(s.endR) + ' · ' + (s.unknown ? 'no measurement yet (drawn 3 ft, orange)' : '<b>' + f(s.M) + '</b>') +
-      (s.scr ? ' · <b>privacy screen</b>, post ' + f(s.postH || job.postHeight) + (s.post32 ? ' (3x2)' : '') + ', double channel ' + f(s.down) + ' down' : '') + ' · ' + nP + ' post' + (nP === 1 ? '' : 's') + ' · ' + esc(s.chText) + (turn ? ' · ' + turn : '') + (p.built.notes.length && !s.unknown && !S.sheet ? ' <span class="v3warn">· check: ' + esc(p.built.notes.join(' ')) + '</span>' : '') + '</div>';
+    return '<div' + (s.unknown ? ' class="v3warn"' : '') + ' data-sec="' + esc(s.tag) + '"><b>' + esc(s.tag) + '</b> · <span data-ed="L">' + esc(s.endL) + '</span> – <span data-ed="R">' + esc(s.endR) + '</span> · ' + (s.unknown ? 'no measurement yet (drawn 3 ft, orange)' : '<b data-ed="M">' + f(s.M) + '</b>') +
+      (s.step ? ' · <b>steps ' + (s.step > 0 ? 'up ' : 'down ') + f(Math.abs(s.step)) + '</b>' : '') + (s.rake ? ' · <b>slopes ' + (s.rake > 0 ? 'up ' : 'down ') + f(s.rise) + '</b> over its length' : '') + (s.ownHt ? ' · <b>own heights</b>: post ' + f(s.postH) + ', block ' + f(s.blockH) : '') + (s.scr ? ' · <b>privacy screen</b>, post ' + f(s.postH || job.postHeight) + (s.post32 ? ' (3x2)' : '') + ', double channel ' + f(s.down) + ' down' : '') + ' · ' + nP + ' post' + (nP === 1 ? '' : 's') + ' · ' + esc(s.chText) + (turn ? ' · ' + turn : '') + (p.built.notes.length && !s.unknown && !S.sheet ? ' <span class="v3warn">· check: ' + esc(p.built.notes.join(' ')) + '</span>' : '') + '</div>';
   }).join('') + '<div class="muted">' + esc(job.mount) + ' mount · ' + esc(job.railType) + ' · post ' + f(job.postHeight) + ' · ' + counts.post + ' posts' + (counts.glass ? ' · ' + counts.glass + ' glass' : '') + (counts.picket ? ' · ' + counts.picket + ' pickets' : '') + '</div>' +
     S.wscr.map(function(w, k){ return '<div><b>Screen ' + (k + 1) + '</b> · ' + w.name + ' · <b>' + f(w.size) + '</b> · ' + w.posts + ' posts · top rail ' + f(w.top) + ' · channels ' + w.bays + '@ ' + f(w.chan).replace('″', '') + '</div>'; }).join('') +
     (S.wscr.length ? '<div class="muted">The unit’s screens stand beside the railing: the app doesn’t record which post each one comes off.</div>' : '') +
@@ -2175,8 +2362,9 @@ function v3dBuild(){
     (function(){   // real jobs: say what the picture leaves out, and that it is only a picture
       var u = S.u, skip = []; if (!u || !u.secs) return '';
       if (u.secs.some(function(r){ return isGateSec(u, r); })) skip.push('gates (drawn as rail)');
-      if (u.secs.some(function(r){ return hasStep(r); })) skip.push('steps and height changes');
-      if (u.secs.some(function(r){ return swOn(r); })) skip.push('slopes (drawn level)');
+      if (u.secs.some(function(r){ return !!stepSigned(r); })) skip.push('the transition post at a step (the step itself is drawn)');
+      if (u.laser) skip.push('laser post heights');
+
       return '<div class="muted">A picture to check your codes and lengths. It never changes the cut sheet.' + (skip.length ? ' <span class="v3warn">Not drawn: ' + esc(skip.join(', ')) + '.</span>' : '') + '</div>';
     })();
   v3dShowPick(null);
@@ -2655,6 +2843,10 @@ function v3dBuildGame(){
 function v3dGameJob(G, picks, only){
   // only (sandbox): build just these rows as one run; rows that aren't next to each other (either side of a T branch) join straight
   var s = G.s, m = s.m, ix = only || s.secs.map(function(x, j){ return j; }), runs = ix.map(function(j){ var x = s.secs[j]; return { l: v3dCode(m, picks ? (picks[j][0] || 'E') : x[0]), r: v3dCode(m, picks ? (picks[j][1] || 'E') : x[1]), len: String(x[2]), scr: x[3] ? 'Yes' : '' }; });
+  // sandbox: the corner angle typed at an FA / IA / 6EPA corner (135 until one is typed) goes to both rails that meet there, so their
+  // channels and top rails are worked out with the angle formula, the same as the cut sheet
+  if (G.sandbox && v3dSb){ var isAng = function(c){ return /^(FA|IA|6EPA)$/.test(String(c || '')); }, angAt = function(j){ var a = v3dNum((v3dSb.ang || {})[j]); return String(a > 91 && a < 179 ? a : 135); };
+    runs.forEach(function(run, k){ var j = ix[k]; if (isAng(run.l) && j > 0) run.al = angAt(j - 1); if (isAng(run.r) && j < v3dSb.rows.length - 1) run.ar = angAt(j); }); }
   var st = { mount: m, rail: G.sandbox ? (v3dSb.rail || 'Glass') : v3dRail === 'Picket' ? V3D_PICKET : 'Glass', standoff: m === 'Top' ? '' : '1 1/2', post: m === 'Top' ? '40 1/2' : m === 'Inside' ? '39' : '49 1/2', block: m === 'Inside' ? '27 7/8' : '38 5/16',   // inside mount: block set so the bottom channel sits 1/4 in above the cap flashing on a 12 in pony wall (Matt, 30 Nov)
     colour: 'Carbon Black' };
   // A rail over MAX_RAIL is split the way the app splits it on Confirm: N matching pieces joined CJ → CJO, every piece with the same channel run.
@@ -2663,13 +2855,13 @@ function v3dGameJob(G, picks, only){
     var total = v3dNum(run.len), N = 1, lens = [total], pcs = [run];
     if (total > MAX_RAIL){
       for (N = 2; N <= 6; N++){
-        pcs = []; for (var q = 0; q < N; q++) pcs.push({ l: q ? 'CJO' : run.l, r: q < N - 1 ? 'CJ' : run.r, len: '', scr: run.scr });
+        pcs = []; for (var q = 0; q < N; q++) pcs.push({ l: q ? 'CJO' : run.l, r: q < N - 1 ? 'CJ' : run.r, len: '', scr: run.scr, al: q ? '' : run.al, ar: q < N - 1 ? '' : run.ar });
         var adj = pcs.map(function(pc){ return pieceAdj(pc, m, so).v; }), sum = adj.reduce(function(t, x){ return t + x; }, 0), W = (total + sum) / N;
         lens = adj.map(function(x){ return W - x; }); if (Math.max.apply(null, lens) <= MAX_RAIL) break;
       }
       N = pcs.length; splits[ix[k]] = { n: N, lens: lens };
     }
-    pcs.forEach(function(pc, q){ R2.push({ l: pc.l, r: pc.r, len: N > 1 ? String(Math.round(lens[q] * 16) / 16) : run.len, scr: run.scr }); tags.push(String(ix[k] + 1) + (N > 1 ? String.fromCharCode(97 + q) : '')); src.push(k); });
+    pcs.forEach(function(pc, q){ R2.push({ l: pc.l, r: pc.r, len: N > 1 ? String(Math.round(lens[q] * 16) / 16) : run.len, scr: run.scr, al: pc.al || '', ar: pc.ar || '' }); tags.push(String(ix[k] + 1) + (N > 1 ? String.fromCharCode(97 + q) : '')); src.push(k); });
   });
   var out = v3dMake(R2, tags, st, function(run, e){
     if (src[e + 1] === src[e]) return 0;   // two pieces of one split rail: a straight joint
@@ -2680,7 +2872,7 @@ function v3dGameJob(G, picks, only){
 // every end code the cut sheet template has for this mount, the everyday ones first. W stays out of practice (Matt: almost never used).
 function v3dGameCodes(m){
   var first = ['E', 'F', 'FA', 'EC', 'ECO', 'IC', 'ICO', 'FC', 'FCO', 'CJ', 'CJO'], all = (lists.ends && lists.ends.length ? lists.ends : first).map(String);
-  var valid = all.filter(function(c){ return c !== 'W' && (!specET || !!codeRow(m, c)); }).map(function(c){ return v3dShow(m, c); });
+  var valid = all.filter(function(c){ return c !== 'W' && c !== 'DC' && (!specET || !!codeRow(m, c)); }).map(function(c){ return v3dShow(m, c); });
   var head = first.filter(function(c){ return valid.indexOf(c) >= 0 && (c !== 'FA' || m === 'Top'); });
   return head.concat(valid.filter(function(c){ return head.indexOf(c) < 0; }));
 }
@@ -3306,16 +3498,16 @@ function cadF(v){ return RV3D.fmtIn(Math.round(v * 16) / 16); }
 function cadCan(){ var sh = v3d && v3d.sheet; return !!(sh && !sh.deck && !sh.stair); }   // a drawn deck is edited on its drawing; a stair in its form
 
 // ---------- 3 · undo / redo: every rebuild that changed something is one step ----------
-function cadSnap(){ var S = v3d, sh = S.sheet; return JSON.stringify({ secs: sh.secs, cut: sh.job.cut || {}, glass: sh.job.glass || {}, ov: sh.ov || {}, arr: S.arr || {}, gap: S.gapOn || {} }); }
+function cadSnap(){ var S = v3d, sh = S.sheet; return JSON.stringify({ head: cadHeadOf(sh.job), secs: sh.secs, cut: sh.job.cut || {}, glass: sh.job.glass || {}, ov: sh.ov || {}, arr: S.arr || {}, gap: S.gapOn || {} }); }
 function cadCommit(){
   if (!v3d || !v3d.sheet || v3d.sheet.stair || CAD.busy) return; var s = cadSnap(); if (s === CAD.hist[CAD.hi]) return;
   CAD.hist.length = CAD.hi + 1; CAD.hist.push(s); if (CAD.hist.length > 80) CAD.hist.shift(); CAD.hi = CAD.hist.length - 1; cadBtns(); cadKeep();
 }
 function cadGo(d){
   var S = v3d, n = CAD.hi + d; if (!S || !S.sheet || n < 0 || n >= CAD.hist.length) return; CAD.hi = n; var st = JSON.parse(CAD.hist[n]), sh = S.sheet;
-  CAD.busy = true; sh.secs.splice.apply(sh.secs, [0, sh.secs.length].concat(st.secs)); sh.job.cut = st.cut; sh.job.glass = st.glass; sh.ov = st.ov; S.arr = st.arr; S.gapOn = st.gap;
+  CAD.busy = true; if (st.head) cadHeadSet(sh.job, st.head); sh.secs.splice.apply(sh.secs, [0, sh.secs.length].concat(st.secs)); sh.job.cut = st.cut; sh.job.glass = st.glass; sh.ov = st.ov; S.arr = st.arr; S.gapOn = st.gap;
   try { if (cadCan()){ v3dArrSave(); localStorage.setItem(v3dGapKey(), JSON.stringify(S.gapOn)); } } catch (e){}
-  CAD.sel = Math.min(CAD.sel, sh.secs.length - 1); v3dBuild(); CAD.busy = false; cadBtns(); cadEditDraw(); cadKeep(); cadSay(d < 0 ? 'Undone.' : 'Redone.');
+  CAD.sel = Math.min(CAD.sel, sh.secs.length - 1); v3dBuild(); CAD.busy = false; cadBtns(); cadEditDraw(); cadHead(); cadKeep(); cadSay(d < 0 ? 'Undone.' : 'Redone.');
 }
 function cadSay(t){ var b = el('v3dPick'); if (b) b.innerHTML = '<span class="muted">' + esc(t) + '</span>'; }
 
@@ -3369,8 +3561,31 @@ function cadMarks(){
   S.world.add(g);
 }
 function cadRedraw(){ var S = v3d; if (!S) return; S.world.children.filter(function(o){ return o.userData && (o.userData.dims || o.userData.marks); }).forEach(function(o){ S.world.remove(o); }); if (CAD.dims && S.lay) cadDims(); if (CAD.marks.length || CAD.mp.length) cadMarks(); }
+// tap a rail's label in the model (its tag and measurement): the edit panel opens on that section with the length ready to type over
+function cadLabelAt(e){
+  var S = v3d, r = S.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), S.camera);
+  var list = []; S.world.traverse(function(o){ if (o.isSprite && o.visible && o.userData && o.userData.secTag) list.push(o); }); var h = ray.intersectObjects(list, false)[0]; return h ? h.object.userData.secTag : null;
+}
+function cadEditAt(tag, focus){
+  var i = v3d.sheet.secs.map(function(s){ return s.tag; }).indexOf(tag); if (i < 0) return false; CAD.sel = i; CAD.edit = true; CAD.tab = 'rail'; cadEditDraw(); cadBtns();
+  var o = el(focus || 'cadM'); if (o){ o.focus(); if (o.select) o.select(); } return true;
+}
+// the list under the model: tap a rail's measurement or either end code to change it right there
+function cadSumWire(){
+  var bx = el('v3dSum'); if (!bx || !cadCan()) return; bx.classList.add('caded');
+  bx.querySelectorAll('[data-sec] [data-ed]').forEach(function(sp){ var tag = sp.parentNode.getAttribute('data-sec'), what = sp.getAttribute('data-ed'); sp.setAttribute('role', 'button'); sp.setAttribute('tabindex', '0'); sp.title = what === 'M' ? 'Change the measurement' : 'Change this end code';
+    var open = function(){ var secs = v3d.sheet.secs, i = secs.map(function(s){ return s.tag; }).indexOf(tag), sec = secs[i], job = v3d.sheet.job; if (!sec || sp.querySelector('input,select')) return; var o;
+      if (what === 'M'){ o = document.createElement('input'); o.className = 'v3sbl'; o.setAttribute('inputmode', 'decimal'); o.setAttribute('aria-label', 'Measurement of ' + tag); o.value = cadF(sec.M).replace('″', '');
+        var done = false, go = function(){ if (done) return; done = true; var v = RV3D.frac(o.value); if (v !== null && Math.abs(v - sec.M) > 0.001) cadSet(i, { M: v }); else { sp.textContent = cadF(sec.M); } };
+        o.onkeydown = function(e){ e.stopPropagation(); if (e.key === 'Enter'){ e.preventDefault(); go(); } if (e.key === 'Escape'){ done = true; sp.textContent = cadF(sec.M); } }; o.onblur = go; }
+      else { o = document.createElement('select'); o.setAttribute('aria-label', (what === 'L' ? 'Left' : 'Right') + ' end of ' + tag); var cur = what === 'L' ? sec.endL : sec.endR;
+        o.innerHTML = cadCodeList(job, cur).map(function(c){ return '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(v3dShow(job.mount, c)) + '</option>'; }).join('');
+        o.onchange = function(){ var p = {}; p[what === 'L' ? 'endL' : 'endR'] = o.value; cadSet(i, p); }; o.onblur = function(){ if (sp.contains(o)) sp.textContent = cur; }; o.onkeydown = function(e){ e.stopPropagation(); }; }
+      sp.textContent = ''; sp.appendChild(o); o.focus(); if (o.select) o.select(); };
+    sp.onclick = open; sp.onkeydown = function(e){ if (e.target === sp && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); open(); } }; });
+}
 function cadClick(e){
-  if (!CAD.measure) return false; var v = cadHit(e); if (!v){ cadSay('Tape measure: tap a piece of the model.'); return true; }
+  if (!CAD.measure){ var lt = cadLabelAt(e); if (lt){ if (cadCan()) cadEditAt(lt); else { CAD.edit = true; cadEditDraw(); cadBtns(); } return true; } return false; } var v = cadHit(e); if (!v){ cadSay('Tape measure: tap a piece of the model.'); return true; }
   CAD.mp.push(v.toArray());
   if (CAD.mp.length === 2){ var a = CAD.mp[0], b = CAD.mp[1]; CAD.marks.push([a, b]); CAD.mp = []; var lv = Math.hypot(b[0] - a[0], b[1] - a[1]), up = b[2] - a[2];
     el('v3dPick').innerHTML = '<b>' + cadF(Math.hypot(lv, up)) + '</b> point to point · ' + cadF(lv) + ' level · ' + (Math.abs(up) < 0.03 ? 'no rise' : cadF(Math.abs(up)) + (up > 0 ? ' up' : ' down')) + ' <button type="button" class="btn v3sbx" id="cadClr">Clear measurements</button>';
@@ -3409,7 +3624,7 @@ function cadInfo(q){
     '<button type="button" class="btn v3sbx" data-ca="iso">Only section ' + esc(q.tag) + '</button>' + (cadCan() && i >= 0 ? '<button type="button" class="btn v3sbx" data-ca="edit">Edit section ' + esc(q.tag) + '</button>' : '') + '</span></div>';
   bx.querySelectorAll('[data-ca]').forEach(function(b){ b.onclick = function(){ var a = b.getAttribute('data-ca');
     if (a === 'zoom') cadZoomPick(); else if (a === 'hide'){ CAD.hid[cadKey(q)] = 1; cadApply(); cadBtns(); cadSay('Hidden. Show all brings it back.'); }
-    else if (a === 'iso'){ CAD.iso = q.tag; cadApply(); cadBtns(); } else { CAD.sel = i; CAD.edit = true; cadEditDraw(); cadBtns(); } }; });
+    else if (a === 'iso'){ CAD.iso = q.tag; cadApply(); cadBtns(); } else { CAD.sel = i; CAD.edit = true; CAD.tab = 'rail'; cadEditDraw(); cadBtns(); } }; });
   if (i >= 0 && CAD.edit && CAD.sel !== i){ CAD.sel = i; cadEditDraw(); }
 }
 
@@ -3451,6 +3666,14 @@ function cadSet(i, patch){
     if (prev){ var pl = cadPartnerL(sec.endL); if (pl && RV3D.endSpec(job, pl)) prev.endR = pl; else if (V3D_SB_PARTNER[prev.endR]) prev.endR = 'E'; if (sh.ov) delete sh.ov[prev.tag]; cadRecalc(prev, true); } }
   if ('ang' in patch) sec.angleR = patch.ang && Math.abs(patch.ang - 90) > 0.5 ? patch.ang : null;
   if ('scr' in patch){ if (patch.scr){ sec.scr = true; sec.lift = 30; sec.postH = job.postHeight + 30; sec.blockH = job.blockHeight + 30; sec.down = 28; } else ['scr', 'lift', 'postH', 'blockH', 'down'].forEach(function(k){ delete sec[k]; }); }   // the SCREENS tab: screen post = rail post + 30, block + 30, double channel 28 down
+  // the rest of the INPUT row: Float L / R, Mid ±, Ovr L / R, Plate L / R, Non-Sub, Custom, Slope, High End
+  var bad = ['fl', 'fr'].some(function(k){ return k in patch && patch[k] && !(patch[k] > 2 && patch[k] < sec.M); }); if (bad){ cadEditDraw(); return cadSay('A float is the distance in to the first mounted post: more than 2″ and less than the rail.'); }
+  var fl = function(k, v){ sec[k] = v || null; if (job.cut && job.cut[sec.tag]) delete job.cut[sec.tag]; };
+  if ('fl' in patch) fl('floatLn', patch.fl); if ('fr' in patch) fl('floatRn', patch.fr);
+  if ('mid' in patch) sec.midAdj = Math.max(-3, Math.min(6, Math.round(patch.mid) || 0));
+  ['ovrL', 'ovrR', 'plateL', 'plateR', 'highEnd'].forEach(function(k){ if (k in patch) sec[k] = patch[k] || ''; });
+  if ('ns' in patch){ sec.nonSub = !!patch.ns; if (job.cut && job.cut[sec.tag]) delete job.cut[sec.tag]; } if ('custom' in patch) sec.custom = !!patch.custom; if ('slope' in patch) sec.slope = patch.slope || 0;
+  delete sec.postLn; delete sec.postRn;   // an end's own post length came from the sheet's ENGINE tab; after an edit the rule decides again
   cadRecalc(sec, codes); v3dBuild(); cadEditDraw();
 }
 function cadAdd(i, how){   // how: 'c' a corner then the new section · 'j' in line on a joint post · 'bc' the same but before
@@ -3466,50 +3689,99 @@ function cadDel(i){
   if (prev && next){ prev.endR = sec.endR; if (sh.ov) sh.ov[prev.tag] = sh.ov[sec.tag]; cadRecalc(prev, true); } else if (prev){ prev.endR = sec.endR; cadRecalc(prev, true); } else if (next){ next.endL = sec.endL; cadRecalc(next, true); }
   if (sh.ov) delete sh.ov[sec.tag]; secs.splice(i, 1); cadRetag(); CAD.sel = Math.max(0, i - 1); v3dBuild(); v3dView(v3d.kind || 'iso'); cadEditDraw();
 }
+// The edit panel has two pages. Rail: this section (length, ends, and under More every other column of the INPUT row). Job: what the whole cut sheet shares
+// (mount, rail type, heights, channels). Every choice the Rail Measure template offers is here; the few the model does not draw yet say so.
+function cadSel(id, label, opts, cur){ return '<label>' + label + '<select id="' + id + '">' + opts.map(function(o){ var v = o.pop ? o[0] : o, t = o.pop ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>'; }
+function cadNumIn(id, label, v, ph){ return '<label>' + label + '<input id="' + id + '" inputmode="decimal" value="' + (v ? esc(cadF(v).replace('″', '')) : '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></label>'; }
 function cadEditDraw(){
   var st = el('v3dStage'), bx = el('cadEdit'); if (!st) return; v3d.w.classList.toggle('cadediting', !!CAD.edit); if (!CAD.edit){ if (bx) bx.remove(); return; }
   var flow = window.matchMedia && window.matchMedia('(max-width:700px)').matches;   // on a phone the panel sits under the model, not over it
   if (!bx){ bx = document.createElement('div'); bx.id = 'cadEdit'; bx.addEventListener('pointerdown', function(e){ e.stopPropagation(); }); }
   if (flow && bx.parentNode !== st.parentNode) st.insertAdjacentElement('afterend', bx); else if (!flow && bx.parentNode !== st) st.appendChild(bx);
-  var sh = v3d.sheet, x = '<button type="button" class="cadx" id="cadEdX" aria-label="Close the edit panel">×</button>';
-  if (!cadCan()){ bx.innerHTML = x + '<b>Edit</b><p>' + (sh.deck ? 'This railing comes from your deck drawing. Change the drawing and it rebuilds.' : 'Change the stair in its form.') + '</p>' + (sh.deck ? '<button type="button" class="btn" id="cadToDeck">← Edit the deck</button>' : ''); el('cadEdX').onclick = function(){ CAD.edit = false; cadEditDraw(); cadBtns(); }; if (el('cadToDeck')) el('cadToDeck').onclick = function(){ CAD.edit = false; dkOpen(); }; return; }
-  var secs = sh.secs, i = Math.max(0, Math.min(CAD.sel, secs.length - 1)), sec = secs[i], job = sh.job; CAD.sel = i;
-  var opt = function(cur){ return cadCodeList(job, cur).map(function(c){ return '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(v3dShow(job.mount, c)) + '</option>'; }).join(''); };
-  bx.innerHTML = x + '<div class="cadnav"><button type="button" id="cadPrev" aria-label="Previous section"' + (i ? '' : ' disabled') + '>‹</button><b>Section ' + esc(sec.tag) + '</b><button type="button" id="cadNext" aria-label="Next section"' + (i < secs.length - 1 ? '' : ' disabled') + '>›</button></div>' +
-    '<label>Length<input id="cadM" inputmode="decimal" value="' + esc(cadF(sec.M).replace('″', '')) + '"></label>' +
-    '<div class="cad2"><label>Left end<select id="cadL">' + opt(sec.endL) + '</select></label><label>Right end<select id="cadR">' + opt(sec.endR) + '</select></label></div>' +
-    (secs[i + 1] && V3D_SB_PARTNER[sec.endR] ? '<label>Corner angle at the right end<input id="cadA" inputmode="decimal" value="' + (sec.angleR || 90) + '"></label>' : '') +
-    '<label class="cadchk"><input type="checkbox" id="cadScr"' + (sec.scr ? ' checked' : '') + '> Privacy screen</label>' +
-    '<p class="cadcalc">' + (sec.chText ? 'Channels ' + esc(sec.chText) : '') + (sec.topRail ? ' · top rail ' + cadF(sec.topRail) : '') + '</p>' +
-    '<div class="cadadd"><button type="button" class="btn" data-cadd="bc">+ Before</button><button type="button" class="btn" data-cadd="c">+ After, round a corner</button><button type="button" class="btn" data-cadd="j">+ After, in line</button><button type="button" class="btn caddel" id="cadDel">Delete</button></div>' +
-    (sh.made ? '<div class="cad2"><label>Mount<select id="cadMount">' + ['Fascia', 'Top', 'Inside'].map(function(m){ return '<option' + (m === job.mount ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></label><label>Rail<select id="cadRailT">' + ['Glass', '5/8" picket'].map(function(m){ return '<option' + (m === job.railType ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label></div>' : '');
-  el('cadEdX').onclick = function(){ CAD.edit = false; cadEditDraw(); cadBtns(); };
+  var sh = v3d.sheet, x = '<button type="button" class="cadx" id="cadEdX" aria-label="Close the edit panel">×</button>', keep = bx.scrollTop;
+  var shut = function(){ el('cadEdX').onclick = function(){ CAD.edit = false; cadEditDraw(); cadBtns(); }; };
+  if (!cadCan()){ bx.innerHTML = x + '<b>Edit</b><p>' + (sh.deck ? 'This railing comes from your deck drawing. Change the drawing and it rebuilds.' : 'Change the stair in its form.') + '</p>' + (sh.deck ? '<button type="button" class="btn" id="cadToDeck">← Edit the deck</button>' : ''); shut(); if (el('cadToDeck')) el('cadToDeck').onclick = function(){ CAD.edit = false; dkOpen(); }; return; }
+  var secs = sh.secs, i = Math.max(0, Math.min(CAD.sel, secs.length - 1)), sec = secs[i], job = sh.job, tab = CAD.tab === 'job' ? 'job' : 'rail'; CAD.sel = i;
+  var tabs = '<div class="cadtabs" role="tablist"><button type="button" role="tab" data-ctab="rail" aria-selected="' + (tab === 'rail') + '">Rail ' + esc(sec.tag) + '</button><button type="button" role="tab" data-ctab="job" aria-selected="' + (tab === 'job') + '">Job</button></div>', h;
+  if (tab === 'job'){
+    var top = job.mount === 'Top', sec2 = job.relief || job.double, chs = [['', '(none)']].concat(Object.keys(job.chList || RV3D.channelList).map(function(c){ return [c, c]; })), add = (job.stackIn || []).filter(function(q){ return /^additional/.test(q.slot); });
+    h = '<div class="cad2">' + cadSel('cadMount', 'Mount', ['Fascia', 'Top', 'Inside'], job.mount) + cadSel('cadRailT', 'Rail type', Object.keys(RV3D.railTypes), job.railType) + '</div>' +
+      '<div class="cad2">' + cadNumIn('cadPost', 'Post height', job.postHeight) + cadNumIn('cadBlock', 'Block height', job.blockHeight) + '</div>' +
+      '<div class="cad2">' + (top ? '' : cadNumIn('cadSo', 'Standoff', job.standoff)) + cadSel('cadBh', 'Bracket height', [[4.5, '4 1/2″'], [5, '5″']], job.bracketHeight || 5) + '</div>' +
+      (sec2 ? cadNumIn('cadDown', (job.relief ? 'Relief' : 'Double') + ' channel: distance down', job.distDown, job.relief ? '2 1/4' : 'half way') : '') +
+      '<p class="cadsub">Extra channels (Additional 1 – 3)</p>' + [0, 1, 2].map(function(k){ var q = add.filter(function(o){ return o.slot === 'additional ' + (k + 1); })[0] || {};   /* each box keeps its own slot */ return '<div class="cad2 cadstk">' + cadSel('cadCh' + k, 'Channel ' + (k + 1), chs.map(function(c){ return c.slice(); }), q.name || '') + cadNumIn('cadChH' + k, 'Height down', q.at) + '</div>'; }).join('') +
+      '<p class="cadcalc">Channels: ' + esc(job.primary || '') + (job.stack || []).map(function(q){ return ' · ' + esc(q.name) + ' ' + cadF(q.at) + ' down'; }).join('') + '<br>Heights follow the mount’s standard until you type your own. Changing the mount or rail type works every rail out again with the workbook rule.</p>';
+  } else {
+    var opt = function(cur){ return cadCodeList(job, cur).map(function(c){ return [c, v3dShow(job.mount, c)]; }); }, joined = secs[i + 1] && V3D_SB_PARTNER[sec.endR];
+    var isEnd = function(c){ var e = RV3D.endSpec(job, c); return e && e.cat === 'end'; }, more = sec.floatLn || sec.floatRn || sec.midAdj || sec.ovrL || sec.ovrR || sec.plateL || sec.plateR || sec.nonSub || sec.custom || sec.slope || sec.scr;
+    h = '<div class="cadnav"><button type="button" id="cadPrev" aria-label="Previous section"' + (i ? '' : ' disabled') + '>‹</button><b>' + (i + 1) + ' of ' + secs.length + '</b><button type="button" id="cadNext" aria-label="Next section"' + (i < secs.length - 1 ? '' : ' disabled') + '>›</button></div>' +
+      cadNumIn('cadM', 'Length', sec.M) + '<div class="cad2">' + cadSel('cadL', 'Left end', opt(sec.endL), sec.endL) + cadSel('cadR', 'Right end', opt(sec.endR), sec.endR) + '</div>' +
+      (joined ? cadNumIn('cadA', 'Corner angle at the right end', sec.angleR || 90) : '') +
+      '<p class="cadcalc">' + (sec.chText ? 'Channels ' + esc(sec.chText) : '') + (sec.topRail ? ' · top rail ' + cadF(sec.topRail) : '') + '</p>' +
+      '<div class="cadadd"><button type="button" class="btn" data-cadd="bc">+ Before</button><button type="button" class="btn" data-cadd="c">+ After, round a corner</button><button type="button" class="btn" data-cadd="j">+ After, in line</button><button type="button" class="btn caddel" id="cadDel">Delete</button></div>' +
+      '<details id="cadMore"' + (CAD.more || more ? ' open' : '') + '><summary>More options for this rail</summary>' +
+      '<div class="cad2">' + cadNumIn('cadFl', 'Float left', sec.floatLn, 'none') + cadNumIn('cadFr', 'Float right', sec.floatRn, 'none') + '</div>' +
+      '<label>Mid posts<span class="cadstep"><button type="button" id="cadMidDn" aria-label="One mid post fewer">−</button><output id="cadMidV">' + (sec.midAdj > 0 ? '+' : '') + (sec.midAdj || 0) + ' (' + Math.max(0, sec.channels.length - 1) + ' in this rail)</output><button type="button" id="cadMidUp" aria-label="One more mid post">+</button></span></label>' +
+      (job.mount === 'Top' ? '<div class="cad2">' + (isEnd(sec.endL) ? cadSel('cadPlL', 'Base plate, left', [['', 'Offset (standard)'], 'Centered', 'Rev Offset'], sec.plateL || '') : '') + (isEnd(sec.endR) ? cadSel('cadPlR', 'Base plate, right', [['', 'Offset (standard)'], 'Centered', 'Rev Offset'], sec.plateR || '') : '') + '</div>'
+        : '<div class="cad2">' + cadSel('cadOvL', 'Bracket, left', [['', 'Standard'], ['SF', 'Single flange (SF)']], sec.ovrL || '') + cadSel('cadOvR', 'Bracket, right', [['', 'Standard'], ['SF', 'Single flange (SF)']], sec.ovrR || '') + '</div>') +
+      '<label class="cadchk"><input type="checkbox" id="cadScr"' + (sec.scr ? ' checked' : '') + '> Privacy screen</label>' +
+      '<label class="cadchk"><input type="checkbox" id="cadNs"' + (sec.nonSub ? ' checked' : '') + '> Non-substrate (both end posts float)</label>' +
+      '<label class="cadchk"><input type="checkbox" id="cadCu"' + (sec.custom ? ' checked' : '') + '> Custom posts <i>noted, not drawn differently</i></label>' +
+      '<div class="cad2">' + cadNumIn('cadSl', 'Slope °', sec.slope, '0') + cadSel('cadHi', 'High end', [['', '—'], 'L', 'R'], sec.highEnd || '') + '</div><p class="cadcalc">Slope and high end are kept with the rail but the model still draws it level.</p></details>';
+  }
+  bx.innerHTML = x + tabs + h; bx.scrollTop = keep; shut();
+  bx.querySelectorAll('[data-ctab]').forEach(function(b){ b.onclick = function(){ CAD.tab = b.getAttribute('data-ctab'); cadEditDraw(); }; });
+  var num = function(id, fn, blankOk){ var o = el(id); if (!o) return; o.onchange = function(){ var v = RV3D.frac(o.value); if (v === null && !blankOk) v = 0; fn(v || 0); }; o.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); o.blur(); } e.stopPropagation(); }; };
+  var pick = function(id, fn){ var o = el(id); if (o) o.onchange = function(){ fn(o.type === 'checkbox' ? o.checked : o.value); }; }, S1 = function(k){ return function(v){ var p = {}; p[k] = v; cadSet(i, p); }; };
+  if (tab === 'job'){
+    pick('cadMount', function(v){ cadRemake({ mount: v }); }); pick('cadRailT', function(v){ cadRemake({ railType: v }); }); pick('cadBh', function(v){ cadRemake({ bracketHeight: +v }); });
+    num('cadPost', function(v){ cadRemake({ postHeight: v }); }, true); num('cadBlock', function(v){ cadRemake({ blockHeight: v }); }, true); num('cadSo', function(v){ cadRemake({ standoff: v, soSet: true }); }, true); num('cadDown', function(v){ cadRemake({ distDown: v }); }, true);
+    var stk = function(){ var out = []; [0, 1, 2].forEach(function(k){ var n = el('cadCh' + k).value, hgt = RV3D.frac(el('cadChH' + k).value); if (n) out.push({ slot: 'additional ' + (k + 1), name: n, at: hgt }); }); cadRemake({ stackIn: out }); };
+    [0, 1, 2].forEach(function(k){ pick('cadCh' + k, stk); num('cadChH' + k, stk, true); });
+    return;
+  }
   el('cadPrev').onclick = function(){ CAD.sel = i - 1; cadEditDraw(); }; el('cadNext').onclick = function(){ CAD.sel = i + 1; cadEditDraw(); };
-  var num = function(id, key){ var o = el(id); if (!o) return; o.onchange = function(){ var v = RV3D.frac(o.value), p = {}; p[key] = v === null ? 0 : v; cadSet(i, p); }; o.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); o.blur(); } e.stopPropagation(); }; };
-  num('cadM', 'M'); num('cadA', 'ang');
-  el('cadL').onchange = function(){ cadSet(i, { endL: this.value }); }; el('cadR').onchange = function(){ cadSet(i, { endR: this.value }); }; el('cadScr').onchange = function(){ cadSet(i, { scr: this.checked }); };
+  num('cadM', S1('M')); num('cadA', S1('ang')); num('cadFl', S1('fl'), true); num('cadFr', S1('fr'), true); num('cadSl', S1('slope'), true);
+  pick('cadL', S1('endL')); pick('cadR', S1('endR')); pick('cadScr', S1('scr')); pick('cadNs', S1('ns')); pick('cadCu', S1('custom')); pick('cadHi', S1('highEnd'));
+  pick('cadOvL', S1('ovrL')); pick('cadOvR', S1('ovrR')); pick('cadPlL', S1('plateL')); pick('cadPlR', S1('plateR'));
+  el('cadMidDn').onclick = function(){ cadSet(i, { mid: (sec.midAdj || 0) - 1 }); }; el('cadMidUp').onclick = function(){ cadSet(i, { mid: (sec.midAdj || 0) + 1 }); };
+  el('cadMore').ontoggle = function(){ CAD.more = this.open; };
   bx.querySelectorAll('[data-cadd]').forEach(function(b){ b.onclick = function(){ cadAdd(i, b.getAttribute('data-cadd')); }; }); el('cadDel').onclick = function(){ cadDel(i); };
-  if (el('cadMount')){ el('cadMount').onchange = function(){ cadRemake({ mount: this.value }); }; el('cadRailT').onchange = function(){ cadRemake({ railType: this.value }); }; }
 }
 
-// ---------- New rails: start from one section and build from there, no cut sheet needed ----------
-var CAD_POST = { Fascia: 49.5, Top: 40.5, Inside: 39 };
-function cadMake(head, rails){ var job = RV3D.makeJob({ name: 'New rails', mount: head.mount, railType: head.railType, standoff: 1.5, postHeight: CAD_POST[head.mount] || 49.5, blockHeight: 38.3125 }, rails); job.scrH = 72; job.scrD = 28; job.file = 'New rails'; return job; }
+// ---------- the job: mount, rail type, heights, channels. A change here works every rail out again with the workbook rule ----------
+function cadHeadOf(job){ return { mount: job.mount, railType: job.railType, standoff: job.standoff, postHeight: job.postHeight, blockHeight: job.blockHeight, bracketHeight: job.bracketHeight, distDown: job.distDown, stackIn: job.stackIn || [], own: job.own || {} }; }
+function cadHeadSet(job, hd){ ['mount', 'standoff', 'postHeight', 'blockHeight', 'bracketHeight', 'distDown', 'stackIn', 'own'].forEach(function(k){ if (k in hd) job[k] = hd[k]; }); RV3D.setRailType(job, hd.railType || job.railType); }
 function cadRemake(ch){
-  var sh = v3d.sheet, old = sh.job, head = { mount: ch.mount || old.mount, railType: ch.railType || old.railType };
-  var rails = sh.secs.map(function(s){ var ex = { angleR: s.angleR }; if (s.scr){ ex.scr = true; ex.lift = 30; ex.postH = (CAD_POST[head.mount] || 49.5) + 30; ex.blockH = 38.3125 + 30; ex.down = 28; }
-    return [s.tag, v3dCode(head.mount, v3dShow(old.mount, s.endL)), v3dCode(head.mount, v3dShow(old.mount, s.endR)), s.M, null, '', ex]; });
-  var job = cadMake(head, rails); sh.job = job; sh.secs.splice.apply(sh.secs, [0, sh.secs.length].concat(job.sections)); v3dBuild(); v3dView(v3d.kind || 'iso'); cadEditDraw(); cadHead();
+  var sh = v3d.sheet, job = sh.job, old = job.mount, own = job.own = job.own || {}, std;
+  if (ch.mount && ch.mount !== old){ job.mount = ch.mount; std = RV3D.mountStd[ch.mount];   // the same codes under the new mount's names (F is 6EP on a top mount), and its standard heights unless you typed your own
+    sh.secs.forEach(function(s){ ['endL', 'endR'].forEach(function(k){ var c = v3dCode(ch.mount, v3dShow(old, s[k])); s[k] = RV3D.endSpec(job, c) ? c : 'E'; }); s.plateL = s.plateR = s.ovrL = s.ovrR = ''; });
+    if (!own.post) job.postHeight = std[1]; if (!own.block) job.blockHeight = std[2]; job.standoff = ch.mount === 'Top' ? 0 : own.so ? (job.standoff || std[0]) : std[0]; }
+  if ('postHeight' in ch){ own.post = ch.postHeight > 0; job.postHeight = ch.postHeight > 0 ? ch.postHeight : RV3D.mountStd[job.mount][1]; }
+  if ('blockHeight' in ch){ own.block = ch.blockHeight > 0; job.blockHeight = ch.blockHeight > 0 ? ch.blockHeight : RV3D.mountStd[job.mount][2]; }
+  if ('standoff' in ch){ own.so = ch.standoff > 0; job.standoff = ch.standoff > 0 ? ch.standoff : RV3D.mountStd[job.mount][0]; }
+  if ('bracketHeight' in ch) job.bracketHeight = ch.bracketHeight; if ('distDown' in ch) job.distDown = ch.distDown || 0; if ('stackIn' in ch) job.stackIn = ch.stackIn;
+  job.warnings = []; job.postLen = {}; RV3D.setRailType(job, ch.railType || job.railType);
+  var redo = ch.mount || ch.railType || 'standoff' in ch;   // only these change channel and top rail lengths; heights and extra channels leave the sheet's own numbers alone
+  sh.secs.forEach(function(s){ if (s.scr){ s.postH = job.postHeight + 30; s.blockH = job.blockHeight + 30; } if ('postHeight' in ch || ch.mount){ delete s.postLn; delete s.postRn; } if (redo) cadRecalc(s, true); });
+  v3dBuild(); if (ch.mount || ch.railType) v3dView(v3d.kind || 'iso'); cadEditDraw(); cadHead();
+  if (job.warnings.length) cadSay(job.warnings.join(' '));
 }
-function cadHead(){ var sh = v3d && v3d.sheet; if (!sh || !sh.made) return; el('job').textContent = 'New rails'; el('file').textContent = sh.job.mount + ' mount · ' + sh.job.railType; el('meta').innerHTML = ''; }
-function cadKeep(){ var sh = v3d && v3d.sheet; if (!sh || !sh.made) return; try { localStorage.setItem('v3dCadJob', JSON.stringify({ mount: sh.job.mount, railType: sh.job.railType, secs: sh.secs, ov: sh.ov || {} })); } catch (e){} }
+function cadHead(){ var sh = v3d && v3d.sheet; if (!sh || !cadCan()) return; var job = sh.job; if (sh.made){ el('job').textContent = 'New rails'; el('file').textContent = job.mount + ' mount · ' + job.railType; }
+  el('meta').innerHTML = '<b>' + esc(job.mount) + '</b> mount · <b>' + esc(job.railType) + '</b><br>Post <b>' + cadF(job.postHeight) + '</b> · block <b>' + cadF(job.blockHeight) + '</b>' + (job.mount === 'Top' ? '' : ' · standoff <b>' + cadF(job.standoff) + '</b>') + '<br>Channels <b>' + esc(job.primary || '') + '</b>' + (job.stack || []).map(function(q){ return ' · ' + esc(q.name) + ' ' + cadF(q.at) + ' down'; }).join(''); }
+
+// ---------- New rails: start from one section and build from there, no cut sheet needed ----------
+function cadMake(head, rails){ var std = RV3D.mountStd[head.mount] || RV3D.mountStd.Fascia, job = RV3D.makeJob({ name: 'New rails', mount: head.mount, railType: head.railType, standoff: std[0], postHeight: std[1], blockHeight: std[2] }, rails); job.scrH = 72; job.scrD = 28; job.file = 'New rails'; job.postLen = {}; return job; }
+function cadKeep(){ var sh = v3d && v3d.sheet; if (!sh || !sh.made) return; try { localStorage.setItem('v3dCadJob', JSON.stringify({ head: cadHeadOf(sh.job), secs: sh.secs, ov: sh.ov || {} })); } catch (e){} }
 function cadNew(fresh){
   var keep = null; if (!fresh) try { keep = JSON.parse(localStorage.getItem('v3dCadJob') || 'null'); } catch (e){}
-  var job = cadMake({ mount: (keep && keep.mount) || 'Fascia', railType: (keep && keep.railType) || 'Glass' }, [['1.1', 'E', 'E', 96, null, '', null]]), sh = { job: job, secs: job.sections, ov: {}, made: true };
+  var hd = (keep && keep.head) || { mount: (keep && keep.mount) || 'Fascia', railType: (keep && keep.railType) || 'Glass' };
+  var job = cadMake(hd, [['1.1', 'E', 'E', 96, null, '', null]]), sh = { job: job, secs: job.sections, ov: {}, made: true };
+  if (keep && keep.head) cadHeadSet(job, keep.head);
   if (keep && keep.secs && keep.secs.length){ sh.secs.splice.apply(sh.secs, [0, sh.secs.length].concat(keep.secs)); sh.ov = keep.ov || {}; }
   ['drop', 'dk', 'sb'].forEach(function(id){ if (el(id)) el(id).style.display = 'none'; }); el('warn').textContent = '';
   el('units').innerHTML = '<button type="button" id="cadFresh" aria-current="false"><span>Start over</span></button>'; el('cadFresh').onclick = function(){ cadNew(true); };
-  CAD.edit = true; CAD.sel = 0; v3dOpen({ unit: 'New rails' }, null, sh); cadHead();
+  CAD.edit = true; CAD.sel = 0; CAD.tab = keep ? 'rail' : 'job'; v3dOpen({ unit: 'New rails' }, null, sh); cadHead();
 }
 
 // ---------- the buttons, the keys, and the hooks view3d.js calls ----------
@@ -3546,9 +3818,9 @@ function cadWire(){
       else if (k === 'escape' && CAD.measure){ el('cadMeas').click(); } else if (k === 'm') el('cadMeas').click(); else if (k === 'd') el('cadDim').click(); else if (k === 'x') el('cadXray').click(); else if (k === 'f') el('cadFit').click(); else if (k === 'e') el('cadEd').click();
       else if ((k === 'delete' || k === 'h') && v3d.picked && !v3d.picked.userData.crew){ CAD.hid[cadKey(v3d.picked.userData)] = 1; cadApply(); cadBtns(); } }); }
 }
-function cadAfter(){ cadApply(); cadRedraw(); if (CAD.ptr) CAD.late = true; else cadCommit(); }
+function cadAfter(){ cadApply(); cadRedraw(); cadSumWire(); if (CAD.ptr) CAD.late = true; else cadCommit(); }
 window.cadWire = cadWire; window.cadAfter = cadAfter; window.cadClick = cadClick; window.cadInfo = cadInfo;
-window.__cad = CAD; window.__cadSet = cadSet; window.__cadAdd = cadAdd; window.__cadDel = cadDel; window.__cadRows = cadCutRows; window.__cadParts = cadParts;
+window.__cadLabelAt = cadLabelAt; window.__cad = CAD; window.__cadSet = cadSet; window.__cadRemake = cadRemake; window.__cadAdd = cadAdd; window.__cadDel = cadDel; window.__cadRows = cadCutRows; window.__cadParts = cadParts;
 
 (function(){ var b = document.getElementById('cadNew'); if (b) b.onclick = function(){ cadNew(false); }; })();
 
@@ -3567,7 +3839,7 @@ function vwLoad(file){
     var units = RV3D.units(job); if (!units.length){ el('warn').textContent = 'No measured rails found on the INPUT tab of that sheet.'; return; }
     el('dk').style.display = 'none'; el('sb').style.display = 'none'; VW.job = job; VW.units = units; document.body.setAttribute('data-mount', job.mount);
     el('job').textContent = job.name || file.name.replace(/\.xls[xm]$/i, ''); el('file').textContent = file.name;
-    el('meta').innerHTML = '<b>' + esc(job.mount) + '</b> mount · <b>' + esc(job.railType) + '</b>' + (job.colour ? ' · ' + esc(job.colour) : '') + '<br>Post <b>' + RV3D.fmtIn(job.postHeight) + '</b> · block <b>' + RV3D.fmtIn(job.blockHeight) + '</b>' + (job.mount === 'Top' ? '' : ' · standoff <b>' + RV3D.fmtIn(job.standoff) + '</b>') + '<br>' + units.length + ' unit' + (units.length === 1 ? '' : 's') + ' · ' + job.sections.length + ' rails';
+    el('meta').innerHTML = '<b>' + esc(job.mount) + '</b> mount · <b>' + esc(job.railType) + '</b>' + (job.colour ? ' · ' + esc(job.colour) : '') + '<br>Post <b>' + RV3D.fmtIn(job.postHeight) + '</b> · block <b>' + RV3D.fmtIn(job.blockHeight) + '</b>' + (job.mount === 'Top' ? '' : ' · standoff <b>' + RV3D.fmtIn(job.standoff) + '</b>') + '<br>Channels <b>' + esc(job.primary || '') + '</b>' + (job.stack || []).map(function(q){ return ' · ' + esc(q.name) + ' ' + RV3D.fmtIn(q.at) + ' down'; }).join('') + '<br>' + units.length + ' unit' + (units.length === 1 ? '' : 's') + ' · ' + job.sections.length + ' rails';
     el('units').innerHTML = units.map(function(u, k){ return '<button type="button" data-k="' + k + '"><span>' + esc(u.unit) + '</span><small>' + u.sections.length + ' rail' + (u.sections.length === 1 ? '' : 's') + '</small></button>'; }).join('');
     el('units').querySelectorAll('button').forEach(function(b){ b.onclick = function(){ vwShow(+b.getAttribute('data-k')); }; });
     el('drop').style.display = 'none'; vwShow(0);

@@ -309,6 +309,13 @@ table.sheet tr.unitbar td{background:#EAF2F8!important;padding:6px 8px;border-to
 .laybtn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;border:0;border-radius:14px;background:transparent;font-size:19px;font-weight:900;color:var(--deep)}
 .laybtn .lb{width:34px;height:34px;border-radius:10px;border:3px solid #9FB6D3;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:22px;color:#fff}
 .laybtn .lb.on{background:var(--accent);border-color:var(--accent)}
+.ubrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.laybtn.l3d{min-height:48px;padding:0 20px 0 8px;gap:10px;background:var(--deep);color:#fff;border-radius:14px;box-shadow:0 3px 0 #0E2A3B;font-size:18px}
+.laybtn.l3d:active{transform:translateY(2px);box-shadow:0 1px 0 #0E2A3B}
+.laybtn .lb3{min-width:36px;height:34px;padding:0 6px;border-radius:9px;background:#fff;color:var(--deep);display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;letter-spacing:.02em}
+#w3d{position:fixed;inset:0;z-index:200;background:#EDF1F5}
+#w3d iframe{width:100%;height:100%;border:0;display:block}
+body.w3dopen{overflow:hidden}
 table.sheet tr.layrow td{background:#F5F8FB!important;white-space:normal;padding:10px}
 .layout{max-width:900px;margin:0 auto}
 svg.laysvg{width:100%;max-height:440px;display:block}
@@ -1035,7 +1042,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.11.659', toastT = null;
+var VERSION = '12.11.847', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -2768,7 +2775,7 @@ function layOpen(unit){ return cur.open[unit] == null ? (WELD && isTop()) : !!cu
 function layoutRow(unit, ncols){
   var u = cur && cur.units[unit]; if (!u) return '';
   var on = layOpen(unit);
-  var h = '<tr class="unitbar"><td colspan="' + ncols + '"><button type="button" class="laybtn" data-unit="' + esc(unit) + '" aria-expanded="' + on + '"><span class="lb' + (on ? ' on' : '') + '">' + (on ? '✓' : '') + '</span>Unit ' + esc(unit) + ' layout</button></td></tr>';
+  var h = '<tr class="unitbar"><td colspan="' + ncols + '"><div class="ubrow"><button type="button" class="laybtn" data-unit="' + esc(unit) + '" aria-expanded="' + on + '"><span class="lb' + (on ? ' on' : '') + '">' + (on ? '✓' : '') + '</span>Unit ' + esc(unit) + ' layout</button>' + (unit !== 'Fence' ? '<button type="button" class="laybtn l3d" data-u3d="' + esc(unit) + '"><span class="lb3">3D</span>See it in 3D</button>' : '') + '</div></td></tr>';
   if (on){ var svg = ''; try { svg = LAY.svg(u); } catch (e) { svg = '<div class="legend">Couldn’t draw this unit.</div>'; } h += '<tr class="layrow"><td colspan="' + ncols + '"><div class="layout">' + svg + '</div></td></tr>'; }
   return h;
 }
@@ -3393,6 +3400,7 @@ el('sheet').addEventListener('click', function(e){
     return;
   }
   if (e.target.closest('[data-act="laysall"]')){ cur.showLays = !cur.showLays; var y2 = window.scrollY; renderCur(); window.scrollTo(0, y2); return; }
+  var b3 = e.target.closest('[data-u3d]'); if (b3) return open3d(b3.getAttribute('data-u3d'));
   var lb = e.target.closest('.laybtn');
   if (lb){ var un = lb.getAttribute('data-unit'); cur.open[un] = !layOpen(un); var y0 = window.scrollY; renderCur(); window.scrollTo(0, y0); return; }
   var td = e.target.closest('td.chk'), tr = e.target.closest('tr[data-row]'), key = td ? td.getAttribute('data-key') : tr ? tr.getAttribute('data-row') : null;
@@ -3447,7 +3455,7 @@ function openJob(f){
   fileGet(fid).then(function(local){
     if (local && local.updated >= f.updated) return show(local.b64);
     msg('Opening ' + f.name.replace(/\.xlsx$/i, '') + '…', true);
-    return apiNew('fabopen2', 'fabopen', { id: fid }).then(function(r){
+    return jobFetch(f, fid).then(function(r){
       filePut({ id: fid, name: f.name, updated: f.updated, b64: r.b64 });
       return show(r.b64, local ? 'A newer version came in from the office.' : '');
     }, function(e){
@@ -3837,6 +3845,30 @@ function openMgr(){
 el('mgrBack').onclick = function(){ el('mgr').hidden = true; el('list').hidden = false; renderList(false); window.scrollTo(0, 0); };
 el('back').onclick = function(){ cur = null; try { localStorage.removeItem(UI + 'open'); } catch (e) {} el('job').hidden = true; el('list').hidden = false; msg(''); renderList(false); window.scrollTo(0, 0); loadList(); };
 
+// ---------- See it in 3D (beside each unit's layout) ----------
+// The Railing 3D Builder from Rail Measure (3d/index.html) opens full screen over the job.
+// It gets this job's cut sheet straight from the tablet (nothing is uploaded) and starts on the unit tapped. Read only.
+var V3D_SRC = '3d/?embed=1';
+function open3d(unit){
+  if (!cur || !cur.f) return;
+  var fid = cur.f.src || cur.f.id, name = cur.f.name, org = location.origin && location.origin !== 'null' ? location.origin : '*';
+  var ov = document.createElement('div'); ov.id = 'w3d';
+  ov.innerHTML = '<iframe src="' + V3D_SRC + '" title="Unit ' + esc(unit) + ' in 3D" allow="fullscreen"></iframe>';
+  document.body.appendChild(ov); document.body.classList.add('w3dopen');
+  var fr = ov.querySelector('iframe');
+  var bytes = fileGet(fid).then(function(x){ return x && x.b64 ? x.b64 : jobFetch(cur.f, fid).then(function(r){ return r.b64; }); });
+  var onMsg = function(e){
+    if (!e.data || (fr && e.source !== fr.contentWindow)) return;
+    if (e.data.type === 'sw3d-ready') bytes.then(function(b64){
+      var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'sw3d', buf: u8.buffer, name: name, unit: unit }, org, [u8.buffer]);
+    }).catch(function(){ close3d(); msg('Couldn’t load this job for the 3D view. Check the internet and try again.'); });
+    if (e.data.type === 'sw3d-close') close3d();
+  };
+  function close3d(){ window.removeEventListener('message', onMsg); ov.remove(); document.body.classList.remove('w3dopen'); }
+  window.addEventListener('message', onMsg);
+}
+function jobFetch(f, fid){ return f.direct ? api('weldopen', { id: fid || f.id }) : apiNew('fabopen2', 'fabopen', { id: fid || f.id }); }
 // ---------- start ----------
 if (WELD){
   document.body.classList.add('weld');
