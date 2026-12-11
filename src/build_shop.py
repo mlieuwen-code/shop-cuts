@@ -64,6 +64,8 @@ sw=open('deps/sw-shop.js').read().replace('VERSION', ver)
 open(O+'sw.js','w').write(sw)
 import shutil
 for _i in ('icon-192.png','icon-512.png','ra-icon-180.png','ra-icon-192.png','ra-icon-512.png'): shutil.copy('deps/'+_i, O+_i)
+# See it in 3D: the Railing 3D Builder (same page Shop Welds uses, made by shop-welds/tools/make3d.py) served at 3d/
+os.makedirs(O+'3d', exist_ok=True); shutil.copy('deps/3d.html', O+'3d/index.html')
 print('shop built', ver, len(html))
 
 # ---------- Claude artifact preview: reads Ready To Fab through the viewer's Google Drive connector ----------
@@ -126,6 +128,14 @@ function api(action, extra){
 })();
 '''
 a2 = app.replace("if ('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });", "")
+# the preview publishes the 3D page as its own file (3d/index.html beside the page); the preview's frame has no web origin, so it talks with '*'
+_v3 = open('deps/3d.html', encoding='utf-8').read()
+for _o, _n in (("if (!/[?&]embed=1/.test(location.search)) return;", ""),
+               ("parent.postMessage(m, location.origin)", "parent.postMessage(m, '*')"),
+               ("if (e.origin !== location.origin || !e.data || e.data.type !== 'sw3d') return;", "if (!e.data || e.data.type !== 'sw3d' || e.source !== parent) return;")):
+    assert _v3.count(_o) == 1, _o; _v3 = _v3.replace(_o, _n)
+open(D+'shop-artifact-3d.html', 'w', encoding='utf-8').write(_v3)
+art_override += "\nV3D_SRC = '3d/index.html';\n"
 i = a2.rstrip().rfind('})();'); a2 = a2[:i] + art_override + a2[i:]
 open(D+'shop-artifact.html','w',encoding='utf-8').write(head+body+jszip+'\n<script>\n'+a2+'\n</script>\n')
 print('artifact built')

@@ -9,6 +9,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;                       // saves to Drive go straight out
   if (url.pathname.indexOf('/weld/') >= 0) return;         // Shop Welds lives in /weld/ with its own worker and its own copy
   if (url.hostname.endsWith('script.google.com') || url.hostname.endsWith('googleusercontent.com')) return;
+  // the 3D page (3d/) is its own page: keep it apart from the app's saved copy, newest first, saved copy when offline
+  if (req.mode === 'navigate' && /\/3d\/(index\.html)?$/.test(url.pathname)) {
+    e.respondWith(caches.open(CACHE).then(c => fetch(req.url, { cache: 'no-cache' }).then(r => { if (r.ok) c.put('3d/index.html', r.clone()); return r; }).catch(() => c.match('3d/index.html'))));
+    return;
+  }
   if (req.mode === 'navigate') {
     e.respondWith(caches.open(CACHE).then(c => {
       const net = fetch(req.url, { cache: 'no-cache' }).then(r => { if (r.ok) c.put('index.html', r.clone()); return r; });

@@ -1752,7 +1752,7 @@ function layOpen(unit){ return cur.open[unit] == null ? (WELD && isTop()) : !!cu
 function layoutRow(unit, ncols){
   var u = cur && cur.units[unit]; if (!u) return '';
   var on = layOpen(unit);
-  var h = '<tr class="unitbar"><td colspan="' + ncols + '"><button type="button" class="laybtn" data-unit="' + esc(unit) + '" aria-expanded="' + on + '"><span class="lb' + (on ? ' on' : '') + '">' + (on ? '✓' : '') + '</span>Unit ' + esc(unit) + ' layout</button></td></tr>';
+  var h = '<tr class="unitbar"><td colspan="' + ncols + '"><div class="ubrow"><button type="button" class="laybtn" data-unit="' + esc(unit) + '" aria-expanded="' + on + '"><span class="lb' + (on ? ' on' : '') + '">' + (on ? '✓' : '') + '</span>Unit ' + esc(unit) + ' layout</button>' + (unit !== 'Fence' ? '<button type="button" class="laybtn l3d" data-u3d="' + esc(unit) + '"><span class="lb3">3D</span>See it in 3D</button>' : '') + '</div></td></tr>';
   if (on){ var svg = ''; try { svg = LAY.svg(u); } catch (e) { svg = '<div class="legend">Couldn’t draw this unit.</div>'; } h += '<tr class="layrow"><td colspan="' + ncols + '"><div class="layout">' + svg + '</div></td></tr>'; }
   return h;
 }
@@ -2377,6 +2377,7 @@ el('sheet').addEventListener('click', function(e){
     return;
   }
   if (e.target.closest('[data-act="laysall"]')){ cur.showLays = !cur.showLays; var y2 = window.scrollY; renderCur(); window.scrollTo(0, y2); return; }
+  var b3 = e.target.closest('[data-u3d]'); if (b3) return open3d(b3.getAttribute('data-u3d'));
   var lb = e.target.closest('.laybtn');
   if (lb){ var un = lb.getAttribute('data-unit'); cur.open[un] = !layOpen(un); var y0 = window.scrollY; renderCur(); window.scrollTo(0, y0); return; }
   var td = e.target.closest('td.chk'), tr = e.target.closest('tr[data-row]'), key = td ? td.getAttribute('data-key') : tr ? tr.getAttribute('data-row') : null;
@@ -2431,7 +2432,7 @@ function openJob(f){
   fileGet(fid).then(function(local){
     if (local && local.updated >= f.updated) return show(local.b64);
     msg('Opening ' + f.name.replace(/\.xlsx$/i, '') + '…', true);
-    return apiNew('fabopen2', 'fabopen', { id: fid }).then(function(r){
+    return jobFetch(f, fid).then(function(r){
       filePut({ id: fid, name: f.name, updated: f.updated, b64: r.b64 });
       return show(r.b64, local ? 'A newer version came in from the office.' : '');
     }, function(e){
@@ -2821,6 +2822,30 @@ function openMgr(){
 el('mgrBack').onclick = function(){ el('mgr').hidden = true; el('list').hidden = false; renderList(false); window.scrollTo(0, 0); };
 el('back').onclick = function(){ cur = null; try { localStorage.removeItem(UI + 'open'); } catch (e) {} el('job').hidden = true; el('list').hidden = false; msg(''); renderList(false); window.scrollTo(0, 0); loadList(); };
 
+// ---------- See it in 3D (beside each unit's layout) ----------
+// The Railing 3D Builder from Rail Measure (3d/index.html) opens full screen over the job.
+// It gets this job's cut sheet straight from the tablet (nothing is uploaded) and starts on the unit tapped. Read only.
+var V3D_SRC = '3d/?embed=1';
+function open3d(unit){
+  if (!cur || !cur.f) return;
+  var fid = cur.f.src || cur.f.id, name = cur.f.name, org = location.origin && location.origin !== 'null' ? location.origin : '*';
+  var ov = document.createElement('div'); ov.id = 'w3d';
+  ov.innerHTML = '<iframe src="' + V3D_SRC + '" title="Unit ' + esc(unit) + ' in 3D" allow="fullscreen"></iframe>';
+  document.body.appendChild(ov); document.body.classList.add('w3dopen');
+  var fr = ov.querySelector('iframe');
+  var bytes = fileGet(fid).then(function(x){ return x && x.b64 ? x.b64 : jobFetch(cur.f, fid).then(function(r){ return r.b64; }); });
+  var onMsg = function(e){
+    if (!e.data || (fr && e.source !== fr.contentWindow)) return;
+    if (e.data.type === 'sw3d-ready') bytes.then(function(b64){
+      var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'sw3d', buf: u8.buffer, name: name, unit: unit }, org, [u8.buffer]);
+    }).catch(function(){ close3d(); msg('Couldn’t load this job for the 3D view. Check the internet and try again.'); });
+    if (e.data.type === 'sw3d-close') close3d();
+  };
+  function close3d(){ window.removeEventListener('message', onMsg); ov.remove(); document.body.classList.remove('w3dopen'); }
+  window.addEventListener('message', onMsg);
+}
+function jobFetch(f, fid){ return f.direct ? api('weldopen', { id: fid || f.id }) : apiNew('fabopen2', 'fabopen', { id: fid || f.id }); }
 // ---------- start ----------
 if (WELD){
   document.body.classList.add('weld');
