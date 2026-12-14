@@ -380,14 +380,17 @@ function stairRender(v, box){
     var order = []; groups.forEach(function(g){ var k = g.c.k + '|' + g.c.mat; if (order.indexOf(k) < 0) order.push(k); });
     body = '<p class="pdfnote">Every stair’s pieces, the same cut together. Longest first. Ticking here ticks that piece on every stair it’s listed under.</p>' +
       order.map(function(ok){ var gs = groups.filter(function(g){ return g.c.k + '|' + g.c.mat === ok; }).sort(function(a, b){ return inches(b.len) - inches(a.len); }), c0 = gs[0].c;
-        return '<h3 class="pdfh">' + esc(c0.name) + (c0.mat ? ' <span class="smat">' + esc(c0.mat) + '</span>' : '') + '</h3><div class="slist">' + gs.map(function(g){ var done = g.keys.every(on);
+        return '<h3 class="pdfh">' + esc(c0.name) + (c0.mat ? ' <span class="' + (c0.k === 'p' ? 'spsize' : 'smat') + '">' + esc(c0.mat) + '</span>' : '') + '</h3><div class="slist">' + gs.map(function(g){ var done = g.keys.every(on);
           return '<div class="srow' + (done ? ' sdone' : '') + '">' + tick(g.keys, 'Cut') + '<div class="smain"><div class="sline"><b class="slen">' + fr(g.len) + '</b><span class="sqty">× ' + g.n + '</span>' + cutChips(g.c, g.cols, g.cl) + '</div>' +
             '<div class="swho">' + esc(g.who.join(' · ')) + '</div></div></div>'; }).join('') + '</div>'; }).join('');
   } else if (/^k/.test(T)){
     // one kind of piece, a block per stair: the stair's name, then its rows
     var kk = T.slice(1);
     body = S.stairs.map(function(s){ return s.secs.filter(function(c){ return c.k === kk && c.rows.length; }).map(function(c){ var keys = c.rows.map(function(r){ return r.key; }), d = keys.filter(on).length;
-      return '<h3 class="pdfh sstair">' + esc(s.name) + ' <span class="smat">' + (kk === 'c' ? '' : esc(c.mat)) + (s.sub && kk !== 'c' ? ' · ' + esc(s.sub.split(/\s+·\s+/)[0]) : '') + '</span><small>' + d + '/' + keys.length + '</small></h3>' + stairRows(c, on, tick, fr, cutChips); }).join(''); }).join('');
+      var side = s.sub && kk !== 'c' ? esc(s.sub.split(/\s+·\s+/)[0]) : '';
+      // posts: the post size is the thing to check before cutting, so it gets a big badge of its own
+      if (kk === 'p' && c.mat) return '<h3 class="pdfh sstair">' + esc(s.name) + ' <span class="spsize">' + esc(c.mat) + '</span>' + (side ? '<span class="smat">' + side + '</span>' : '') + '<small>' + d + '/' + keys.length + '</small></h3>' + stairRows(c, on, tick, fr, cutChips);
+      return '<h3 class="pdfh sstair">' + esc(s.name) + ' <span class="smat">' + (kk === 'c' ? '' : esc(c.mat)) + (side ? ' · ' + side : '') + '</span><small>' + d + '/' + keys.length + '</small></h3>' + stairRows(c, on, tick, fr, cutChips); }).join(''); }).join('');
     var c0 = null; S.stairs.some(function(s){ return s.secs.some(function(c){ if (c.k === kk){ c0 = c; return true; } }); });
     if (c0 && c0.notes.length && kk !== 'c') body = '<p class="pdfnote">' + esc(c0.notes.join(' · ')) + '</p>' + body;
   } else {
@@ -396,7 +399,7 @@ function stairRender(v, box){
       (s.spec.length ? '<div class="sspec">' + s.spec.map(function(p){ return '<div><span>' + esc(p[0]) + '</span><b>' + esc(p[1]) + '</b></div>'; }).join('') + '</div>' : '') +
       (s.draw ? '<button type="button" class="sdraw" data-zoom="' + s.draw + '"><img alt="Drawing of ' + esc(s.name) + '" data-pg="' + s.draw + '"><span class="szhint">Tap to zoom</span></button>' : '') +
       s.secs.map(function(c){ var cols = stairCols(c), nq = cols.indexOf('n'), lq = cols.indexOf('len');
-        return '<h3 class="pdfh">' + esc(c.name) + (c.mat ? ' <span class="smat">' + esc(c.mat) + '</span>' : '') + '</h3>' + (c.notes.length && c.k !== 'c' ? '<p class="snote">' + esc(c.notes.join(' · ')) + '</p>' : '') +
+        return '<h3 class="pdfh">' + esc(c.name) + (c.mat ? ' <span class="' + (c.k === 'p' ? 'spsize' : 'smat') + '">' + esc(c.mat) + '</span>' : '') + '</h3>' + (c.notes.length && c.k !== 'c' ? '<p class="snote">' + esc(c.notes.join(' · ')) + '</p>' : '') +
           stairRows(c, on, null, fr, cutChips); }).join('');
   }
   box.innerHTML = noteBanner(pdfCur.f.id) + '<h2 class="sjob">' + esc(S.job || pdfCur.f.name.replace(/\.pdf$/i, '')) + ' · ' + S.stairs.length + ' stair' + (S.stairs.length === 1 ? '' : 's') + '</h2>' + bar + body + '<div class="pdfhint">Tap a box when it’s done. Tap again to undo.</div>';
