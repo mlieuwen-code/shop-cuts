@@ -1300,6 +1300,50 @@ function fencePostTab(C){
   f.maxR = R;
   return { sh: { name: 'FENCE POSTS', state: 'visible', pa: '' }, sd: f, label: 'Posts' };
 }
+// the 2x2 cafe rail template (INPUT · CUT SHEET · OPENINGS · SUMMARY) has no Cover or Post Sheet tab: build both, so it reads like a regular job
+// Cover: the job info and the SUMMARY totals (view only) · Posts: every post length, how many and which rails, one ✓ per length
+function cafeTabs(book, list){
+  var cut = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0], inSh = book.sheets.filter(function(s){ return s.name === 'INPUT'; })[0];
+  if (!cut || !inSh || !book.sheets.some(function(s){ return s.name === 'OPENINGS'; }) || list.some(function(x){ return /^(COVER|POST SHEET)$/.test(x.sh.name); })) return list;
+  var sumSh = book.sheets.filter(function(s){ return s.name === 'SUMMARY'; })[0];
+  return Promise.all([parseSheet(book, inSh), sumSh ? parseSheet(book, sumSh) : null]).then(function(ps){
+    var ins = ps[0], sum = ps[1], v = function(sd, r, c){ var x = cellVal(sd, r, c); return x == null ? '' : x; };
+    var num = function(x){ return typeof x === 'number' ? fmt16(x) : String(x); };
+    // ---- Posts
+    var hdr = 0; for (var r = 1; r <= 40; r++) if (/^rail #$/i.test(String(v(ins, r, 1)).trim())){ hdr = r; break; }
+    if (!hdr) return list;
+    var col = {}; for (var c = 1; c <= (ins.maxC || 30); c++){ var h = String(v(ins, hdr, c)).trim().toLowerCase(); if (h) col[h] = c; }
+    var stdH = null; for (var r2 = 1; r2 < hdr; r2++) for (var c2 = 1; c2 <= 12; c2++) if (/^post height/i.test(String(v(ins, r2, c2)))) stdH = +v(ins, r2, c2 + 1);
+    var rows = [], add = function(type, len, n, tag){ if (!(+len > 0) || !n) return; var key = type + '|' + (+len), x = rows.filter(function(q){ return q.key === key; })[0];
+      if (!x){ x = { key: key, type: type, len: +len, qty: 0, tags: [] }; rows.push(x); } x.qty += n; if (x.tags.indexOf(tag) < 0) x.tags.push(tag); };
+    for (var r3 = hdr + 1; r3 <= (ins.maxR || 120); r3++){
+      var tag = String(v(ins, r3, 1)).trim(); if (!tag || !(+v(ins, r3, col['length (in)'] || 6) > 0)) continue;
+      var lt = String(v(ins, r3, col['l post'])).trim(), rt = String(v(ins, r3, col['r post'])).trim();
+      if (lt) add(lt, v(ins, r3, col['l post ht']), 1, tag);
+      add('Mid', stdH, +v(ins, r3, col['mid posts']) || 0, tag);
+      if (rt) add(rt, v(ins, r3, col['r post ht']), 1, tag);
+    }
+    var order = ['End', 'Cor', 'InCor', 'Mid']; rows.sort(function(a, b){ var i = order.indexOf(a.type), j = order.indexOf(b.type); return (i < 0 ? 9 : i) - (j < 0 ? 9 : j) || b.len - a.len; });
+    var names = { End: 'End post', Mid: 'Mid post (and CJ post)', Cor: 'Corner post', InCor: 'Inside corner post' }, seen = {};
+    var pf = { cells: {}, hr: {}, hc: {}, w: {}, merges: [], maxR: 0, maxC: 5 }, put = function(sd, r, c, x){ sd.cells[r + ':' + c] = { v: x }; };
+    ['Post', 'Qty', 'Length', '✓', 'For rails'].forEach(function(t, i){ put(pf, 1, i + 1, t); });
+    rows.forEach(function(x, i){ put(pf, i + 2, 1, names[x.type] || x.type); put(pf, i + 2, 2, String(x.qty)); put(pf, i + 2, 3, fmt16(x.len)); put(pf, i + 2, 5, x.tags.join(', ')); });
+    pf.maxR = rows.length + 1;
+    var tot = rows.reduce(function(a, x){ return a + x.qty; }, 0);
+    if (rows.length){ put(pf, rows.length + 2, 1, 'Total = ' + tot + ' posts'); pf.maxR++; }
+    // ---- Cover
+    var cf = { cells: {}, hr: {}, hc: {}, w: {}, merges: [], maxR: 0, maxC: 2 }, R = 0, line = function(a, b){ R++; put(cf, R, 1, a); put(cf, R, 2, b); };
+    line('COVER', '');
+    for (var r4 = 2; r4 <= 7; r4++) [1, 6].forEach(function(c){ var k = String(v(cut.sd, r4, c)).trim(), val = v(cut.sd, r4, c === 1 ? 4 : 8); if (k && val !== '' && !seen[k.toLowerCase()]){ seen[k.toLowerCase()] = 1; line(k, num(val)); } });
+    var po = String(v(ins, 6, 2)).trim(); if (po) line('P.O. #', po);
+    if (sum){ line('', ''); for (var r5 = 3; r5 <= (sum.maxR || 30); r5++){ var k2 = String(v(sum, r5, 1)).trim(), val2 = v(sum, r5, 3); if (k2 && val2 !== '' && !/^(post height|tube heights|rails flagged|posts by type)$/i.test(k2) && !(val2 === 0 && /cor$/i.test(k2))) line(/^(end|mid|cor|incor)$/i.test(k2) ? ({ End: 'End posts', Mid: 'Mid posts (and CJ posts)', Cor: 'Corner posts', InCor: 'Inside corner posts' })[k2] || k2 : k2, /\bft\b/.test(k2) && typeof val2 === 'number' ? (Math.round(val2 * 10) / 10) + ' ft' : num(val2)); } }
+    cf.maxR = R;
+    var cover = { sh: { name: 'CAFE COVER', state: 'visible', pa: '' }, sd: cf, label: 'Cover', view: 1, virt: 1 };
+    var posts = { sh: { name: 'CAFE POSTS', state: 'visible', pa: '' }, sd: pf, label: 'Posts', virt: 1 };
+    var i0 = list.indexOf(cut); list.splice(i0, 0, cover, posts);
+    return list;
+  });
+}
 function shopSheets2(book){
   var list = [];
   // privacy screens: read each screen rail's post profile first, so the custom posts know which end posts are 3x2
@@ -1319,7 +1363,7 @@ function shopSheets2(book){
       // SCREENS (privacy screens on a railing job): rebuilt as a clean cut list with tick boxes, and those rails come off the Cuts tab
       if (sh.name === 'SCREENS'){ var rs = railScreens(sd); if (rs){ var ct = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0]; if (ct){ ct.scrTags = rs.tags; ct.scrDD = rs.dd; ct.scrPH = rs.ph; } return { sh: Object.assign({}, sh, { pa: '' }), sd: rs.fake, label: 'Screens', railScr: 1 }; } return null; }   // no screen rails: no tab
       return { sh: sh, sd: sd, label: sh.name.charAt(0) + sh.name.slice(1).toLowerCase() };
-    }); })).then(function(b){ return list.concat(b.filter(Boolean)); });
+    }); })).then(function(b){ return cafeTabs(book, list.concat(b.filter(Boolean))); });
   });
 }
 
