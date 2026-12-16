@@ -1491,8 +1491,20 @@ function fenceHead(book, item){
 }
 
 // ---------- render a sheet like the printout, with tick boxes ----------
+// newer cut sheet templates (the 2x2 cafe rail) keep the narrow tick columns after Rail tag, Top rail and Channels but leave their ✓ heading blank:
+// put the ✓ in, so they read like a regular cut sheet (assembly, top rail and channel boxes)
+function tickHeads(book, sd){
+  for (var r = 1; r <= 20; r++){
+    var h = sd.cells[r + ':1']; if (!h || !/^rail tag$/i.test(String(h.v || '').trim())) continue;
+    for (var c = 1; c <= 30; c++){ var x = sd.cells[r + ':' + c]; if (x && String(x.v).trim() === '✓') return; }
+    for (var c2 = 1; c2 <= 30; c2++){ var hc = sd.cells[r + ':' + c2], nx = sd.cells[r + ':' + (c2 + 1)];
+      if (hc && /^(rail tag|top rail|channels?\b)/i.test(String(hc.v || '').trim()) && (!nx || nx.v == null || String(nx.v).trim() === '') && !sd.hc[c2 + 1]) sd.cells[r + ':' + (c2 + 1)] = { v: '✓', t: 's', b: 1, c: 1, css: fillCss(book, hc.s) }; }
+    sd.tickFix = 1; return;
+  }
+}
 function layout(book, item){
   var sh = item.sh, sd = item.sd, a = printArea(sh, sd);
+  if (sh.name === 'CUT SHEET') tickHeads(book, sd);
   var rows = [], cols = [];
   for (var c = a.c1; c <= a.c2; c++) if (!sd.hc[c]) cols.push(c);
   for (var r = a.r1; r <= a.r2; r++) if (!sd.hr[r]) rows.push(r);
@@ -1531,6 +1543,7 @@ function layout(book, item){
   rows.some(function(r){ if (cols.some(function(c){ return txt(r, c) === '✓'; })) { hdr = r; return true; } return false; });
   if (hdr == null){ var firstTap = rows.filter(function(r){ return rowTap[r]; })[0]; if (firstTap != null){ var i = rows.indexOf(firstTap); for (var q = i - 1; q >= 0; q--) if (cols.filter(function(c){ return txt(rows[q], c) !== ''; }).length >= 2){ hdr = rows[q]; break; } } }
   var L = { a: a, rows: rows, cols: cols, chk: chk, rowTap: rowTap, txt: txt, hdr: hdr };
+  if (sd.tickFix) L.narrow = 1;   // the cafe rail sheet has two more columns (tube heights, connectors): narrower headings so it fits
   if (SCREEN_RE.test(sh.name) && hdr != null) screenify(L, sd);
   if (isFenceCut(sh, sd)) fenceify(L, sd);
   if (sh.name === 'CUT SHEET' && !L.fence && hdr != null) dblify(L, sd);
@@ -2084,6 +2097,7 @@ function renderSheet(book, item, done){
       if (cell && typeof cell.v === 'number') cls.push('num');
       if (xf && xf.h === 'center') cls.push('c');
       if ((xf && xf.wrap) || t.length > 22) cls.push('wrapcell');
+      if (L.narrow && r === L.hdr) cls.push('nar');
       var style = (cell ? (cell.css || '') + ((L.fence || scr) && r > L.hdr ? '' : fillCss(book, cell.s)) : '') + (f && f.rgb && /^FF[0-9A-F]{6}$/i.test(f.rgb) && f.rgb.slice(2).toUpperCase() !== '000000' ? 'color:#' + f.rgb.slice(2) + ';' : '');
       if (blkParts){ h += '<td class="' + cls.join(' ') + ' blksplit"' + attr + '><span class="blkw">' + blkParts.map(function(x){ return '<span class="blkp">' + measure(x) + '</span>'; }).join('') + '</span></td>'; return; }
       var bd = cls.indexOf('bp') >= 0 ? bpDesc(t) : '';
@@ -2517,6 +2531,8 @@ function fitSheet(){
   // measured after zooming (narrow phones can lay the table out wider once it's zoomed)
   var fits = t.scrollWidth * Math.max(0.75, z) <= w.clientWidth + 2 && t.getBoundingClientRect().width <= w.getBoundingClientRect().width + 2;
   w.style.overflowX = fits ? 'visible' : 'auto';
+  // when it scrolls sideways the wrapper becomes the sticky box, and a heading near the top of a short table got pushed down over the rows: no sticking then
+  ts.forEach(function(x){ x.classList.toggle('nostick', !fits); });
 }
 window.addEventListener('resize', function(){ if (cur) fitSheet(); });
 // the job header + tabs tuck away while scrolling down the sheet and come straight back on the way up

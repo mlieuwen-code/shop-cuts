@@ -74,6 +74,7 @@ table.sheet td.b{font-weight:900}
 table.sheet td.num{text-align:right}
 table.sheet td.c{text-align:center}
 table.sheet td.chk{width:66px;min-width:66px;text-align:center;padding:10px 6px;cursor:pointer}
+table.sheet td.wrapcell.nar{min-width:84px;max-width:120px}
 .box{display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:14px;border:3px solid #A9B6C3;background:#fff;font-size:32px;font-weight:900;color:transparent}
 td.chk.on .box{background:var(--doneink);border-color:var(--doneink);color:#fff}
 /* every second line yellowish so rows are easy to follow; data lines get room for gloved fingers */
@@ -95,6 +96,7 @@ table.sheet tr.data td.longtxt{font-size:15px;white-space:normal;line-height:1.1
   table.sheet.railcut td.chk{width:38px;min-width:38px;padding:4px 2px}
   table.sheet.railcut td.chk .box{width:32px;height:32px;border-radius:9px;font-size:20px;border-width:3px}
   table.sheet.railcut tr.hdr td{font-size:11.5px;white-space:normal;line-height:1.2}
+  table.sheet.railcut td.wrapcell.nar{min-width:0;max-width:none}
   table.sheet.railcut tr.info td,table.sheet.railcut tr.title td{font-size:11px;white-space:normal;line-height:1.15;padding:3px 3px;max-width:64px;overflow-wrap:anywhere}
   table.sheet.railcut tr.data td.lbl,table.sheet.railcut td.utag{font-size:19px}
   table.sheet.railcut .sortbar{flex-wrap:wrap;row-gap:8px}
@@ -115,6 +117,7 @@ table.sheet.finfo{margin-bottom:6px}
 table.sheet.finfo td{font-size:16px;padding:6px 10px}
 table.sheet tr.info td{font-size:15px;padding:4px 8px;font-weight:700}
 table.sheet tr.hdr td{font-size:16px;position:sticky;top:calc(var(--toph,160px) / var(--z,1));transition:top .22s ease;z-index:2;background:#DCE4EC!important;box-shadow:0 2px 0 #C3CFDB}
+table.sheet.nostick tr.hdr td{position:static}
 .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:.9;margin-left:3px;font-size:.62em;font-weight:900}
 .fr sup,.fr sub{font-size:1em;line-height:1;vertical-align:baseline;position:static}
 .fr .sl{display:block;width:100%;height:0;border-top:2px solid currentColor;font-size:0;margin:2px 0}

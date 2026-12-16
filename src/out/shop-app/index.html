@@ -83,6 +83,7 @@ table.sheet td.b{font-weight:900}
 table.sheet td.num{text-align:right}
 table.sheet td.c{text-align:center}
 table.sheet td.chk{width:66px;min-width:66px;text-align:center;padding:10px 6px;cursor:pointer}
+table.sheet td.wrapcell.nar{min-width:84px;max-width:120px}
 .box{display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:14px;border:3px solid #A9B6C3;background:#fff;font-size:32px;font-weight:900;color:transparent}
 td.chk.on .box{background:var(--doneink);border-color:var(--doneink);color:#fff}
 /* every second line yellowish so rows are easy to follow; data lines get room for gloved fingers */
@@ -104,6 +105,7 @@ table.sheet tr.data td.longtxt{font-size:15px;white-space:normal;line-height:1.1
   table.sheet.railcut td.chk{width:38px;min-width:38px;padding:4px 2px}
   table.sheet.railcut td.chk .box{width:32px;height:32px;border-radius:9px;font-size:20px;border-width:3px}
   table.sheet.railcut tr.hdr td{font-size:11.5px;white-space:normal;line-height:1.2}
+  table.sheet.railcut td.wrapcell.nar{min-width:0;max-width:none}
   table.sheet.railcut tr.info td,table.sheet.railcut tr.title td{font-size:11px;white-space:normal;line-height:1.15;padding:3px 3px;max-width:64px;overflow-wrap:anywhere}
   table.sheet.railcut tr.data td.lbl,table.sheet.railcut td.utag{font-size:19px}
   table.sheet.railcut .sortbar{flex-wrap:wrap;row-gap:8px}
@@ -124,6 +126,7 @@ table.sheet.finfo{margin-bottom:6px}
 table.sheet.finfo td{font-size:16px;padding:6px 10px}
 table.sheet tr.info td{font-size:15px;padding:4px 8px;font-weight:700}
 table.sheet tr.hdr td{font-size:16px;position:sticky;top:calc(var(--toph,160px) / var(--z,1));transition:top .22s ease;z-index:2;background:#DCE4EC!important;box-shadow:0 2px 0 #C3CFDB}
+table.sheet.nostick tr.hdr td{position:static}
 .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:.9;margin-left:3px;font-size:.62em;font-weight:900}
 .fr sup,.fr sub{font-size:1em;line-height:1;vertical-align:baseline;position:static}
 .fr .sl{display:block;width:100%;height:0;border-top:2px solid currentColor;font-size:0;margin:2px 0}
@@ -1110,7 +1113,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.16.506', toastT = null;
+var VERSION = '12.16.1115', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -2582,8 +2585,20 @@ function fenceHead(book, item){
 }
 
 // ---------- render a sheet like the printout, with tick boxes ----------
+// newer cut sheet templates (the 2x2 cafe rail) keep the narrow tick columns after Rail tag, Top rail and Channels but leave their ✓ heading blank:
+// put the ✓ in, so they read like a regular cut sheet (assembly, top rail and channel boxes)
+function tickHeads(book, sd){
+  for (var r = 1; r <= 20; r++){
+    var h = sd.cells[r + ':1']; if (!h || !/^rail tag$/i.test(String(h.v || '').trim())) continue;
+    for (var c = 1; c <= 30; c++){ var x = sd.cells[r + ':' + c]; if (x && String(x.v).trim() === '✓') return; }
+    for (var c2 = 1; c2 <= 30; c2++){ var hc = sd.cells[r + ':' + c2], nx = sd.cells[r + ':' + (c2 + 1)];
+      if (hc && /^(rail tag|top rail|channels?\b)/i.test(String(hc.v || '').trim()) && (!nx || nx.v == null || String(nx.v).trim() === '') && !sd.hc[c2 + 1]) sd.cells[r + ':' + (c2 + 1)] = { v: '✓', t: 's', b: 1, c: 1, css: fillCss(book, hc.s) }; }
+    sd.tickFix = 1; return;
+  }
+}
 function layout(book, item){
   var sh = item.sh, sd = item.sd, a = printArea(sh, sd);
+  if (sh.name === 'CUT SHEET') tickHeads(book, sd);
   var rows = [], cols = [];
   for (var c = a.c1; c <= a.c2; c++) if (!sd.hc[c]) cols.push(c);
   for (var r = a.r1; r <= a.r2; r++) if (!sd.hr[r]) rows.push(r);
@@ -2622,6 +2637,7 @@ function layout(book, item){
   rows.some(function(r){ if (cols.some(function(c){ return txt(r, c) === '✓'; })) { hdr = r; return true; } return false; });
   if (hdr == null){ var firstTap = rows.filter(function(r){ return rowTap[r]; })[0]; if (firstTap != null){ var i = rows.indexOf(firstTap); for (var q = i - 1; q >= 0; q--) if (cols.filter(function(c){ return txt(rows[q], c) !== ''; }).length >= 2){ hdr = rows[q]; break; } } }
   var L = { a: a, rows: rows, cols: cols, chk: chk, rowTap: rowTap, txt: txt, hdr: hdr };
+  if (sd.tickFix) L.narrow = 1;   // the cafe rail sheet has two more columns (tube heights, connectors): narrower headings so it fits
   if (SCREEN_RE.test(sh.name) && hdr != null) screenify(L, sd);
   if (isFenceCut(sh, sd)) fenceify(L, sd);
   if (sh.name === 'CUT SHEET' && !L.fence && hdr != null) dblify(L, sd);
@@ -3175,6 +3191,7 @@ function renderSheet(book, item, done){
       if (cell && typeof cell.v === 'number') cls.push('num');
       if (xf && xf.h === 'center') cls.push('c');
       if ((xf && xf.wrap) || t.length > 22) cls.push('wrapcell');
+      if (L.narrow && r === L.hdr) cls.push('nar');
       var style = (cell ? (cell.css || '') + ((L.fence || scr) && r > L.hdr ? '' : fillCss(book, cell.s)) : '') + (f && f.rgb && /^FF[0-9A-F]{6}$/i.test(f.rgb) && f.rgb.slice(2).toUpperCase() !== '000000' ? 'color:#' + f.rgb.slice(2) + ';' : '');
       if (blkParts){ h += '<td class="' + cls.join(' ') + ' blksplit"' + attr + '><span class="blkw">' + blkParts.map(function(x){ return '<span class="blkp">' + measure(x) + '</span>'; }).join('') + '</span></td>'; return; }
       var bd = cls.indexOf('bp') >= 0 ? bpDesc(t) : '';
@@ -3608,6 +3625,8 @@ function fitSheet(){
   // measured after zooming (narrow phones can lay the table out wider once it's zoomed)
   var fits = t.scrollWidth * Math.max(0.75, z) <= w.clientWidth + 2 && t.getBoundingClientRect().width <= w.getBoundingClientRect().width + 2;
   w.style.overflowX = fits ? 'visible' : 'auto';
+  // when it scrolls sideways the wrapper becomes the sticky box, and a heading near the top of a short table got pushed down over the rows: no sticking then
+  ts.forEach(function(x){ x.classList.toggle('nostick', !fits); });
 }
 window.addEventListener('resize', function(){ if (cur) fitSheet(); });
 // the job header + tabs tuck away while scrolling down the sheet and come straight back on the way up
