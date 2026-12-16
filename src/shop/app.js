@@ -2125,7 +2125,7 @@ function customRails(sd){
   for (c = 1; c <= 12; c++){ var h = t(hdr, c).toLowerCase(); if (h) col[h] = c; }
   var get = function(r, k){ return col[k] ? cellVal(sd, r, col[k]) : null; };
   for (r = hdr + 1; r <= (sd.maxR || 80); r++){
-    var a = t(r, 1), m = /^(?:Rail\s+)?(\S+)\s*·/.exec(a);
+    var a = t(r, 1), m = /^(?:Rail\s+)?(.+?)\s*·/.exec(a);   // a rail tag can be words too ("Common LH.2")
     if (m){ rails.push({ tag: m[1], posts: [] }); continue; }
     if (/^post\s*\d+/i.test(a) && rails.length) rails[rails.length - 1].posts.push({
       row: r, n: a, pos: String(get(r, 'position') || ''), type: String(get(r, 'type') || '').trim(), mount: String(get(r, 'mount') || '').trim(),
