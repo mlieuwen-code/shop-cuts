@@ -928,6 +928,7 @@ function customFake(sd, fas){
     R++; put(1, 'Rail ' + rl.tag + ' · ' + rl.posts.length + ' post' + (rl.posts.length === 1 ? '' : 's'), { b: 1, css: 'background:#E3EAF0;text-align:left;' }); fake.merges.push({ r1: R, r2: R, c1: 1, c2: N });
     rl.posts.forEach(function(p, i){ R++; var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
       put(1, p.n, o); put(2, p.pos, o); put(3, p.type, o); put(4, len(p.cut), o); put(5, '', { css: z }); put(6, len(p.bl), o); put(7, len(p.br), o); put(8, '', { css: z });
+      if (p.bl2 || p.br2){ fake.cells[R + ':6'].v = len(p.bl) + (p.bl2 ? '\n2nd ' + len(p.bl2) : ''); fake.cells[R + ':7'].v = len(p.br) + (p.br2 ? '\n2nd ' + len(p.br2) : ''); fake.cells[R + ':6'].cls = fake.cells[R + ':7'].cls = 'cpblk2'; }
       if (fas){ put(9, fasBracket(p.type).label, Object.assign({}, o, { cls: 'cpbrcell' })); put(10, '', { css: z }); } });
   });
   fake.maxR = R;
@@ -2176,6 +2177,9 @@ function renderSheet(book, item, done){
 
 // ---------- custom posts: a side view of each custom rail, drawn from CUSTOM POST CUT + the rail's CUT SHEET line ----------
 function cpNum(v){ if (typeof v === 'number') return v; var t = String(v == null ? '' : v).trim(), m = /^(\d+(?:\.\d+)?)(?:\s+(\d+)\s*\/\s*(\d+))?$/.exec(t); if (m) return +m[1] + (m[2] ? m[2] / m[3] : 0); if (/^[—-]$/.test(t)) return 0; return null; }
+// the rebuilt Custom posts tab shows a 2nd block under the first in the same cell ("24\n2nd 30 1/2"): read both back
+// a block cell can hold two blocks ("38 5/16, 74 15/16": a block stacked above another, Elijah South Exterior)
+function blk1(v){ if (typeof v === 'string' && /\n2nd |,/.test(v)){ var a = v.split(/\s*(?:\n2nd |,)\s*/); return [cpNum(a[0]), cpNum(a[1])]; } return [cpNum(v), 0]; }
 function customRails(sd){
   var hdr = null, col = {}, rails = [], r, c, t = function(r, c){ var x = cellVal(sd, r, c); return x == null ? '' : String(x).trim(); };
   for (r = 1; r <= (sd.maxR || 80) && hdr == null; r++) if (/^post\s*#$/i.test(t(r, 1))) hdr = r;
@@ -2187,7 +2191,7 @@ function customRails(sd){
     if (m){ rails.push({ tag: m[1], posts: [] }); continue; }
     if (/^post\s*\d+/i.test(a) && rails.length) rails[rails.length - 1].posts.push({
       row: r, n: a, pos: String(get(r, 'position') || ''), type: String(get(r, 'type') || '').trim(), mount: String(get(r, 'mount') || '').trim(),
-      cut: cpNum(get(r, 'post cut')), bl: cpNum(get(r, 'block l')), br: cpNum(get(r, 'block r'))
+      cut: cpNum(get(r, 'post cut')), bl: blk1(get(r, 'block l'))[0], br: blk1(get(r, 'block r'))[0], bl2: cpNum(get(r, '2nd block l')) || blk1(get(r, 'block l'))[1], br2: cpNum(get(r, '2nd block r')) || blk1(get(r, 'block r'))[1]
     });
   }
   // a 3x2 privacy screen: its two end posts are 3x2 (the mids stay 2x2), so their type reads "3x2 DFL" etc.
@@ -2219,7 +2223,11 @@ function customPostRows(NC){
   // each post's boxes on the Custom posts tab (that tab's ✓ columns: 5 cut, 8 blocked, 10 bracket)
   var key = function(p, c){ return it.cpFake && it.L && it.L.chk[p.row + ':' + c] ? 'CUSTOM POST CUT|c' + p.row + ':' + c : null; };
   var group = function(keyf){ var out = []; P.forEach(function(p){ var k = keyf(p), g = out.filter(function(x){ return x.k === k; })[0]; if (!g){ g = { k: k, p: p, n: 0, rails: [], ps: [] }; out.push(g); } g.n++; g.ps.push(p); if (g.rails.indexOf(p.rail) < 0) g.rails.push(p.rail); }); return out; };
-  var blk = function(p){ var l = p.bl || 0, r = p.br || 0; if (l && r && Math.abs(l - r) < 1 / 64) return fmt16(l); if (l && !r) return fmt16(l) + ' (L)'; if (r && !l) return fmt16(r) + ' (R)'; return l || r ? 'L ' + fmt16(l) + ' · R ' + fmt16(r) : '—'; };
+  var blk = function(p){ var l = p.bl || 0, r = p.br || 0, l2 = p.bl2 || 0, r2 = p.br2 || 0; if (!l2 && !r2){ if (l && r && Math.abs(l - r) < 1 / 64) return fmt16(l); if (l && !r) return fmt16(l) + ' (L)'; if (r && !l) return fmt16(r) + ' (R)'; }
+    return [l && 'L ' + fmt16(l), r && 'R ' + fmt16(r), l2 && '2nd L ' + fmt16(l2), r2 && '2nd R ' + fmt16(r2)].filter(Boolean).join(' · ') || '—'; };
+  // several blocks on one post: one block per line, each with its side, so none run together (Matt, 17 Dec)
+  var blkHtml = function(p){ var t = blk(p); if (t.indexOf(' · ') < 0) return '<b>' + measure(t) + '</b>';
+    return '<div class="cpblks">' + t.split(' · ').map(function(x){ var m = /^(2nd [LR]|[LR]) (.*)$/.exec(x); return '<div><span class="cpside">' + ({ L: 'Left', R: 'Right', '2nd L': '2nd left', '2nd R': '2nd right' })[m[1]] + '</span><b>' + measure(m[2]) + '</b></div>'; }).join('') + '</div>'; };
   var last = NC - 3, tail = function(x){ return '<td class="c"' + (last > 1 ? ' colspan="' + last + '"' : '') + '>' + x + '</td>'; };
   var head = function(t, lab){ return '<tr class="subhdr"><td class="c">' + t + '</td><td class="c">Qty</td><td class="c">✓</td>' + tail(lab) + '</tr>'; };
   var box = function(g, c){ var ks = g.ps.map(function(p){ return key(p, c); }).filter(Boolean); if (!ks.length) return '<td class="c"></td>';
@@ -2228,7 +2236,7 @@ function customPostRows(NC){
     return '<tr class="cprow data' + (done ? ' rowdone' : '') + '"' + z + '><td class="c b cptype">' + esc(g.p.type || 'Post') + '<small>' + esc((g.rails.length > 1 ? 'Rails ' : 'Rail ') + g.rails.join(', ')) + '</small></td><td class="num c b">' + g.n + '</td>' + box(g, c) + tail(val) + '</tr>'; };
   var sec = function(t){ return '<tr class="sechead"><td class="c">' + t + '</td><td class="c"></td><td class="c"></td>' + tail('<span class="cpnote">Also ticks on the Custom posts tab</span>') + '</tr>'; };
   var h = sec('4 · CUSTOM POSTS') + head('Post type', 'Cut length') + group(function(p){ return p.type + '|' + p.cut; }).map(function(g, i){ return row(g, i, '<b>' + measure(g.p.cut ? fmt16(g.p.cut) : '—') + '</b>', 5); }).join('');
-  h += sec('5 · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, '<b>' + measure(blk(g.p)) + '</b>', 8); }).join('');
+  h += sec('5 · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
   if (fas) h += sec('6 · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label; }).map(function(g, i){ var b = fasBracket(g.p.type);
     return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>', 10); }).join('');
   return h;
