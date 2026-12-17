@@ -2246,6 +2246,9 @@ function customPostRows(NC){
 var FAS_BR = { E: 'df', F: 'sf', I6: 'sf', M: 'df', EC: 'df', IC: 'sf', FC: 'fc', CJ: 'df', '3X2E': 'df', '3X2FE': 'fc', '3X2IE': 'sf', '3X2M': 'df', W: 'df', T: 'df', FA: 'sf', I6A: 'sf' };
 function fasBracket(type){
   var k = String(type || '').toUpperCase().replace(/-[LR]$/, '').replace(/\s+/g, ''), fam = FAS_BR[k] || (/M$/.test(k) ? 'df' : 'df');
+  // custom post types name the bracket outright (SFR / SFL single flange, DFR / DFL double flange) or add a suffix (IC-Cen, EC-Cen, E-Off-R, Joint-Cen) (Matt, 17 Dec)
+  if (!FAS_BR[k]){ var k2 = k.replace(/-(CEN|OFF)(-?[LR])?$/, '').replace(/^JOINT$/, 'CJ');
+    if (/^SF/.test(k)) fam = 'sf'; else if (/^DF/.test(k)) fam = 'df'; else if (/^FC/.test(k)) fam = 'fc'; else if (FAS_BR[k2]) fam = FAS_BR[k2]; }
   var weld = /^3X2/.test(k) || fam === 'fc';
   if (/^3X2/.test(k) && !FAS_BR[k]) return { fam: 'df', weld: true, label: 'L 2x3 angle · weld-on' };   // 3x2 screen end posts
   return { fam: fam, weld: weld, label: (fam === 'fc' ? 'FC 5x3 angle flange' : fam === 'sf' ? 'Single flange' : 'Double flange') + ' · ' + (weld ? 'weld-on' : 'screw-on') };
