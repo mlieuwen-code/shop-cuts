@@ -1115,7 +1115,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.17.645', toastT = null;
+var VERSION = '12.17.1054', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -3355,6 +3355,8 @@ function cutInfo(re){
 function customDiagram(rail){
   var ctI = cur && cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0], scrRail = !!(ctI && ctI.scrTags && ctI.scrTags.indexOf(String(rail.tag)) >= 0);
   var P = rail.posts, ln = cutLine(rail.tag) || { ch: [], left: '', right: '' }, ink = '#0F1E29', mut = '#5B6B78', s = 8, pw = 2 * s;
+  // glass jobs (the cut sheet's info block says Channel: Glass, e.g. Rivercrest 513 Remake) are drawn with glass panes, not pickets (Matt, 17 Dec)
+  var glassJob = false; if (ctI){ var gsd = ctI.sd; for (var gr = 1; gr <= 12 && !glassJob; gr++) for (var gc = 1; gc <= 10; gc++){ var gv = cellVal(gsd, gr, gc); if (/^(channel|rail type)$/i.test(String(gv == null ? '' : gv).trim()) && /glass/i.test(String(cellVal(gsd, gr, gc + 1) || '') + String(cellVal(gsd, gr, gc + 2) || ''))){ glassJob = true; break; } } }
   // fascia jobs are drawn from outside, facing the fascia and its brackets. L and R are always named standing on the deck,
   // so from out here the rail is mirrored: the left end is on the right, and each post's left block is on its right side.
   var outside = /fascia/i.test(String((cur && cur.mount) || cutInfo(/^mount$/i) || ''));
@@ -3401,7 +3403,7 @@ function customDiagram(rail){
     var G = gaps[i] != null ? gaps[i] : (b - a) / hs, np = Math.max(0, Math.ceil((G - 4) / 4.75)), pk = .75 * (b - a) / G, sp = (b - a - np * pk) / (np + 1);
     // a screen: glass, no pickets. The double channel runs across dd down from the post top, between the upper and lower panes
     var dd = scrRail && ctI.scrDD && ctI.scrDD * s < by - yT - 20 ? yT + ctI.scrDD * s : null;
-    if (scrRail){ var pane = function(y0, y1){ return '<rect x="' + (a + 3) + '" y="' + y0 + '" width="' + Math.max(0, b - a - 6) + '" height="' + Math.max(0, y1 - y0) + '" fill="#CFE6F2" stroke="#8DBBD3" stroke-width="2"/>'; };
+    if (scrRail || glassJob){ var pane = function(y0, y1){ return '<rect x="' + (a + 3) + '" y="' + y0 + '" width="' + Math.max(0, b - a - 6) + '" height="' + Math.max(0, y1 - y0) + '" fill="#CFE6F2" stroke="#8DBBD3" stroke-width="2"/>'; };
       if (dd){ o += pane(yT + 2, dd - 5) + pane(dd + 5, by - 9) + '<rect x="' + a + '" y="' + (dd - 4) + '" width="' + (b - a) + '" height="8" fill="#7048E8"/>';
         ov += '<rect x="' + ((a + b) / 2 - 24) + '" y="' + (dd - 30) + '" width="48" height="22" rx="11" fill="#fff" stroke="#7048E8" stroke-width="2"/>' + tx((a + b) / 2, dd - 14, gaps[i] != null ? fmtIn(gaps[i]) : '', 'middle', 13, 900, ink);
         if (i === 0) ov += tx(a + 6, dd + 20, fmtIn(ctI.scrDD) + ' down', 'start', 12, 800, '#5A37C9').replace('<text ', '<text paint-order="stroke" stroke="#fff" stroke-width="4" '); }
@@ -3456,7 +3458,7 @@ function customDiagram(rail){
   o += ov;   // channel bubbles and shared block labels sit over the posts in narrow sections
   var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(W) + '" xmlns="http://www.w3.org/2000/svg" font-family="Lexend,sans-serif"><defs><pattern id="cphatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9AA8B4" stroke-width="2"/></pattern></defs>' + o + '</svg>';
   var caps = '<b>Rail ' + esc(rail.tag) + (scrRail ? ' · screen' : '') + ' · side view</b>' + (outside ? '<span>Seen from outside, facing the fascia, so the left end (standing on the deck) is on the right. Drawn to scale.</span>' : '<span>Seen from the deck side, left end on the left. Drawn to scale.</span>') + '' +
-    '<span><i class="k pst"></i>Post, cut length under it</span><span><i class="k blk"></i>Block, height from the post top</span><span><i class="k chn"></i>Bottom channel, length in the bubble</span>' + (fas ? '<span><i class="k brk"></i>Fascia bracket, 5&quot; tall' + (bh ? ', ' + esc(fmtIn(bh)) + ' from the post bottom to its top' : '') + '</span><span><i class="k wld"></i>Weld line (weld-on bracket)</span>' : '') + (scrRail ? (ctI.scrDD ? '<span><i class="k dbl"></i>Double channel, ' + esc(fmtIn(ctI.scrDD)) + ' down from the post top</span>' : '') + '<span><i class="k gls"></i>Glass (privacy screen)</span>' : '<span><i class="k pkt"></i>Pickets, 3/4&quot; wide, gaps under 4&quot;</span>') + '';
+    '<span><i class="k pst"></i>Post, cut length under it</span><span><i class="k blk"></i>Block, height from the post top</span><span><i class="k chn"></i>Bottom channel, length in the bubble</span>' + (fas ? '<span><i class="k brk"></i>Fascia bracket, 5&quot; tall' + (bh ? ', ' + esc(fmtIn(bh)) + ' from the post bottom to its top' : '') + '</span><span><i class="k wld"></i>Weld line (weld-on bracket)</span>' : '') + (scrRail ? (ctI.scrDD ? '<span><i class="k dbl"></i>Double channel, ' + esc(fmtIn(ctI.scrDD)) + ' down from the post top</span>' : '') + '<span><i class="k gls"></i>Glass (privacy screen)</span>' : glassJob ? '<span><i class="k gls"></i>Glass</span>' : '<span><i class="k pkt"></i>Pickets, 3/4&quot; wide, gaps under 4&quot;</span>') + '';
   return '<figure class="cpfig">' + svg + '<figcaption>' + caps + '</figcaption></figure>';
 }
 // ---------- a job ----------
