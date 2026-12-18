@@ -1303,6 +1303,39 @@ function fencePostTab(C){
 }
 // the 2x2 cafe rail template (INPUT · CUT SHEET · OPENINGS · SUMMARY) has no Cover or Post Sheet tab: build both, so it reads like a regular job
 // Cover: the job info and the SUMMARY totals (view only) · Posts: every post length, how many and which rails, one ✓ per length
+// pickets only need cutting when the block isn't the standard 38 5/16 (standard jobs use pre-cut 39 1/8 stock, counted on the Cover):
+// a Pickets tab with each rail's picket count from the ENGINE tab and the cut length = block height + 13/16, one box per rail (Matt, 18 Dec)
+var PK_STD = 38.3125, PK_ADD = 13 / 16;
+// the Pickets tab: each rail's count and cut length, and one box on the total line that ticks (or unticks) every rail (Matt, 18 Dec)
+function pkTabHtml(item, done){
+  var sd = item.sd, keys = Object.keys(item.L.chk).map(function(k){ return { r: +k.split(':')[0], key: 'PICKETS|c' + k }; }).sort(function(a, b){ return a.r - b.r; });
+  var cv = function(r, c){ var x = sd.cells[r + ':' + c]; return x ? x.v : ''; }, all = keys.length && keys.every(function(x){ return done[x.key]; });
+  var h = '<table class="sheet asmtab pktab"><tr class="hdr"><td class="c b">Rail</td><td class="c b">Pickets</td><td class="c b">Cut length</td><td class="c b">Cut</td></tr>';
+  keys.forEach(function(x, i){ var on = !!done[x.key]; h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(cv(x.r, 1)) + '</td><td class="c b">' + esc(cv(x.r, 2)) + '</td><td class="c b">' + measure(cv(x.r, 3)) + '</td><td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(x.key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Cut">✓</span></td></tr>'; });
+  var tot = keys.reduce(function(a, x){ return a + (+cv(x.r, 2) || 0); }, 0), ln = keys.length ? cv(keys[0].r, 3) : '';
+  h += '<tr class="pktot"><td class="c b" colspan="3">Total <b>' + tot + '</b> pickets @ ' + measure(ln) + '<small>block ' + esc(item.pkBlock || '') + ' + 13/16</small></td><td class="chk' + (all ? ' on' : '') + '" data-act="pkall"><span class="box" role="checkbox" aria-checked="' + !!all + '" aria-label="All pickets cut">✓</span></td></tr>';
+  return h + '</table>';
+}
+function picketTab(book, list){
+  var inSh = book.sheets.filter(function(s){ return s.name === 'INPUT'; })[0], enSh = book.sheets.filter(function(s){ return s.name === 'ENGINE'; })[0];
+  if (!inSh || !enSh || !list.some(function(x){ return x.sh.name === 'CUT SHEET'; })) return list;
+  return Promise.all([parseSheet(book, inSh), parseSheet(book, enSh)]).then(function(ps){
+    var ins = ps[0], en = ps[1], v = function(sd, r, c){ var x = cellVal(sd, r, c); return x == null ? '' : x; }, blk = null;
+    for (var r = 1; r <= 30 && blk == null; r++) if (/^block height/i.test(String(v(ins, r, 1)).trim())){ var ov = cpNum(v(ins, r, 4)); blk = ov > 0 ? ov : cpNum(v(ins, r, 2)); }
+    if (!(blk > 0) || Math.abs(blk - PK_STD) < 1 / 64) return list;
+    var hr = 0, pc = 0; for (var r2 = 1; r2 <= 6 && !pc; r2++) for (var c = 1; c <= (en.maxC || 80); c++) if (String(v(en, r2, c)).trim() === 'pickets_n'){ hr = r2; pc = c; break; }
+    if (!pc) return list;
+    var rows = []; for (var r3 = hr + 1; r3 <= (en.maxR || 150); r3++){ var tag = String(v(en, r3, 1)).trim(), n = +v(en, r3, pc) || 0; if (tag && n > 0) rows.push([tag, n]); }
+    if (!rows.length) return list;
+    var len = blk + PK_ADD, pf = { cells: {}, hr: {}, hc: {}, w: {}, merges: [], maxR: 0, maxC: 4 }, put = function(r4, c4, x){ pf.cells[r4 + ':' + c4] = { v: x }; };
+    ['Rail tag', 'Pickets', 'Cut length', '✓'].forEach(function(t, i){ put(1, i + 1, t); });
+    rows.forEach(function(x, i){ put(i + 2, 1, x[0]); put(i + 2, 2, String(x[1])); put(i + 2, 3, fmt16(len)); });
+    pf.maxR = rows.length + 1;
+    var i0 = -1; list.forEach(function(x, k){ if (x.sh.name === 'CUT SHEET') i0 = k; });
+    list.splice(i0 + 1, 0, { sh: { name: 'PICKETS', state: 'visible', pa: '' }, sd: pf, label: 'Pickets', virt: 1, pickets: 1, pkBlock: fmt16(blk) });
+    return list;
+  });
+}
 function cafeTabs(book, list){
   var cut = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0], inSh = book.sheets.filter(function(s){ return s.name === 'INPUT'; })[0];
   if (!cut || !inSh || !book.sheets.some(function(s){ return s.name === 'OPENINGS'; }) || list.some(function(x){ return /^(COVER|POST SHEET)$/.test(x.sh.name); })) return list;
@@ -1364,7 +1397,7 @@ function shopSheets2(book){
       // SCREENS (privacy screens on a railing job): rebuilt as a clean cut list with tick boxes, and those rails come off the Cuts tab
       if (sh.name === 'SCREENS'){ var rs = railScreens(sd); if (rs){ var ct = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0]; if (ct){ ct.scrTags = rs.tags; ct.scrDD = rs.dd; ct.scrPH = rs.ph; } return { sh: Object.assign({}, sh, { pa: '' }), sd: rs.fake, label: 'Screens', railScr: 1 }; } return null; }   // no screen rails: no tab
       return { sh: sh, sd: sd, label: sh.name.charAt(0) + sh.name.slice(1).toLowerCase() };
-    }); })).then(function(b){ return cafeTabs(book, list.concat(b.filter(Boolean))); });
+    }); })).then(function(b){ return Promise.resolve(cafeTabs(book, list.concat(b.filter(Boolean)))).then(function(l2){ return picketTab(book, l2); }); });
   });
 }
 
@@ -1907,7 +1940,9 @@ function cutKeys(kind){
     var out = []; screenItems().forEach(function(si){ Object.keys(si.L.chk).forEach(function(k){ var asm = si.L.chk[k].head === 'Assembled'; if (asm === (kind === 'asm')) out.push(si.sh.name + '|c' + k); }); });
     return out;
   }
-  return Object.keys(it.L.chk).filter(function(k){ var h = it.L.chk[k].head; return kind === 'asm' ? /rail tag/i.test(h) : /top rail|channel/i.test(h); }).map(function(k){ return it.sh.name + '|c' + k; });
+  var pki = kind === 'asm' ? null : cur.items.filter(function(x){ return x.pickets; })[0];
+  return Object.keys(it.L.chk).filter(function(k){ var h = it.L.chk[k].head; return kind === 'asm' ? /rail tag/i.test(h) : /top rail|channel/i.test(h); }).map(function(k){ return it.sh.name + '|c' + k; })
+    .concat(pki ? Object.keys(pki.L.chk).map(function(k){ return 'PICKETS|c' + k; }) : []);
 }
 // welding: one box per rail tag on the Cut Sheet, kept by tag ('W|201.1') in the weld record
 function weldRows(it){
@@ -2019,7 +2054,7 @@ function sheetSections(item){
 // ---------- Assembly tab (Shop Cuts): one row per rail with its end codes and length; the box is the Cuts sheet's rail-tag box ----------
 function addAsmTab(items){
   var i = -1; items.forEach(function(it, k){ if (i < 0 && it.sh.name === 'CUT SHEET' && it.L && !it.L.fence && !it.mech) i = k; }); if (i < 0) return;
-  var ct = items[i]; if (!Object.keys(ct.L.chk).some(function(k){ return /rail tag/i.test(ct.L.chk[k].head || ''); })) return;
+  var ct = items[i]; if (items[i + 1] && items[i + 1].pickets) i++; if (!Object.keys(ct.L.chk).some(function(k){ return /rail tag/i.test(ct.L.chk[k].head || ''); })) return;
   items.splice(i + 1, 0, { sh: { name: 'ASSEMBLY', state: 'visible', pa: '' }, sd: { cells: {}, hr: {}, hc: {}, w: {}, merges: [], maxR: 0, maxC: 0 }, label: 'Assembly', asmTab: 1, virt: 1,
     L: { rows: [], cols: [], chk: {}, rowTap: {}, txt: function(){ return ''; }, hdr: null } });
 }
@@ -2077,6 +2112,7 @@ function cpInlineRow(rl, nc, done, look){
 function renderSheet(book, item, done){
   var L = item.L, sd = item.sd, sh = item.sh, pre = sh.name + '|';
   if (item.asmTab) return asmHtml();
+  if (item.pickets) return pkTabHtml(item, done);
   if (item.gates) return gateDrawHtml(item);
   // Shop Cuts with an Assembly tab: the rail-tag box moves there, so the Cuts table drops that column (Matt, 18 Dec)
   var asmHide = !WELD && sh.name === 'CUT SHEET' && cur && cur.items.some(function(x){ return x.asmTab; });
@@ -2699,6 +2735,10 @@ el('sheet').addEventListener('click', function(e){
   if (pkb && cur){ setTick(PK_KEY, pkb.getAttribute('data-pk') === '1'); saveProg(); var y2 = window.scrollY; renderCur(); window.scrollTo(0, y2); return; }
   var sbb = e.target.closest('[data-sort]');
   if (sbb){ cur.sort = sbb.getAttribute('data-sort'); lsSet('shop-sort:' + cur.f.id, cur.sort); msg(''); var y1 = window.scrollY; renderCur(); window.scrollTo(0, y1); return; }
+  var pka = e.target.closest('[data-act="pkall"]');
+  if (pka){ var pit = cur.items[cur.tab], pks = Object.keys(pit.L.chk).map(function(k){ return 'PICKETS|c' + k; }), pall = pks.every(function(k){ return cur.done[k]; });
+    var pgo = function(){ var y = window.scrollY; if (pall) pks.forEach(function(k){ setTick(k, false); }); else { pks.forEach(function(k){ if (!cur.done[k]) setTick(k, true); }); stamp('cut'); } saveProg(); renderCur(); window.scrollTo(0, y); };
+    if (pall) confirmBox('Untick every picket box?', pgo); else pgo(); return; }
   var pa = e.target.closest('[data-act="secall"]');
   if (pa){
     var sr = +pa.getAttribute('data-sec'), ps = sheetSections(cur.items[cur.tab]).filter(function(sc){ return sc.row === sr; })[0]; if (!ps) return;
