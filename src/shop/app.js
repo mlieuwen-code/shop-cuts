@@ -2028,6 +2028,21 @@ function asmKeys(){
   return Object.keys(ct.L.chk).filter(function(k){ return /rail tag/i.test(ct.L.chk[k].head || ''); }).map(function(k){ var r = +k.split(':')[0];
     return { key: 'CUT SHEET|c' + k, r: r, tag: String(ct.L.txt(r, ct.L.cols[0]) || '').trim(), it: ct }; }).filter(function(x){ return x.tag; }).sort(function(a, b){ return a.r - b.r; });
 }
+// the Cuts tab's sort order for the rail rows (Unit Order, top rail or channel longest/shortest, Optimal Cut), for the Assembly tab to follow
+function cutSortRows(it){
+  var L = it.L, sd = it.sd; if (!cur.sort || L.hdr == null) return null;
+  var byCh = /^c/.test(cur.sort), shortFirst = /short$/.test(cur.sort);
+  var sortC = L.cols.filter(function(c){ return (byCh ? /channel/i : /top rail/i).test(L.txt(L.hdr, c)); })[0]; if (sortC == null) return null;
+  var isRail = function(r){ return r > L.hdr && /^\S+\.\d+$/.test(L.txt(r, L.cols[0])); };
+  var len = function(r){ var x = sd.cells[r + ':' + sortC], v = x ? x.v : null;
+    if (!byCh){ if (typeof v === 'number') return v; var m = /(\d+(?:\.\d+)?)(?:\s+(\d+)\s*\/\s*(\d+))?/.exec(String(v == null ? '' : v)); return m ? +m[1] + (m[2] ? m[2] / m[3] : 0) : -1; }
+    var t = String(v == null ? '' : v), re = /\d+\s*@\s*(\d+(?:\.\d+)?)(?:\s+(\d+)\s*\/\s*(\d+))?/g, mm, best = -1;
+    while ((mm = re.exec(t))) best = Math.max(best, +mm[1] + (mm[2] ? mm[2] / mm[3] : 0)); if (best < 0 && typeof v === 'number') best = v; return best; };
+  if (cur.sort === 'opt'){ var pk = packSticks(L.rows.filter(isRail).map(function(r){ return { row: r, len: len(r) }; })), out = [];
+    pk.sticks.forEach(function(st){ st.items.forEach(function(x){ out.push(x.row); }); }); pk.tooLong.forEach(function(x){ out.push(x.row); });
+    L.rows.filter(isRail).forEach(function(r){ if (out.indexOf(r) < 0) out.push(r); }); return out; }
+  return L.rows.filter(isRail).sort(function(a, b){ var la = len(a), lb = len(b); if (la < 0 || lb < 0) return (lb - la) || a - b; return shortFirst ? la - lb || a - b : lb - la || a - b; });
+}
 function asmHtml(){
   var ks = asmKeys(), sec = {}; Object.keys(cur.units || {}).forEach(function(u){ cur.units[u].secs.forEach(function(x){ sec[x.tag] = x; }); });
   var lenTxt = function(v){ var n = cpNum(v); return n ? fmt16(n) : String(v || ''); };
@@ -2035,11 +2050,13 @@ function asmHtml(){
   var ct = ks.length ? ks[0].it : null, lc = null, rc = null;
   if (ct && ct.L.hdr != null) ct.L.cols.forEach(function(c){ var t = String(ct.L.txt(ct.L.hdr, c) || '').trim(); if (/^left$/i.test(t)) lc = c; if (/^right$/i.test(t)) rc = c; });
   var cpF = cur.items.filter(function(x){ return x.cpFake; })[0], cpR = {}; if (cpF) customRails(cpF.sd).forEach(function(rl){ cpR[String(rl.tag)] = rl; });
-  var h = '<table class="sheet asmtab"><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Length</td><td class="c b">Assembled</td></tr>';
+  // same sort as the Cuts tab (Matt, 18 Dec): the bar is shared, so picking a sort here sorts Cuts too
+  var so = ct ? cutSortRows(ct) : null; if (so) ks.sort(function(a, b){ var i = so.indexOf(a.r), j = so.indexOf(b.r); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j) || a.r - b.r; });
+  var h = '<table class="sheet asmtab"><tr class="sortrow"><td colspan="5">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Length</td><td class="c b">Assembled</td></tr>';
   ks.forEach(function(x, i){ var s2 = sec[x.tag] || {}, on = !!cur.done[x.key];
     var le = lc ? String(ct.L.txt(x.r, lc) || '').trim() : '', re = rc ? String(ct.L.txt(x.r, rc) || '').trim() : '';
     if (!le && !re){ le = s2.l || ''; re = s2.r || ''; }
-    var wl = function(t){ return /^\d+(\.\d+)?$/.test(t) ? 'Wall ' + fmt16(+t) : t; }; le = wl(le); re = wl(re);   // a wall end shows its gap (2.25)
+    var wl = function(t){ return /^\d+(\.\d+)?$/.test(t) || /^\d+\s+\d+\/\d+$/.test(t) || /^\d+\/\d+$/.test(t) ? 'Wall ' + fmt16(cpNum(t)) : t; }; le = wl(le); re = wl(re);   // a wall end shows its gap (2.25)
     h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (s2.len !== '' && s2.len != null ? measure(lenTxt(s2.len)) : '—') + '</td>' +
       '<td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(x.key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Assembled">✓</span></td></tr>';
     // the custom posts box folds to one line once the rail is ticked assembled (Matt, 18 Dec); tap the line to open it again
