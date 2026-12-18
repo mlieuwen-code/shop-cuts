@@ -351,6 +351,10 @@ table.sheet tr.scrrail td.scrnote{text-align:left;font-size:18px;font-weight:700
 table.sheet tr.scrrail td.scrnote b{display:inline-block;background:#3B4A56;color:#fff;border-radius:8px;padding:3px 10px;margin-right:6px;letter-spacing:.04em}
 table.sheet tr.cprow td{padding:12px 8px;font-size:24px}
 table.sheet tr.cprow td.cptype small{display:block;font-size:13px;font-weight:700;color:#5B6B78;margin-top:2px}
+tr.cpin>td{padding:0 0 10px!important;background:#F4F7FA}table.cpwrap{width:100%;border-collapse:collapse;margin-top:12px}table.cpwrap tr.cpin>td{background:transparent;padding:0 0 10px!important}.cpinw{margin:0 12px;border:2px solid #16445F;border-radius:12px;overflow:hidden;background:#fff}.cpinh{background:#16445F;color:#fff;font-weight:900;font-size:15px;letter-spacing:.04em;text-transform:uppercase;padding:8px 12px;text-align:left}
+table.cpint{width:100%;border-collapse:collapse}.blkc{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px;font-weight:800}.blkc .b2{display:flex;align-items:baseline;gap:6px;border-top:1px dashed #C9D3DC;padding-top:4px}.blkc .b2 small{display:inline!important;font-size:11px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:#fff;background:#16445F;border-radius:4px;padding:1px 5px}table.blkg{border-collapse:collapse;margin:0 auto}table.blkg th{font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:#16445F;padding:2px 10px 2px 0;text-align:left;border:0!important;background:transparent!important}table.blkg tr:first-child th{text-align:center}table.blkg td{font-size:18px;font-weight:800;padding:3px 10px!important;border:0!important;background:transparent!important;white-space:nowrap}table.blkg td small{display:inline!important;font-size:12px;color:#5B6B78;margin-left:4px}table.blkg tr+tr td,table.blkg tr+tr th{border-top:1px solid #E3EAF0!important}.blkno{color:#9AA8B4}table.cpint td{padding:6px 8px!important}table.cpint th{font-size:13px;font-weight:900;color:#5B6B78;padding:6px 8px;border-bottom:1px solid #DDE3E8;text-align:center}table.cpint td{padding:8px;text-align:center;border-bottom:1px solid #EEF1F4;font-size:18px}table.cpint td small{display:block;font-size:13px;font-weight:700;color:#5B6B78}table.cpint tr:nth-child(odd) td{background:#FFF9E6}table.cpint td.chk{width:66px}
+details.cpfold{display:block}details.cpfold>summary{list-style:none;cursor:pointer;background:#5B6B78;display:flex;align-items:center;gap:10px}details.cpfold>summary::-webkit-details-marker{display:none}details.cpfold>summary::before{content:'';width:8px;height:8px;border-right:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg);transition:transform .15s}details.cpfold[open]>summary::before{transform:rotate(45deg)}
+table.asmtab td{font-size:20px}table.asmtab tr:not(.hdr) td:not(.chk){background:#fff}table.asmtab td.asmtag{font-size:22px}table.asmtab tr.alt td:not(.chk){background:#FFF2CC}
 .cpblks{display:inline-flex;flex-direction:column;gap:6px;text-align:left}.cpblks>div{display:flex;align-items:baseline;gap:10px}.cpblks .cpside{min-width:86px;font-size:14px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#16445F;background:#E3EAF0;border-radius:6px;padding:3px 8px;text-align:center}
 table.sheet td.cpblk2{white-space:pre-line;line-height:1.5}
 table.sheet tr.cprow td.cpsee{font-size:12px;font-weight:700;color:#5B6B78}
@@ -1115,7 +1119,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.17.1120', toastT = null;
+var VERSION = '12.18.636', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -3112,9 +3116,57 @@ function sheetSections(item){
     return { row: sc.row, keys: keys, label: label };
   }).filter(function(sc){ return sc.keys.length; });
 }
+// ---------- Assembly tab (Shop Cuts): one row per rail with its end codes and length; the box is the Cuts sheet's rail-tag box ----------
+function addAsmTab(items){
+  var i = -1; items.forEach(function(it, k){ if (i < 0 && it.sh.name === 'CUT SHEET' && it.L && !it.L.fence && !it.mech) i = k; }); if (i < 0) return;
+  var ct = items[i]; if (!Object.keys(ct.L.chk).some(function(k){ return /rail tag/i.test(ct.L.chk[k].head || ''); })) return;
+  items.splice(i + 1, 0, { sh: { name: 'ASSEMBLY', state: 'visible', pa: '' }, sd: { cells: {}, hr: {}, hc: {}, w: {}, merges: [], maxR: 0, maxC: 0 }, label: 'Assembly', asmTab: 1, virt: 1,
+    L: { rows: [], cols: [], chk: {}, rowTap: {}, txt: function(){ return ''; }, hdr: null } });
+}
+function asmKeys(){
+  var ct = cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0]; if (!ct) return [];
+  return Object.keys(ct.L.chk).filter(function(k){ return /rail tag/i.test(ct.L.chk[k].head || ''); }).map(function(k){ var r = +k.split(':')[0];
+    return { key: 'CUT SHEET|c' + k, r: r, tag: String(ct.L.txt(r, ct.L.cols[0]) || '').trim(), it: ct }; }).filter(function(x){ return x.tag; }).sort(function(a, b){ return a.r - b.r; });
+}
+function asmHtml(){
+  var ks = asmKeys(), sec = {}; Object.keys(cur.units || {}).forEach(function(u){ cur.units[u].secs.forEach(function(x){ sec[x.tag] = x; }); });
+  var lenTxt = function(v){ var n = cpNum(v); return n ? fmt16(n) : String(v || ''); };
+  // what each end gets, in the cut sheet's own words (Open, Cap, Cor, InCor, Joint…), from its Left and Right columns (Matt, 18 Dec)
+  var ct = ks.length ? ks[0].it : null, lc = null, rc = null;
+  if (ct && ct.L.hdr != null) ct.L.cols.forEach(function(c){ var t = String(ct.L.txt(ct.L.hdr, c) || '').trim(); if (/^left$/i.test(t)) lc = c; if (/^right$/i.test(t)) rc = c; });
+  var cpF = cur.items.filter(function(x){ return x.cpFake; })[0], cpR = {}; if (cpF) customRails(cpF.sd).forEach(function(rl){ cpR[String(rl.tag)] = rl; });
+  var h = '<table class="sheet asmtab"><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Length</td><td class="c b">Assembled</td></tr>';
+  ks.forEach(function(x, i){ var s2 = sec[x.tag] || {}, on = !!cur.done[x.key];
+    var le = lc ? String(ct.L.txt(x.r, lc) || '').trim() : '', re = rc ? String(ct.L.txt(x.r, rc) || '').trim() : '';
+    if (!le && !re){ le = s2.l || ''; re = s2.r || ''; }
+    var wl = function(t){ return /^\d+(\.\d+)?$/.test(t) ? 'Wall ' + fmt16(+t) : t; }; le = wl(le); re = wl(re);   // a wall end shows its gap (2.25)
+    h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (s2.len !== '' && s2.len != null ? measure(lenTxt(s2.len)) : '—') + '</td>' +
+      '<td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(x.key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Assembled">✓</span></td></tr>';
+    // the custom posts box folds to one line once the rail is ticked assembled (Matt, 18 Dec); tap the line to open it again
+    if (cpR[x.tag]){ var rw = cpInlineRow(cpR[x.tag], 5, cur.done, true); if (on){ var n = cpR[x.tag].posts.length; rw = rw.replace('<div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(x.tag) + '</div>', '<details class="cpinw cpfold"><summary class="cpinh">Custom posts · rail ' + esc(x.tag) + ' · ' + n + ' post' + (n === 1 ? '' : 's') + '</summary>').replace('</table></div></td></tr>', '</table></details></td></tr>'); } h += rw; } });
+  return h + '</table>';
+}
+// a rail's custom posts as a small table under its row on the Cuts tab: cut, blocks and bracket, ticked with the same keys as the Posts tab
+function cpInlineRow(rl, nc, done, look){
+  var fas = cur.items.some(function(x){ return x.cpFake && x.sd.maxC >= 10; }), cp = 'CUSTOM POST CUT|c';
+  var box = function(k){ var on = !!done[k]; if (look) return ''; return '<td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(k) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Done">✓</span></td>'; };
+  // blocks: a Left column and a Right column, the 2nd block (higher up the post) under the 1st, tagged 2nd (Matt, 18 Dec)
+  var side = function(a, b){ if (!a && !b) return '<span class="blkno">—</span>'; return '<div class="blkc">' + (a ? '<div>' + measure(fmt16(a)) + '</div>' : '<div><span class="blkno">—</span></div>') + (b ? '<div class="b2"><small>2nd</small>' + measure(fmt16(b)) + '</div>' : '') + '</div>'; };
+  var h = '<tr class="cpin"><td colspan="' + nc + '"><div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(rl.tag) + '</div><table class="cpint"><tr><th>Post</th><th>Type</th><th>Post cut</th>' + (look ? '' : '<th>✓</th>') + '<th>Left block</th><th>Right block</th>' + (look ? '' : '<th>✓</th>') + (fas ? '<th>Bracket</th>' + (look ? '' : '<th>✓</th>') : '') + '</tr>';
+  rl.posts.forEach(function(p){ h += '<tr><td><b>' + esc(p.n) + '</b><small>' + esc(p.pos) + '</small></td><td><b>' + esc(p.type) + '</b></td><td><b>' + (p.cut ? measure(fmt16(p.cut)) : '—') + '</b></td>' + box(cp + p.row + ':5') +
+    '<td>' + side(p.bl, p.bl2) + '</td><td>' + side(p.br, p.br2) + '</td>' + box(cp + p.row + ':8') + (fas ? '<td><b>' + esc(fasBracket(p.type).label) + '</b></td>' + box(cp + p.row + ':10') : '') + '</tr>'; });
+  return h + '</table></div></td></tr>';
+}
 function renderSheet(book, item, done){
   var L = item.L, sd = item.sd, sh = item.sh, pre = sh.name + '|';
+  if (item.asmTab) return asmHtml();
   if (item.gates) return gateDrawHtml(item);
+  // Shop Cuts with an Assembly tab: the rail-tag box moves there, so the Cuts table drops that column (Matt, 18 Dec)
+  var asmHide = !WELD && sh.name === 'CUT SHEET' && cur && cur.items.some(function(x){ return x.asmTab; });
+  if (asmHide){ var ac = {}; Object.keys(L.chk).forEach(function(k){ if (/rail tag/i.test(L.chk[k].head || '')) ac[+k.split(':')[1]] = 1; }); L = Object.assign({}, L, { cols: L.cols.filter(function(c){ return !ac[c]; }) }); }
+  // custom posts listed right under their rail on the Cuts tab, with the same boxes as the Posts tab (Matt, 18 Dec)
+  var cpIn = {}; if (!WELD && sh.name === 'CUT SHEET' && cur){ var cpF = cur.items.filter(function(x){ return x.cpFake; })[0], scT = item.scrTags || [];
+    if (cpF) customRails(cpF.sd).forEach(function(rl){ if (scT.indexOf(String(rl.tag)) < 0) cpIn[String(rl.tag)] = rl; }); }
   if (sh.name === 'GATE CUTS'){ var gh = gateCutsHtml(item, done); if (gh) return gh; }
   var vis = {}; L.rows.forEach(function(r, i){ vis['r' + r] = i; }); L.cols.forEach(function(c, i){ vis['c' + c] = i; });
   var skip = {}, span = {};
@@ -3268,6 +3320,9 @@ function renderSheet(book, item, done){
   var cpIt = (sh.name === 'CUT SHEET' || item.railScr) && cur ? cur.items.filter(function(x){ return x.sh.name === 'CUSTOM POST CUT'; })[0] : null;
   var scrT = (cur && (cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0] || {}).scrTags) || [];
   var cps = sh.name === 'CUSTOM POST CUT' ? customRails(sd) : cpIt ? customRails(cpIt.sd).filter(function(rl){ return (scrT.indexOf(String(rl.tag)) >= 0) === !!item.railScr; }) : [];
+  // a privacy screen rail's custom posts: listed under the screens table (the Custom posts tab is gone in Shop Cuts)
+  if (!WELD && item.railScr && cur){ var cpF2 = cur.items.filter(function(x){ return x.cpFake; })[0], scT2 = (cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0] || {}).scrTags || [];
+    if (cpF2){ var ins = customRails(cpF2.sd).filter(function(rl){ return scT2.indexOf(String(rl.tag)) >= 0; }).map(function(rl){ return cpInlineRow(rl, 1, done); }).join(''); if (ins) h += '</table><table class="cpwrap">' + ins; } }
   return h + '</table>' + (kinds && kinds.length ? '<div class="scrbelow">' + screenDiagram(kinds) + '</div>' : '') + (cps.length ? '<div class="cpbelow">' + cps.map(customDiagram).join('') + '</div>' : '');
 }
 
@@ -3602,11 +3657,16 @@ function pullAll(then){
   }))).then(function(){ if (!el('list').hidden) renderList(false); else if (!el('mgr').hidden) renderMgr(); catchUpCompleted(); prefetch(); if (then) then(); });
 }
 function counts(it){
+  if (it.asmTab) return { d: 0, n: 0 };   // its boxes are the Cuts tab's rail-tag keys, already counted there
   if (WELD){ if (it.sh.name !== 'CUT SHEET') return { d: 0, n: 0 }; var wk = weldRows(it); return { d: wk.filter(function(x){ return cur.w.done[x.key]; }).length, n: wk.length }; }
   var ks = itemKeys(it), d = ks.filter(function(k){ return cur.done[it.sh.name + '|' + k]; }).length; return { d: d, n: ks.length }; }
 // tab badge: on the Screens and Custom posts tabs count whole screens / posts (a row is done when all its boxes are), not boxes
 // tab badges count things, not boxes: the Posts tab counts posts, every other tab counts rows (rails, units, panels, screens)
 function tabCounts(it){
+  if (it.asmTab){ var ak = asmKeys(); return { n: ak.length, d: ak.filter(function(x){ return cur.done[x.key]; }).length }; }
+  if (!WELD && it.sh.name === 'CUT SHEET' && cur.items.some(function(x){ return x.asmTab; })){   // Cuts: cut boxes only, assembly has its own tab
+    var ck = Object.keys(it.L.chk).filter(function(k){ return !/rail tag/i.test(it.L.chk[k].head || ''); }), rws = {}; if (ck.length){ ck.forEach(function(k){ var r = k.split(':')[0]; (rws[r] = rws[r] || []).push(it.sh.name + '|c' + k); });
+    var rk = Object.keys(rws); return { n: rk.length, d: rk.filter(function(r){ return rws[r].every(function(k){ return cur.done[k]; }); }).length }; } }
   if (WELD || it.view) return counts(it);
   var keys = Object.keys(it.L.chk).filter(function(k){ return !it.gtab || gateRowOk(it, k.split(':')[0]); });
   if (it.label === 'Posts' && (keys.length || cur.items.some(function(x){ return x.cpFake; }))) return postCounts(it, keys);
@@ -3641,6 +3701,7 @@ function postCounts(it, keys){
 function renderTabs(){
   el('tabs').innerHTML = cur.items.map(function(it, k){
     if (cutsGone(it)) return '';
+    if (!WELD && it.cpFake) return '';   // Shop Cuts: custom posts are listed on the Cuts tab under their rail
     var c = tabCounts(it);
     return '<button type="button" class="tab' + (k === cur.tab ? ' on' : '') + (c.n && c.d === c.n ? ' full' : '') + '" data-tab="' + k + '" role="tab" aria-selected="' + (k === cur.tab) + '">' + esc(WELD && WELD_BOXES && it.sh.name === 'CUT SHEET' ? 'Welds' : it.label) + (c.n ? '<small>' + c.d + '/' + c.n + '</small>' : '') + '</button>';
   }).join('');
@@ -3657,6 +3718,7 @@ function floatBanner(it){
   return tags.length ? '<div class="jobnote fltnote"><b>Floating</b><span>Screen ' + tags.map(esc).join(', ') + ': the posts float. No base plates. Don’t weld plates on.</span></div>' : '';
 }
 function renderCur(){
+  if (!WELD && cur.items[cur.tab] && cur.items[cur.tab].cpFake){ var ci = cur.items.map(function(x){ return x.sh.name; }).indexOf('CUT SHEET'); if (ci >= 0) cur.tab = ci; }
   if (cutsGone(cur.items[cur.tab])){ var si = cur.items.map(function(x){ return x.sh.name; }).indexOf('SCREENS'); cur.tab = si >= 0 ? si : 0; }
   var it = cur.items[cur.tab];
   if (!it){ el('sheet').innerHTML = '<p class="empty" style="padding:24px;font-size:19px;font-weight:700">Nothing for the shop in this file. It has no cut sheet, post sheet or screen units the app can read. Ask Matt to check it.</p>'; return; }
@@ -3667,6 +3729,7 @@ function renderCur(){
   if (cur.f.hold) el('legend').innerHTML = '<span class="holdnote">' + LOCK + ' On hold: the office has this ready, but don’t start it yet. Look only, nothing ticks.</span>';
   else if (WELD && !WELD_BOXES) el('legend').innerHTML = '<span>This tablet is for looking: the small boxes show what the shop has cut and assembled. When the whole job is welded, sign off Welding complete.</span>';
   else if (WELD) el('legend').innerHTML = c.n ? '<span>Tap a rail’s Weld box when it’s welded. Tap again to undo. The small boxes show what the shop has cut and assembled.</span>' : '<span>Here to look at. Welds are ticked on the Welds tab.</span>';
+  else if (it.asmTab) el('legend').innerHTML = '<span>Tap a rail when it’s assembled. Tap again to undo.</span>';
   else el('legend').innerHTML = it.view ? '<span>' + (it.gates ? 'The gate as built, from the template. Nothing to tick here.' : 'Totals for the job. Nothing to tick here.') + '</span>' : (c.n ? '<span>Tap a box when it’s cut. Tap again to undo.</span>' : '');
   renderTabs();
 }
@@ -3756,6 +3819,7 @@ function openJob(f){
       }
       return shopSheets(book).then(function(items){
         items.forEach(function(it){ it.L = layout(book, it); });
+        if (!WELD) addAsmTab(items);
         if (f.remake){ items = items.filter(function(it){ return it.sh.name === 'CUT SHEET'; }); items.forEach(function(it){ remakeTrim(it.L, f.remake.tags); }); }
         var p = loadProg(f.id), tab0 = lsGet(UI + 'tab:' + f.id);
         var cutsTab = items.map(function(it){ return it.sh.name; }).indexOf('CUT SHEET');
@@ -3832,7 +3896,7 @@ function stageCard(st, all, rec){
 function renderFin(){
   var box = el('fin'), ci = cutItem(), it = cur.items[cur.tab];
   var mech = !ci && mechItems().length > 0, so = !ci && !mech && scrOnly(), gate = !ci && gateJob();
-  var onIt = ci ? it === ci : gate ? !!(it && it.sh.name === 'GATE CUTS') : so ? !!(it && /^(SCREENS|CUSTOM POST CUT)$/.test(it.sh.name)) : mech ? !!(it && /^MECH (CUTS|POSTS)$/.test(it.sh.name)) : !!(it && (SCREEN_RE.test(it.sh.name) || it.virt));   // mech jobs: under the Cuts and Posts tabs   // screen jobs: under the Screens and Posts tabs
+  var onIt = ci ? (it === ci || !!(it && it.asmTab)) : gate ? !!(it && it.sh.name === 'GATE CUTS') : so ? !!(it && /^(SCREENS|CUSTOM POST CUT)$/.test(it.sh.name)) : mech ? !!(it && /^MECH (CUTS|POSTS)$/.test(it.sh.name)) : !!(it && (SCREEN_RE.test(it.sh.name) || it.virt));   // mech jobs: under the Cuts and Posts tabs   // screen jobs: under the Screens and Posts tabs
   if ((!WELD && !onIt) || cur.f.remake){ box.hidden = true; return; }   // remakes clear themselves when every box is ticked   // the weld tablet shows its sign-off under every tab
   var h = '', when = function(rec){ var at = new Date(rec.at); return esc(rec.by) + ' · ' + esc(at.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })) + ', ' + esc(at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); };
   if (WELD){
