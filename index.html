@@ -1119,7 +1119,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.21.315', toastT = null;
+var VERSION = '12.21.325', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -3185,17 +3185,22 @@ function asmHtml(){
   if (ct && ct.L.hdr != null) ct.L.cols.forEach(function(c){ var t = String(ct.L.txt(ct.L.hdr, c) || '').trim(); if (/^left$/i.test(t)) lc = c; if (/^right$/i.test(t)) rc = c; });
   var cpF = cur.items.filter(function(x){ return x.cpFake; })[0], cpR = {}; if (cpF) customRails(cpF.sd).forEach(function(rl){ cpR[String(rl.tag)] = rl; });
   // same sort as the Cuts tab (Matt, 18 Dec): the bar is shared, so picking a sort here sorts Cuts too
+  // the Top rail and Channels cut columns, so Assembly shows the same cut lengths as the Cuts tab (Matt, 21 Dec)
+  var trc = null, chc = null; if (ct) Object.keys(ct.L.chk).forEach(function(k){ var hd = ct.L.chk[k].head, c = ct.L.chk[k].left; if (trc == null && /top rail/i.test(hd)) trc = c; if (chc == null && /channel/i.test(hd)) chc = c; });
+  // channel length without the count (they're almost always all the same in a rail); different lengths are all listed
+  var chLen = function(t){ var out = []; String(t || '').split(/[,;\n]+/).forEach(function(pt){ pt = pt.split(/·|hole/i)[0].replace(/^\s*\d+\s*[@x×]\s*/i, '').trim(); if (pt && out.indexOf(pt) < 0) out.push(pt); }); return out; };
   var so = ct ? cutSortRows(ct) : null; if (so) ks.sort(function(a, b){ var i = so.indexOf(a.r), j = so.indexOf(b.r); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j) || a.r - b.r; });
-  var h = '<table class="sheet asmtab"><tr class="sortrow"><td colspan="5">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Length</td><td class="c b">Assembled</td></tr>';
+  var h = '<table class="sheet asmtab"><tr class="sortrow"><td colspan="6">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Top rail</td><td class="c b">Channel</td><td class="c b">Assembled</td></tr>';
   ks.forEach(function(x, i){ var s2 = sec[x.tag] || {}, on = !!cur.done[x.key];
     var le = lc ? String(ct.L.txt(x.r, lc) || '').trim() : '', re = rc ? String(ct.L.txt(x.r, rc) || '').trim() : '';
     if (!le && !re){ le = s2.l || ''; re = s2.r || ''; }
+    var trv = trc != null ? String(ct.L.txt(x.r, trc) || '').trim() : '', chv = chc != null ? chLen(ct.L.txt(x.r, chc)) : [];
     // a number in Left/Right is a measurement the cut sheet gives for that end (a W wall gap, an F end's 1 3/4): show it with the rail's own end code (Matt, 18 Dec)
     var wl = function(t, code){ if (!(/^\d+(\.\d+)?$/.test(t) || /^\d+\s+\d+\/\d+$/.test(t) || /^\d+\/\d+$/.test(t))) return t; var cd = String(code || '').trim().toUpperCase(); return cd === 'W' ? 'Wall ' + fmt16(cpNum(t)) : (cd ? cd + ' ' : '') + fmt16(cpNum(t)); }; le = wl(le, s2.l); re = wl(re, s2.r);   // F ends: bracket code with the post setback, F 1 3/4 (Matt, 18 Dec)   // a wall end shows its gap (2.25)
-    h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (s2.len !== '' && s2.len != null ? measure(lenTxt(s2.len)) : '—') + '</td>' +
+    h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (trv ? measure(lenTxt(trv)) : '—') + '</td><td class="c b">' + (chv.length ? chv.map(function(v){ return measure(lenTxt(v)); }).join('<br>') : '—') + '</td>' +
       '<td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(x.key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Assembled">✓</span></td></tr>';
     // the custom posts box folds to one line once the rail is ticked assembled (Matt, 18 Dec); tap the line to open it again
-    if (cpR[x.tag]){ var rw = cpInlineRow(cpR[x.tag], 5, cur.done, true); if (on){ var n = cpR[x.tag].posts.length; rw = rw.replace('<div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(x.tag) + '</div>', '<details class="cpinw cpfold"><summary class="cpinh">Custom posts · rail ' + esc(x.tag) + ' · ' + n + ' post' + (n === 1 ? '' : 's') + '</summary>').replace('</table></div></td></tr>', '</table></details></td></tr>'); } h += rw; } });
+    if (cpR[x.tag]){ var rw = cpInlineRow(cpR[x.tag], 6, cur.done, true); if (on){ var n = cpR[x.tag].posts.length; rw = rw.replace('<div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(x.tag) + '</div>', '<details class="cpinw cpfold"><summary class="cpinh">Custom posts · rail ' + esc(x.tag) + ' · ' + n + ' post' + (n === 1 ? '' : 's') + '</summary>').replace('</table></div></td></tr>', '</table></details></td></tr>'); } h += rw; } });
   return h + '</table>';
 }
 // a rail's custom posts as a small table under its row on the Cuts tab: cut, blocks and bracket, ticked with the same keys as the Posts tab
