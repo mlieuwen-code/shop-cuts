@@ -1940,9 +1940,8 @@ function cutKeys(kind){
     var out = []; screenItems().forEach(function(si){ Object.keys(si.L.chk).forEach(function(k){ var asm = si.L.chk[k].head === 'Assembled'; if (asm === (kind === 'asm')) out.push(si.sh.name + '|c' + k); }); });
     return out;
   }
-  var pki = kind === 'asm' ? null : cur.items.filter(function(x){ return x.pickets; })[0];
-  return Object.keys(it.L.chk).filter(function(k){ var h = it.L.chk[k].head; return kind === 'asm' ? /rail tag/i.test(h) : /top rail|channel/i.test(h); }).map(function(k){ return it.sh.name + '|c' + k; })
-    .concat(pki ? Object.keys(pki.L.chk).map(function(k){ return 'PICKETS|c' + k; }) : []);
+  // pickets are tracked on their own tab and don't hold up Cutting complete
+  return Object.keys(it.L.chk).filter(function(k){ var h = it.L.chk[k].head; return kind === 'asm' ? /rail tag/i.test(h) : /top rail|channel/i.test(h); }).map(function(k){ return it.sh.name + '|c' + k; });
 }
 // welding: one box per rail tag on the Cut Sheet, kept by tag ('W|201.1') in the weld record
 function weldRows(it){
@@ -2092,7 +2091,7 @@ function asmHtml(){
     var le = lc ? String(ct.L.txt(x.r, lc) || '').trim() : '', re = rc ? String(ct.L.txt(x.r, rc) || '').trim() : '';
     if (!le && !re){ le = s2.l || ''; re = s2.r || ''; }
     // a number in Left/Right is a measurement the cut sheet gives for that end (a W wall gap, an F end's 1 3/4): show it with the rail's own end code (Matt, 18 Dec)
-    var wl = function(t, code){ if (!(/^\d+(\.\d+)?$/.test(t) || /^\d+\s+\d+\/\d+$/.test(t) || /^\d+\/\d+$/.test(t))) return t; var cd = String(code || '').trim().toUpperCase(); return cd === 'W' ? 'Wall ' + fmt16(cpNum(t)) : (cd || fmt16(cpNum(t))); }; le = wl(le, s2.l); re = wl(re, s2.r);   // F ends show their bracket code (F), not the 1 3/4 post setback (Matt, 18 Dec)   // a wall end shows its gap (2.25)
+    var wl = function(t, code){ if (!(/^\d+(\.\d+)?$/.test(t) || /^\d+\s+\d+\/\d+$/.test(t) || /^\d+\/\d+$/.test(t))) return t; var cd = String(code || '').trim().toUpperCase(); return cd === 'W' ? 'Wall ' + fmt16(cpNum(t)) : (cd ? cd + ' ' : '') + fmt16(cpNum(t)); }; le = wl(le, s2.l); re = wl(re, s2.r);   // F ends: bracket code with the post setback, F 1 3/4 (Matt, 18 Dec)   // a wall end shows its gap (2.25)
     h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (s2.len !== '' && s2.len != null ? measure(lenTxt(s2.len)) : '—') + '</td>' +
       '<td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(x.key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Assembled">✓</span></td></tr>';
     // the custom posts box folds to one line once the rail is ticked assembled (Matt, 18 Dec); tap the line to open it again
