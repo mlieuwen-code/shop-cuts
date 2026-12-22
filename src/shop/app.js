@@ -2089,8 +2089,15 @@ function asmHtml(){
   var trc = null, chc = null; if (ct) Object.keys(ct.L.chk).forEach(function(k){ var hd = ct.L.chk[k].head, c = ct.L.chk[k].left; if (trc == null && /top rail/i.test(hd)) trc = c; if (chc == null && /channel/i.test(hd)) chc = c; });
   // channel length without the count (they're almost always all the same in a rail); different lengths are all listed
   var chLen = function(t){ var out = []; String(t || '').split(/[,;\n]+/).forEach(function(pt){ pt = pt.split(/·|hole/i)[0].replace(/^\s*\d+\s*[@x×]\s*/i, '').trim(); if (pt && out.indexOf(pt) < 0) out.push(pt); }); return out; };
+  // red text notes on the cut sheet show on Assembly too (Matt, 22 Dec): above the table, or under the rail when the note is on that rail's row
+  var redTop = [], redRail = {}, railRow = {}; ks.forEach(function(x){ railRow[x.r] = 1; });
+  if (ct && ct.sd && cur.book) Object.keys(ct.sd.cells).sort(function(a, b){ var p = a.split(':'), q = b.split(':'); return p[0] - q[0] || p[1] - q[1]; }).forEach(function(k){
+    var cell = ct.sd.cells[k], xf = cell && cur.book.st.xfs[cell.s], f = xf && cur.book.st.fonts[xf.font], m = f && /^FF([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i.exec(f.rgb || '');
+    if (!m || parseInt(m[1], 16) < 0x99 || parseInt(m[2], 16) > 0x60 || parseInt(m[3], 16) > 0x60) return;
+    var t = String(show(cur.book, cell) || '').trim(), r = +k.split(':')[0]; if (!/[a-z]{3}/i.test(t)) return;
+    if (railRow[r]) (redRail[r] = redRail[r] || []).push(t); else redTop.push(t); });
   var so = ct ? cutSortRows(ct) : null; if (so) ks.sort(function(a, b){ var i = so.indexOf(a.r), j = so.indexOf(b.r); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j) || a.r - b.r; });
-  var h = '<table class="sheet asmtab"><tr class="sortrow"><td colspan="6">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Top rail</td><td class="c b">Channel</td><td class="c b">Assembled</td></tr>';
+  var h = redTop.map(function(t){ return '<div class="asmnote">' + esc(t) + '</div>'; }).join('') + '<table class="sheet asmtab"><tr class="sortrow"><td colspan="6">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Top rail</td><td class="c b">Channel</td><td class="c b">Assembled</td></tr>';
   ks.forEach(function(x, i){ var s2 = sec[x.tag] || {}, on = !!cur.done[x.key];
     var le = lc ? String(ct.L.txt(x.r, lc) || '').trim() : '', re = rc ? String(ct.L.txt(x.r, rc) || '').trim() : '';
     if (!le && !re){ le = s2.l || ''; re = s2.r || ''; }
@@ -2099,6 +2106,7 @@ function asmHtml(){
     var wl = function(t, code){ if (!(/^\d+(\.\d+)?$/.test(t) || /^\d+\s+\d+\/\d+$/.test(t) || /^\d+\/\d+$/.test(t))) return t; var cd = String(code || '').trim().toUpperCase(); return cd === 'W' ? 'Wall ' + fmt16(cpNum(t)) : (cd ? cd + ' ' : '') + fmt16(cpNum(t)); }; le = wl(le, s2.l); re = wl(re, s2.r);   // F ends: bracket code with the post setback, F 1 3/4 (Matt, 18 Dec)   // a wall end shows its gap (2.25)
     h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (trv ? measure(lenTxt(trv)) : '—') + '</td><td class="c b">' + (chv.length ? chv.map(function(v){ return measure(lenTxt(v)); }).join('<br>') : '—') + '</td>' +
       '<td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(x.key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Assembled">✓</span></td></tr>';
+    if (redRail[x.r]) h += '<tr class="asmrn"><td colspan="6">' + redRail[x.r].map(esc).join('<br>') + '</td></tr>';
     // the custom posts box folds to one line once the rail is ticked assembled (Matt, 18 Dec); tap the line to open it again
     if (cpR[x.tag]){ var rw = cpInlineRow(cpR[x.tag], 6, cur.done, true); if (on){ var n = cpR[x.tag].posts.length; rw = rw.replace('<div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(x.tag) + '</div>', '<details class="cpinw cpfold"><summary class="cpinh">Custom posts · rail ' + esc(x.tag) + ' · ' + n + ' post' + (n === 1 ? '' : 's') + '</summary>').replace('</table></div></td></tr>', '</table></details></td></tr>'); } h += rw; } });
   return h + '</table>';
