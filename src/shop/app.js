@@ -720,11 +720,11 @@ function loadList(){
   apiNew('fablist2', 'fablist', {}).then(function(r){
     listFresh = true; if (typeof partsFrom === 'function') partsFrom(r); if (typeof msgFrom === 'function') msgFrom(r); jobs = r.files || []; doneJobs = r.done || null; if (Array.isArray(r.hold)){ holdJobs = r.hold; lsSet('shop-hold', holdJobs); } if (Array.isArray(r.pdfs)){ pdfJobs = r.pdfs; lsSet('shop-pdfs', pdfJobs); } if (r.notes && typeof r.notes === 'object'){ jobNotes = r.notes; lsSet('shop-notes', jobNotes); } if (Array.isArray(r.prio)){ prio = r.prio; lsSet('shop-prio', prio); } if (Array.isArray(r.order)){ jorder = r.order; lsSet('shop-order', jorder); } if (Array.isArray(r.remakes)){ remakes = r.remakes; lsSet('shop-remakes', remakes); } applyPrio(); kvSet('list', jobs); if (doneJobs) kvSet('donelist', doneJobs);
     renderList(false); if (!el('mgr').hidden) renderMgr(); msg(''); prefetch(); pullAll(); flushPending();
-    if (refreshAsked){ refreshAsked = false; toast('✓ Up to date · version ' + VERSION); }
+    if (refreshAsked){ refreshAsked = false; reloadBtn(2); toast('✓ Up to date · version ' + VERSION); }
     // forget files that are neither in Ready to Fab nor completed in the last 50 days
     fileKeys().then(function(ks){ var keep = {}; jobs.concat(completedList(), lateCand(), holdJobs, pdfJobs).forEach(function(f){ keep[f.id] = 1; }); ks.forEach(function(id){ if (!keep[id]) fileDel(id); }); });
   }, function(e){
-    if (refreshAsked){ refreshAsked = false; toast('No signal, so this is the list from last time.'); }
+    if (refreshAsked){ refreshAsked = false; reloadBtn(0); toast('No signal, so this is the list from last time.'); }
     if (e.code === 'pin') return askPin(e.message === 'wrong PIN' ? 'That PIN didn’t work. Try again.' : 'Enter the crew PIN once on this tablet.', loadList);
     if (!jobs.length) el('jobs').innerHTML = '<div class="empty">Couldn’t reach Drive (' + esc(e.message || 'no signal') + '). Jobs opened before are still on this tablet once the list has loaded once.</div>';
     else renderList(true);
@@ -732,7 +732,13 @@ function loadList(){
 }
 el('jobs').addEventListener('click', function(e){ if (e.target.closest('[data-act="donetoggle"]')){ lsSet(UI + 'done-open', lsGet(UI + 'done-open') === 1 ? 0 : 1); return renderList(false); } var rb = e.target.closest('[data-rm]'); if (rb) return openJob(remakeJob(remakes[+rb.getAttribute('data-rm')])); var b = e.target.closest('[data-k]'); if (b) return openJob(jobs[+b.getAttribute('data-k')]); var wj = e.target.closest('[data-w]'); if (wj) return openJob(shownW[+wj.getAttribute('data-w')]); var pf = e.target.closest('[data-pdf]'); if (pf) return openPdf(pdfJobs[+pf.getAttribute('data-pdf')]); var h = e.target.closest('[data-h]'); if (h) return openJob(Object.assign({}, holdJobs[+h.getAttribute('data-h')], { hold: 1 })); var d = e.target.closest('[data-d]'); if (d) openJob(shownDone[+d.getAttribute('data-d')]); });
 // Refresh list: also checks for a newer version of the app (if one arrives, the app reloads and says so)
+// the button shows it was tapped (Matt, 22 Dec): spins with Refreshing… until the list is back, then ✓ Updated for a moment
+var reloadT = null;
+function reloadBtn(st){ var b = el('reload'); clearTimeout(reloadT); b.classList.toggle('busy', st === 1); b.classList.toggle('okd', st === 2); b.disabled = st === 1;
+  b.innerHTML = st === 1 ? '<span class="spin" aria-hidden="true"></span>Refreshing…' : st === 2 ? '✓ Updated' : 'Refresh list';
+  if (st === 2) reloadT = setTimeout(function(){ reloadBtn(0); }, 2500); }
 el('reload').onclick = function(){
+  if (refreshAsked) return; reloadBtn(1);
   refreshAsked = true; updAsked = true; loadList();
   if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(reg){ if (reg) reg.update().catch(function(){}); });
 };
@@ -1319,6 +1325,11 @@ function pkTabHtml(item, done){
 function picketTab(book, list){
   var inSh = book.sheets.filter(function(s){ return s.name === 'INPUT'; })[0], enSh = book.sheets.filter(function(s){ return s.name === 'ENGINE'; })[0];
   if (!inSh || !enSh || !list.some(function(x){ return x.sh.name === 'CUT SHEET'; })) return list;
+  // T-Top rail has no pickets to cut (Matt, 22 Dec): the cut sheet's header says Top rail · T-Top
+  var cs = list.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0], tTop = false;
+  if (cs && cs.sd) for (var tr = 1; tr <= 10 && !tTop; tr++) for (var tc = 1; tc <= 14; tc++){ if (!/^top rail$/i.test(String(cellVal(cs.sd, tr, tc) || '').trim())) continue;
+    for (var tc2 = tc + 1; tc2 <= tc + 4; tc2++){ var tv = String(cellVal(cs.sd, tr, tc2) || '').trim(); if (tv){ tTop = /^t[\s-]*top\b/i.test(tv); break; } } break; }
+  if (tTop) return list;
   return Promise.all([parseSheet(book, inSh), parseSheet(book, enSh)]).then(function(ps){
     var ins = ps[0], en = ps[1], v = function(sd, r, c){ var x = cellVal(sd, r, c); return x == null ? '' : x; }, blk = null;
     for (var r = 1; r <= 30 && blk == null; r++) if (/^block height/i.test(String(v(ins, r, 1)).trim())){ var ov = cpNum(v(ins, r, 4)); blk = ov > 0 ? ov : cpNum(v(ins, r, 2)); }
