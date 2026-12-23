@@ -2094,6 +2094,10 @@ function asmHtml(){
   // what each end gets, in the cut sheet's own words (Open, Cap, Cor, InCor, Joint…), from its Left and Right columns (Matt, 18 Dec)
   var ct = ks.length ? ks[0].it : null, lc = null, rc = null;
   if (ct && ct.L.hdr != null) ct.L.cols.forEach(function(c){ var t = String(ct.L.txt(ct.L.hdr, c) || '').trim(); if (/^left$/i.test(t)) lc = c; if (/^right$/i.test(t)) rc = c; });
+  // Left / Right show the post on each end (DFL, SFR, CJ…) from the cut sheet's L Post / R Post columns (Matt, 23 Dec); no post shows the end in grey
+  var lpc = null, rpc = null; if (ct && ct.L.hdr != null) ct.L.cols.forEach(function(c){ var t = String(ct.L.txt(ct.L.hdr, c) || '').trim(); if (/^l(eft)?\.?\s*post$/i.test(t)) lpc = c; if (/^r(ight)?\.?\s*post$/i.test(t)) rpc = c; });
+  // the job's colour, from the cut sheet header (Colour · Carbon Black)
+  var colour = ''; if (ct && ct.sd) for (var cr = 1; cr <= (ct.L.hdr || 10) && !colour; cr++) for (var cc = 1; cc <= 14; cc++){ if (!/^colou?r$/i.test(String(cellVal(ct.sd, cr, cc) || '').trim())) continue; for (var cc2 = cc + 1; cc2 <= cc + 4; cc2++){ var cv0 = String(cellVal(ct.sd, cr, cc2) || '').trim(); if (cv0){ colour = cv0; break; } } break; }
   var cpF = cur.items.filter(function(x){ return x.cpFake; })[0], cpR = {}; if (cpF) customRails(cpF.sd).forEach(function(rl){ cpR[String(rl.tag)] = rl; });
   // same sort as the Cuts tab (Matt, 18 Dec): the bar is shared, so picking a sort here sorts Cuts too
   // the Top rail and Channels cut columns, so Assembly shows the same cut lengths as the Cuts tab (Matt, 21 Dec)
@@ -2108,14 +2112,16 @@ function asmHtml(){
     var t = String(show(cur.book, cell) || '').trim(), r = +k.split(':')[0]; if (!/[a-z]{3}/i.test(t)) return;
     if (railRow[r]) (redRail[r] = redRail[r] || []).push(t); else redTop.push(t); });
   var so = ct ? cutSortRows(ct) : null; if (so) ks.sort(function(a, b){ var i = so.indexOf(a.r), j = so.indexOf(b.r); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j) || a.r - b.r; });
-  var h = redTop.map(function(t){ return '<div class="asmnote">' + esc(t) + '</div>'; }).join('') + '<table class="sheet asmtab"><tr class="sortrow"><td colspan="6">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">Left</td><td class="c b">Right</td><td class="c b">Top rail</td><td class="c b">Channel</td><td class="c b">Assembled</td></tr>';
+  var h = (colour ? '<div class="asmcol">Colour <b>' + esc(colour) + '</b></div>' : '') + redTop.map(function(t){ return '<div class="asmnote">' + esc(t) + '</div>'; }).join('') + '<table class="sheet asmtab"><tr class="sortrow"><td colspan="6">' + sortBarHtml() + '</td></tr><tr class="hdr"><td class="c b">Rail</td><td class="c b">' + (lpc != null ? 'Left post' : 'Left') + '</td><td class="c b">' + (rpc != null ? 'Right post' : 'Right') + '</td><td class="c b">Top rail</td><td class="c b">Channel</td><td class="c b">Assembled</td></tr>';
   ks.forEach(function(x, i){ var s2 = sec[x.tag] || {}, on = !!cur.done[x.key];
     var le = lc ? String(ct.L.txt(x.r, lc) || '').trim() : '', re = rc ? String(ct.L.txt(x.r, rc) || '').trim() : '';
     if (!le && !re){ le = s2.l || ''; re = s2.r || ''; }
     var trv = trc != null ? String(ct.L.txt(x.r, trc) || '').trim() : '', chv = chc != null ? chLen(ct.L.txt(x.r, chc)) : [];
     // a number in Left/Right is a measurement the cut sheet gives for that end (a W wall gap, an F end's 1 3/4): show it with the rail's own end code (Matt, 18 Dec)
+    var postCell = function(pc, endTxt){ if (pc == null) return esc(endTxt || '—'); var v = String(ct.L.txt(x.r, pc) || '').trim(); if (/^see custom/i.test(v)) v = 'Custom';
+      if (v && v !== '—' && v !== '-') return esc(v); return '<span class="asmnop">No post' + (endTxt ? ' · ' + esc(endTxt) : '') + '</span>'; };
     var wl = function(t, code){ if (!(/^\d+(\.\d+)?$/.test(t) || /^\d+\s+\d+\/\d+$/.test(t) || /^\d+\/\d+$/.test(t))) return t; var cd = String(code || '').trim().toUpperCase(); return cd === 'W' ? 'Wall ' + fmt16(cpNum(t)) : (cd ? cd + ' ' : '') + fmt16(cpNum(t)); }; le = wl(le, s2.l); re = wl(re, s2.r);   // F ends: bracket code with the post setback, F 1 3/4 (Matt, 18 Dec)   // a wall end shows its gap (2.25)
-    h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + esc(le || '—') + '</td><td class="c b">' + esc(re || '—') + '</td><td class="c b">' + (trv ? measure(lenTxt(trv)) : '—') + '</td><td class="c b">' + (chv.length ? chv.map(function(v){ return measure(lenTxt(v)); }).join('<br>') : '—') + '</td>' +
+    h += '<tr' + (i % 2 ? ' class="alt"' : '') + '><td class="c b asmtag">' + esc(x.tag) + '</td><td class="c b">' + postCell(lpc, le) + '</td><td class="c b">' + postCell(rpc, re) + '</td><td class="c b">' + (trv ? measure(lenTxt(trv)) : '—') + '</td><td class="c b">' + (chv.length ? chv.map(function(v){ return measure(lenTxt(v)); }).join('<br>') : '—') + '</td>' +
       '<td class="chk' + (on ? ' on' : '') + '" data-key="' + esc(x.key) + '"><span class="box" role="checkbox" aria-checked="' + on + '" aria-label="Assembled">✓</span></td></tr>';
     if (redRail[x.r]) h += '<tr class="asmrn"><td colspan="6">' + redRail[x.r].map(esc).join('<br>') + '</td></tr>';
     // the custom posts box folds to one line once the rail is ticked assembled (Matt, 18 Dec); tap the line to open it again
