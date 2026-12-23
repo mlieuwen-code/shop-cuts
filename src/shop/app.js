@@ -2205,14 +2205,20 @@ function renderSheet(book, item, done){
       sorted = true;
     }
   }
+  // Posts tab: custom post cutting goes right under post cutting, custom blocking under blocking, custom bracketing under bracketing
+  var cpP = sh.name === 'POST SHEET' && !item.fence ? customPostRows(L.cols.length) : null, cpK = '';
+  var cpKind = function(t){ return /block/i.test(t) ? 'block' : /bracket/i.test(t) ? 'bracket' : /cut/i.test(t) ? 'cut' : ''; };
+  var cpOut = function(){ if (cpP && cpK && cpP[cpK]){ h += cpP[cpK]; cpP[cpK] = ''; } };
   order.forEach(function(r){
+    if (cpP){ var t0 = String(L.txt(r, L.cols[0]) || '');
+      if (/^custom posts$/i.test(t0.trim())) return;
+      if (/^\d+\s*[·.\-]\s*[A-Za-z]/.test(t0)){ cpOut(); cpK = cpKind(t0); } }
     if ((scr || L.fence) && r < L.hdr) return;   // privacy screens: the top block is shown as the summary above the table
     if (isCut && !sorted && L.hdr != null && r > L.hdr){
       var tg = L.txt(r, L.cols[0]), un = /^\S+\.\d+$/.test(tg) ? unitOf(tg) : null;
       if (un && un !== lastUnit){ h += layoutRow(un, NC); lastUnit = un; }
     }
     if (L.scrRow && L.scrRow[r]){ h += '<tr class="scrrail">' + (wcol ? '<td></td>' : '') + '<td class="c b scrtag">' + esc(L.txt(r, L.cols[0])) + '</td><td colspan="' + (L.cols.length - 1) + '" class="scrnote"><b>SCREEN</b> · cut on the Screens tab, posts on the Custom posts tab</td></tr>'; return; }
-    if (sh.name === 'POST SHEET' && !item.fence && /^custom posts$/i.test(L.txt(r, L.cols[0]))){ var cpr = customPostRows(L.cols.length); if (cpr){ h += cpr; return; } }
     var rc = L.cols.filter(function(c){ return L.chk[r + ':' + c] && !L.chk[r + ':' + c].opt; });
     var main = L.vchk ? [] : rc.filter(function(c){ return /top rail|channel/i.test(L.chk[r + ':' + c].head); });
     var need = (main.length ? main : rc).map(function(c){ return pre + 'c' + r + ':' + c; });
@@ -2276,6 +2282,7 @@ function renderSheet(book, item, done){
     if (tapBox) h += L.rowTap[r] ? '<td class="chk' + (rowDone ? ' on' : '') + '" data-key="' + pre + 'r' + r + '"><span class="box" role="checkbox" aria-checked="' + !!rowDone + '" aria-label="Cut">✓</span></td>' : r === L.hdr ? '<td class="c b">✓</td>' : '<td></td>';
     h += '</tr>';
   });
+  if (cpP){ cpOut(); h += (cpP.cut || '') + (cpP.block || '') + (cpP.bracket || ''); }   // any part whose section the sheet doesn't have
   if (sorted && unitsInOrder.length){
     // collapsed under one tick box while sorted
     var on = !!cur.showLays;
@@ -2342,7 +2349,7 @@ function cutLine(tag){
   }
   return null;
 }
-// Posts tab: the custom posts listed at the bottom like the other sections (cut lengths, then blocks), ticked on the Custom posts tab
+// Posts tab: the custom posts, each part right after the sheet's own section (cutting, blocking, bracketing), ticked on the Custom posts tab
 function customPostRows(NC){
   var it = cur && cur.items.filter(function(x){ return x.sh.name === 'CUSTOM POST CUT'; })[0]; if (!it) return null;
   var P = []; customRails(it.sd).forEach(function(rl){ rl.posts.forEach(function(p){ P.push(Object.assign({ rail: rl.tag }, p)); }); });
@@ -2363,11 +2370,14 @@ function customPostRows(NC){
   var row = function(g, i, val, c){ var z = i % 2 ? ' style="background:#FFF2CC"' : '', done = g.ps.every(function(p){ var k = key(p, c); return k && cur.done[k]; });
     return '<tr class="cprow data' + (done ? ' rowdone' : '') + '"' + z + '><td class="c b cptype">' + esc(g.p.type || 'Post') + '<small>' + esc((g.rails.length > 1 ? 'Rails ' : 'Rail ') + g.rails.join(', ')) + '</small></td><td class="num c b">' + g.n + '</td>' + box(g, c) + tail(val) + '</tr>'; };
   var sec = function(t){ return '<tr class="sechead"><td class="c">' + t + '</td><td class="c"></td><td class="c"></td>' + tail('<span class="cpnote">Also ticks on the Custom posts tab</span>') + '</tr>'; };
-  var h = sec('4 · CUSTOM POSTS') + head('Post type', 'Cut length') + group(function(p){ return p.type + '|' + p.cut; }).map(function(g, i){ return row(g, i, '<b>' + measure(g.p.cut ? fmt16(g.p.cut) : '—') + '</b>', 5); }).join('');
-  h += sec('5 · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
-  if (fas) h += sec('6 · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label; }).map(function(g, i){ var b = fasBracket(g.p.type);
+  var parts = {};
+  parts.cut = sec('1b · CUSTOM POST CUTTING') + head('Post type', 'Cut length') + group(function(p){ return p.type + '|' + p.cut; }).map(function(g, i){ return row(g, i, '<b>' + measure(g.p.cut ? fmt16(g.p.cut) : '—') + '</b>', 5); }).join('');
+  var h = sec('2b · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
+  parts.block = h; h = '';
+  if (fas) h += sec('3b · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label; }).map(function(g, i){ var b = fasBracket(g.p.type);
     return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>', 10); }).join('');
-  return h;
+  parts.bracket = h;
+  return parts;
 }
 // fascia brackets by post code (SPEC_EndTypes bracket_family, Fascia): df double flange, sf single flange, fc FC 5x3 angle flange.
 // 3x2 posts and FC angles are WELD-ON; the standard 2" bracket is screw-on.
@@ -2663,7 +2673,7 @@ function postCounts(it, keys){
     var n = sc.qc > 0 ? cpNum(T(r, sc.qc)) : 1; if (sc.qc > 0 && !(n > 0)) return; if (!(n > 0)) n = 1;   // Qty 0 rows aren't posts
     sc.tot += n; if (cur.done[it.sh.name + '|c' + k]) sc.dn += n; });
   var list = Object.keys(secs).map(function(h){ return secs[h]; }).filter(function(sc){ return sc.tot > 0; }).sort(function(a, b){ return a.h - b.h; });
-  // custom posts (sections 4 · 5 · 6 on this tab tick the Custom posts tab's boxes): one post per row there, done when all its boxes are ticked
+  // custom posts (sections 1b · 2b · 3b on this tab tick the Custom posts tab's boxes): one post per row there, done when all its boxes are ticked
   var cpI = cur.items.filter(function(x){ return x.cpFake; })[0], cpN = 0, cpD = 0;
   if (cpI){ var rows = {}; Object.keys(cpI.L.chk).forEach(function(k){ var r = k.split(':')[0]; (rows[r] = rows[r] || []).push(cpI.sh.name + '|c' + k); });
     Object.keys(rows).forEach(function(r){ cpN++; if (rows[r].every(function(k){ return cur.done[k]; })) cpD++; }); }
