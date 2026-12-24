@@ -967,7 +967,7 @@ function customFake(sd, fas){
     rl.posts.forEach(function(p, i){ R++; var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
       put(1, p.n, o); put(2, p.pos, o); put(3, p.type, o); put(4, len(p.cut), o); put(5, '', { css: z }); put(6, len(p.bl), o); put(7, len(p.br), o); put(8, '', { css: z });
       if (p.bl2 || p.br2){ fake.cells[R + ':6'].v = len(p.bl) + (p.bl2 ? '\n2nd ' + len(p.bl2) : ''); fake.cells[R + ':7'].v = len(p.br) + (p.br2 ? '\n2nd ' + len(p.br2) : ''); fake.cells[R + ':6'].cls = fake.cells[R + ':7'].cls = 'cpblk2'; }
-      if (fas){ put(9, fasBracket(p.type).label + (p.bkTop ? ' · top ' + fmtIn(p.bkTop) + ' down' : ''), Object.assign({}, o, { cls: 'cpbrcell', bk: p.bkTop || 0 })); put(10, '', { css: z }); } });
+      if (fas){ put(9, fasBracket(p.type).label + (p.so ? ' · ' + fmtIn(p.so) + ' standoff' : '') + (p.bkTop ? ' · top ' + fmtIn(p.bkTop) + ' down' : ''), Object.assign({}, o, { cls: 'cpbrcell', bk: p.bkTop || 0, so: p.so || 0 })); put(10, '', { css: z }); } });
   });
   fake.maxR = R;
   return fake;
@@ -2171,7 +2171,7 @@ function cpInlineRow(rl, nc, done, look){
   var side = function(a, b){ if (!a && !b) return '<span class="blkno">—</span>'; return '<div class="blkc">' + (a ? '<div>' + measure(fmt16(a)) + '</div>' : '<div><span class="blkno">—</span></div>') + (b ? '<div class="b2"><small>2nd</small>' + measure(fmt16(b)) + '</div>' : '') + '</div>'; };
   var h = '<tr class="cpin"><td colspan="' + nc + '"><div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(rl.tag) + '</div><table class="cpint"><tr><th>Post</th><th>Type</th><th>Post cut</th>' + (look ? '' : '<th>✓</th>') + '<th>Left block</th><th>Right block</th>' + (look ? '' : '<th>✓</th>') + (fas ? '<th>Bracket</th>' + (look ? '' : '<th>✓</th>') : '') + '</tr>';
   rl.posts.forEach(function(p){ h += '<tr><td><b>' + esc(p.n) + '</b><small>' + esc(p.pos) + '</small></td><td><b>' + esc(p.type) + '</b></td><td><b>' + (p.cut ? measure(fmt16(p.cut)) : '—') + '</b></td>' + box(cp + p.row + ':5') +
-    '<td>' + side(p.bl, p.bl2) + '</td><td>' + side(p.br, p.br2) + '</td>' + box(cp + p.row + ':8') + (fas ? '<td><b>' + esc(fasBracket(p.type).label + (p.bkTop ? ' · top ' + fmtIn(p.bkTop) + ' down' : '')) + '</b></td>' + box(cp + p.row + ':10') : '') + '</tr>'; });
+    '<td>' + side(p.bl, p.bl2) + '</td><td>' + side(p.br, p.br2) + '</td>' + box(cp + p.row + ':8') + (fas ? '<td><b>' + esc(fasBracket(p.type).label + (p.so ? ' · ' + fmtIn(p.so) + ' standoff' : '') + (p.bkTop ? ' · top ' + fmtIn(p.bkTop) + ' down' : '')) + '</b></td>' + box(cp + p.row + ':10') : '') + '</tr>'; });
   return h + '</table></div></td></tr>';
 }
 function renderSheet(book, item, done){
@@ -2348,7 +2348,7 @@ function renderSheet(book, item, done){
   // a privacy screen rail's custom posts: listed under the screens table (the Custom posts tab is gone in Shop Cuts)
   if (!WELD && item.railScr && cur){ var cpF2 = cur.items.filter(function(x){ return x.cpFake; })[0], scT2 = (cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0] || {}).scrTags || [];
     if (cpF2){ var ins = customRails(cpF2.sd).filter(function(rl){ return scT2.indexOf(String(rl.tag)) >= 0; }).map(function(rl){ return cpInlineRow(rl, 1, done); }).join(''); if (ins) h += '</table><table class="cpwrap">' + ins; } }
-  return h + '</table>' + (kinds && kinds.length ? '<div class="scrbelow">' + screenDiagram(kinds) + '</div>' : '') + (cps.length ? '<div class="cpbelow">' + cps.map(customDiagram).join('') + '</div>' : '');
+  return h + '</table>' + ((kinds && kinds.length) || cps.length ? '<button type="button" class="diagtog"></button>' : '') + (kinds && kinds.length ? '<div class="scrbelow">' + screenDiagram(kinds) + '</div>' : '') + (cps.length ? '<div class="cpbelow">' + cps.map(customDiagram).join('') + '</div>' : '');
 }
 
 // ---------- custom posts: a side view of each custom rail, drawn from CUSTOM POST CUT + the rail's CUT SHEET line ----------
@@ -2367,7 +2367,7 @@ function customRails(sd){
     if (m){ rails.push({ tag: m[1], posts: [] }); continue; }
     if (/^post\s*\d+/i.test(a) && rails.length) rails[rails.length - 1].posts.push({
       row: r, n: a, pos: String(get(r, 'position') || ''), type: String(get(r, 'type') || '').trim(), mount: String(get(r, 'mount') || '').trim(),
-      cut: cpNum(get(r, 'post cut')), bkTop: cpNum(get(r, 'bracket from top')) || (col.bracket && sd.cells && sd.cells[r + ':' + col.bracket] && sd.cells[r + ':' + col.bracket].bk) || 0, bl: blk1(get(r, 'block l'))[0], br: blk1(get(r, 'block r'))[0], bl2: cpNum(get(r, '2nd block l')) || blk1(get(r, 'block l'))[1], br2: cpNum(get(r, '2nd block r')) || blk1(get(r, 'block r'))[1]
+      cut: cpNum(get(r, 'post cut')), so: cpNum(get(r, 'standoff')) || (col.bracket && sd.cells && sd.cells[r + ':' + col.bracket] && sd.cells[r + ':' + col.bracket].so) || 0, bkTop: cpNum(get(r, 'bracket from top')) || (col.bracket && sd.cells && sd.cells[r + ':' + col.bracket] && sd.cells[r + ':' + col.bracket].bk) || 0, bl: blk1(get(r, 'block l'))[0], br: blk1(get(r, 'block r'))[0], bl2: cpNum(get(r, '2nd block l')) || blk1(get(r, 'block l'))[1], br2: cpNum(get(r, '2nd block r')) || blk1(get(r, 'block r'))[1]
     });
   }
   // a 3x2 privacy screen: its two end posts are 3x2 (the mids stay 2x2), so their type reads "3x2 DFL" etc.
@@ -2415,8 +2415,8 @@ function customPostRows(NC){
   parts.cut = sec('1b · CUSTOM POST CUTTING') + head('Post type', 'Cut length') + group(function(p){ return p.type + '|' + p.cut; }).map(function(g, i){ return row(g, i, '<b>' + measure(g.p.cut ? fmt16(g.p.cut) : '—') + '</b>', 5); }).join('');
   var h = sec('2b · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
   parts.block = h; h = '';
-  if (fas) h += sec('3b · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label + '|' + (p.bkTop || ''); }).map(function(g, i){ var b = fasBracket(g.p.type);
-    return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>' + (g.p.bkTop ? '<small class="cpbktop">top ' + esc(fmtIn(g.p.bkTop)) + ' down from the post top</small>' : ''), 10); }).join('');
+  if (fas) h += sec('3b · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label + '|' + (p.so || '') + '|' + (p.bkTop || ''); }).map(function(g, i){ var b = fasBracket(g.p.type);
+    return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>' + (b.fam !== 'none' && cpSo(g.p) ? '<small class="cpso' + (g.p.so ? '' : ' cpsojob') + '">' + esc(cpSo(g.p)) + '</small>' : '') + (g.p.bkTop ? '<small class="cpbktop">top ' + esc(fmtIn(g.p.bkTop)) + ' down from the post top</small>' : ''), 10); }).join('');
   parts.bracket = h;
   return parts;
 }
@@ -2430,6 +2430,8 @@ function postInfo(re){
   return '';
 }
 // a weld-on job (POST SHEET Method WELD-ON, e.g. a 2" standoff: L 2x3 angles): its custom posts are welded too, not screwed (Elijah Float End Run, 24 Dec)
+// a custom post's standoff: its own from the Standoff column, else the job's (POST SHEET Standoff) (Matt, 24 Dec)
+function cpSo(p){ var j = cpNum(postInfo(/^standoff:?$/i)); return p.so ? fmtIn(p.so) + ' standoff' : j ? fmtIn(j) + ' standoff (job)' : ''; }
 function jobWeld(){ return /weld-?on/i.test(String(postInfo(/^method$/i))); }
 function fasBracket(type){
   var k = String(type || '').toUpperCase().replace(/-[LR]$/, '').replace(/\s+/g, ''), fam = FAS_BR[k] || (/M$/.test(k) ? 'df' : 'df');
@@ -2468,6 +2470,11 @@ function cutInfo(re){
     for (var c2 = c + 1; c2 <= c + 5; c2++){ var x = cellVal(it.sd, r, c2); if (x != null && String(x).trim() !== '') return x; } }
   return '';
 }
+// "Hide diagrams": a button above the drawings under a sheet hides them on this tablet, tap again to show (Matt, 24 Dec)
+function diagApply(){ var off = false; try { off = localStorage.getItem(UI + 'nodiag') === '1'; } catch (e) {} document.body.classList.toggle('nodiag', off); }
+document.addEventListener('click', function(e){ var b = e.target && e.target.closest && e.target.closest('.diagtog'); if (!b) return; var off = !document.body.classList.contains('nodiag');
+  try { localStorage.setItem(UI + 'nodiag', off ? '1' : '0'); } catch (x) {} diagApply(); });
+diagApply();
 function customDiagram(rail){
   var ctI = cur && cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0], scrRail = !!(ctI && ctI.scrTags && ctI.scrTags.indexOf(String(rail.tag)) >= 0);
   var P = rail.posts, ln = cutLine(rail.tag) || { ch: [], left: '', right: '' }, ink = '#0F1E29', mut = '#5B6B78', s = 8, pw = 2 * s;
