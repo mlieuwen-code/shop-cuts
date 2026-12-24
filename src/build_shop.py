@@ -4,7 +4,7 @@ jszip='\n'.join(src[111:124])
 jszip += '\n<script>\n' + open('deps/html-to-image.js', encoding='utf-8').read().split('//# sourceMappingURL')[0] + '\n</script>'   # screenshots for Ask Matt
 D='shop/'; O='out/shop-app/'; os.makedirs(O, exist_ok=True)
 WEBAPP='https://script.google.com/macros/s/AKfycbzfJwNBkDvCyr3_mzOfKA5q_bELUvgF2WyBoN8fEH86KNsbvvuhpJL575SkwAcsx3zj0A/exec'
-head=open(D+'head.html').read(); body=open(D+'body.html').read(); _ap=open(D+'app.js').read().rstrip(); assert _ap.endswith('})();'); app=(_ap[:-5] + open(D+'parts.js').read() + '\n' + open(D+'msgs.js').read() + '\n' + open(D+'motion.js').read() + '\n})();\n').replace('__WEBAPP__', WEBAPP)   # small parts module goes inside the app's scope
+head=open(D+'head.html').read(); body=open(D+'body.html').read(); _ap=open(D+'app.js').read().rstrip(); assert _ap.endswith('})();'); app=(_ap[:-5].replace('// ---------- start ----------', open(D+'save.js').read() + '\n// ---------- start ----------') + open(D+'parts.js').read() + '\n' + open(D+'msgs.js').read() + '\n' + open(D+'motion.js').read() + '\n})();\n').replace('__WEBAPP__', WEBAPP)   # small parts module goes inside the app's scope
 # the bird's-eye layout drawing, shared with the field app (read-only here)
 _fa=open('live/app.js').read()
 _h=_fa[_fa.index('var JOINT_CODES'):_fa.index('function layoutSvg(u){')]
@@ -63,7 +63,7 @@ open(O+'app.webmanifest','w').write(json.dumps({"id":"/shop-cuts/?app=shopcuts2"
 sw=open('deps/sw-shop.js').read().replace('VERSION', ver)
 open(O+'sw.js','w').write(sw)
 import shutil
-for _i in ('icon-192.png','icon-512.png','ra-icon-180.png','ra-icon-192.png','ra-icon-512.png'): shutil.copy('deps/'+_i, O+_i)
+for _i in ('icon-192.png','icon-512.png','ra-icon-180.png','ra-icon-192.png','ra-icon-512.png','pdf.min.js','pdf.worker.min.js'): shutil.copy('deps/'+_i, O+_i)
 # See it in 3D: the Railing 3D Builder (same page Shop Welds uses, made by shop-welds/tools/make3d.py) served at 3d/
 os.makedirs(O+'3d', exist_ok=True); shutil.copy('deps/3d.html', O+'3d/index.html')
 print('shop built', ver, len(html))
@@ -74,6 +74,22 @@ var FAB_FOLDER = '1VjSZ_HSrvG_Jae4s2dxy_z0dJt8CwE1g';
 var mcpP = null;
 function getMcp(){ if (!mcpP) mcpP = (window.claude && window.claude.use) ? window.claude.use('mcp').catch(function(){ return null; }) : Promise.resolve(null); return mcpP; }
 function getPin(){ return 'preview'; }
+// a pretend backend kept on this device, and a switch that plays a Wi-Fi outage, so saving can be tried here
+var pvOff = false;
+function pvServer(action, extra){
+  if (pvOff) return new Promise(function(ok, bad){ setTimeout(function(){ bad({ code: 'offline', message: 'no signal' }); }, 400); });
+  var S = lsGet('pv-server') || {};
+  if (action === 'progget') return new Promise(function(ok){ setTimeout(function(){ ok({ ok: true, prog: (lsGet('pv-server') || {})[extra.id] || null }); pvShow(); }, 300); });
+  if (action === 'progset'){ if (extra.prog.length > 8500) return Promise.reject({ code: 'script', message: 'Progress too large' }); S[extra.id] = extra.prog; lsSet('pv-server', S); setTimeout(pvShow, 50); return Promise.resolve({ ok: true }); }
+  if (action === 'weldremakes') return Promise.resolve({ ok: true, remakes: lsGet('pv-remakes') || [], gone: [] });
+  if (action === 'remakeset'){ lsSet('pv-remakes', extra.remakes); return Promise.resolve({ ok: true, remakes: extra.remakes }); }
+  return null;
+}
+function pvShow(){ var b = el('pvbar'); if (!b) return; var S = lsGet('pv-server') || {}, n = 0; Object.keys(S).forEach(function(k){ n += Object.keys(decodeProg(JSON.parse(S[k])).done).length; });
+  b.innerHTML = '<b>Preview</b> Pretend Wi-Fi is <b>' + (pvOff ? 'OFF' : 'ON') + '</b> <button type="button">Turn it ' + (pvOff ? 'on' : 'off') + '</button> <span>Checks the other tablets can see: <b>' + n + '</b></span>';
+  b.querySelector('button').onclick = function(){ pvOff = !pvOff; pvShow(); if (pvOff) netDown(); else saveSoon(300); }; }
+(function(){ var b = document.createElement('div'); b.id = 'pvbar'; b.style.cssText = 'background:#FFF2CC;color:#1B1400;padding:8px 16px;font-size:16px;font-weight:700;display:flex;gap:12px;align-items:center;flex-wrap:wrap'; document.body.insertBefore(b, document.body.firstChild);
+  var st = document.createElement('style'); st.textContent = '#pvbar button{min-height:40px;padding:0 16px;border-radius:10px;border:2px solid #1B1400;background:#fff;font:inherit;font-weight:900;cursor:pointer}'; document.head.appendChild(st); setTimeout(pvShow, 0); })();
 function driveMsg(e){
   var c = e && e.code;
   if (c === 'needs_reauth') return 'Google Drive needs reconnecting in claude.ai Settings → Connectors';
@@ -84,8 +100,7 @@ function driveMsg(e){
   return (e && e.message) || 'no connection';
 }
 function api(action, extra){
-  if (action === 'progget') return Promise.resolve({ ok: true, prog: null });   // preview keeps ticks on this device only
-  if (action === 'progset') return Promise.resolve({ ok: true });
+  var pv = pvServer(action, extra); if (pv) return pv;   // preview: a pretend backend on this device, with a Wi-Fi switch
   if (action === 'complete' || action === 'uncomplete') return Promise.resolve({ ok: true, preview: true });
   if (action === 'prioset') return Promise.resolve({ ok: true, prio: extra.prio });
   if (action === 'noteset') return Promise.resolve({ ok: true });   // preview keeps notes on this device only
@@ -97,7 +112,6 @@ function api(action, extra){
   if (action === 'msgadd'){ var mid = Math.random().toString(36).slice(2, 10), mm = shopMsgs.concat([{ id: mid, by: extra.by, from: extra.from, job: extra.job, jobName: extra.jobName, tab: extra.tab, text: extra.text, at: Date.now(), shot: extra.img ? mid : '', thumb: extra.thumb || '' }]); if (extra.img) window.__shots = Object.assign(window.__shots || {}, { [mid]: extra.img }); return Promise.resolve({ ok: true, id: mid, msgs: mm, mailed: false }); }
   if (action === 'msgimg') return Promise.resolve({ ok: true, img: (window.__shots || {})[extra.id] || '' });
   if (action === 'msgdel') return Promise.resolve({ ok: true, msgs: shopMsgs.filter(function(m){ return m.id !== extra.id; }) });
-  if (action === 'remakeset') return Promise.resolve({ ok: true, remakes: extra.remakes });   // preview keeps the priority on this device only
   return getMcp().then(function(mcp){
     if (!mcp) throw { code: 'nomcp', message: 'Google Drive isn’t available in this view' };
     if (action === 'fablist') return mcp.callTool('Google Drive', 'search_files', { query: "parentId = '" + FAB_FOLDER + "' and trashed = false", excludeContentSnippets: true, pageSize: 100 }, { cache: false }).then(function(r){
@@ -135,6 +149,7 @@ for _o, _n in (("if (!/[?&]embed=1/.test(location.search)) return;", ""),
                ("if (e.origin !== location.origin || !e.data || e.data.type !== 'sw3d') return;", "if (!e.data || e.data.type !== 'sw3d' || e.source !== parent) return;")):
     assert _v3.count(_o) == 1, _o; _v3 = _v3.replace(_o, _n)
 open(D+'shop-artifact-3d.html', 'w', encoding='utf-8').write(_v3)
+art_override += "\nPDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';\n"
 art_override += "\nV3D_SRC = '3d/index.html';\n"
 i = a2.rstrip().rfind('})();'); a2 = a2[:i] + art_override + a2[i:]
 open(D+'shop-artifact.html','w',encoding='utf-8').write(head+body+jszip+'\n<script>\n'+a2+'\n</script>\n')
