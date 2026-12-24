@@ -967,7 +967,7 @@ function customFake(sd, fas){
     rl.posts.forEach(function(p, i){ R++; var z = i % 2 ? YEL : 'background:#fff;', o = { c: 1, b: 1, css: z };
       put(1, p.n, o); put(2, p.pos, o); put(3, p.type, o); put(4, len(p.cut), o); put(5, '', { css: z }); put(6, len(p.bl), o); put(7, len(p.br), o); put(8, '', { css: z });
       if (p.bl2 || p.br2){ fake.cells[R + ':6'].v = len(p.bl) + (p.bl2 ? '\n2nd ' + len(p.bl2) : ''); fake.cells[R + ':7'].v = len(p.br) + (p.br2 ? '\n2nd ' + len(p.br2) : ''); fake.cells[R + ':6'].cls = fake.cells[R + ':7'].cls = 'cpblk2'; }
-      if (fas){ put(9, fasBracket(p.type).label, Object.assign({}, o, { cls: 'cpbrcell' })); put(10, '', { css: z }); } });
+      if (fas){ put(9, fasBracket(p.type).label + (p.bkTop ? ' · top ' + fmtIn(p.bkTop) + ' down' : ''), Object.assign({}, o, { cls: 'cpbrcell', bk: p.bkTop || 0 })); put(10, '', { css: z }); } });
   });
   fake.maxR = R;
   return fake;
@@ -2171,7 +2171,7 @@ function cpInlineRow(rl, nc, done, look){
   var side = function(a, b){ if (!a && !b) return '<span class="blkno">—</span>'; return '<div class="blkc">' + (a ? '<div>' + measure(fmt16(a)) + '</div>' : '<div><span class="blkno">—</span></div>') + (b ? '<div class="b2"><small>2nd</small>' + measure(fmt16(b)) + '</div>' : '') + '</div>'; };
   var h = '<tr class="cpin"><td colspan="' + nc + '"><div class="cpinw"><div class="cpinh">Custom posts · rail ' + esc(rl.tag) + '</div><table class="cpint"><tr><th>Post</th><th>Type</th><th>Post cut</th>' + (look ? '' : '<th>✓</th>') + '<th>Left block</th><th>Right block</th>' + (look ? '' : '<th>✓</th>') + (fas ? '<th>Bracket</th>' + (look ? '' : '<th>✓</th>') : '') + '</tr>';
   rl.posts.forEach(function(p){ h += '<tr><td><b>' + esc(p.n) + '</b><small>' + esc(p.pos) + '</small></td><td><b>' + esc(p.type) + '</b></td><td><b>' + (p.cut ? measure(fmt16(p.cut)) : '—') + '</b></td>' + box(cp + p.row + ':5') +
-    '<td>' + side(p.bl, p.bl2) + '</td><td>' + side(p.br, p.br2) + '</td>' + box(cp + p.row + ':8') + (fas ? '<td><b>' + esc(fasBracket(p.type).label) + '</b></td>' + box(cp + p.row + ':10') : '') + '</tr>'; });
+    '<td>' + side(p.bl, p.bl2) + '</td><td>' + side(p.br, p.br2) + '</td>' + box(cp + p.row + ':8') + (fas ? '<td><b>' + esc(fasBracket(p.type).label + (p.bkTop ? ' · top ' + fmtIn(p.bkTop) + ' down' : '')) + '</b></td>' + box(cp + p.row + ':10') : '') + '</tr>'; });
   return h + '</table></div></td></tr>';
 }
 function renderSheet(book, item, done){
@@ -2367,7 +2367,7 @@ function customRails(sd){
     if (m){ rails.push({ tag: m[1], posts: [] }); continue; }
     if (/^post\s*\d+/i.test(a) && rails.length) rails[rails.length - 1].posts.push({
       row: r, n: a, pos: String(get(r, 'position') || ''), type: String(get(r, 'type') || '').trim(), mount: String(get(r, 'mount') || '').trim(),
-      cut: cpNum(get(r, 'post cut')), bl: blk1(get(r, 'block l'))[0], br: blk1(get(r, 'block r'))[0], bl2: cpNum(get(r, '2nd block l')) || blk1(get(r, 'block l'))[1], br2: cpNum(get(r, '2nd block r')) || blk1(get(r, 'block r'))[1]
+      cut: cpNum(get(r, 'post cut')), bkTop: cpNum(get(r, 'bracket from top')) || (col.bracket && sd.cells && sd.cells[r + ':' + col.bracket] && sd.cells[r + ':' + col.bracket].bk) || 0, bl: blk1(get(r, 'block l'))[0], br: blk1(get(r, 'block r'))[0], bl2: cpNum(get(r, '2nd block l')) || blk1(get(r, 'block l'))[1], br2: cpNum(get(r, '2nd block r')) || blk1(get(r, 'block r'))[1]
     });
   }
   // a 3x2 privacy screen: its two end posts are 3x2 (the mids stay 2x2), so their type reads "3x2 DFL" etc.
@@ -2415,8 +2415,8 @@ function customPostRows(NC){
   parts.cut = sec('1b · CUSTOM POST CUTTING') + head('Post type', 'Cut length') + group(function(p){ return p.type + '|' + p.cut; }).map(function(g, i){ return row(g, i, '<b>' + measure(g.p.cut ? fmt16(g.p.cut) : '—') + '</b>', 5); }).join('');
   var h = sec('2b · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
   parts.block = h; h = '';
-  if (fas) h += sec('3b · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label; }).map(function(g, i){ var b = fasBracket(g.p.type);
-    return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>', 10); }).join('');
+  if (fas) h += sec('3b · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type).label + '|' + (p.bkTop || ''); }).map(function(g, i){ var b = fasBracket(g.p.type);
+    return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>' + (g.p.bkTop ? '<small class="cpbktop">top ' + esc(fmtIn(g.p.bkTop)) + ' down from the post top</small>' : ''), 10); }).join('');
   parts.bracket = h;
   return parts;
 }
@@ -2547,7 +2547,7 @@ function customDiagram(rail){
     o += '<rect x="' + x + '" y="' + yT + '" width="' + pw + '" height="' + (cut * s) + '" fill="' + (p.ghost ? '#8D9BA7' : ink) + '"/>';
     if (fas && !fl){ // fascia bracket, 5" tall, its top bh up from the post bottom: double flange (both sides), single flange (channel side),
       // or an FC 5x3 angle on a fascia end (one 3" leg along the fascia toward the channel; the other leg wraps the corner). Weld-on ones show a weld line.
-      var bt = (jobPH && !p.bkTop ? yT + (Math.min(jobPH, cut) - bhT) * s : yb - bhT * s), hr = .22 * s, bk = fasBracket(p.type), inw = i === 0 ? 1 : i === P.length - 1 ? -1 : 1;
+      var bt = (p.bkTop ? yT + p.bkTop * s : jobPH ? yT + (Math.min(jobPH, cut) - bhT) * s : yb - bhT * s), hr = .22 * s, bk = fasBracket(p.type), inw = i === 0 ? 1 : i === P.length - 1 ? -1 : 1;
       var flg = function(fx, fw){ return '<rect x="' + fx + '" y="' + bt + '" width="' + fw + '" height="' + (BR * s) + '" rx="2" fill="#8A9BA8" stroke="#5B6B78" stroke-width="1.5"/>' + [.5, 4.5].map(function(hy){ return '<circle cx="' + (fx + fw / 2) + '" cy="' + (bt + hy * s) + '" r="' + hr + '" fill="#fff" stroke="#3B4A56"/>'; }).join(''); };
       var sides = bk.fam === 'df' ? [-1, 1] : [inw], fw = (bk.fam === 'fc' ? 3 : 1.41) * s;
       sides.forEach(function(sd0){ o += flg(sd0 < 0 ? x - fw : x + pw, fw); if (bk.weld) o += '<line x1="' + (sd0 < 0 ? x : x + pw) + '" y1="' + (bt + 2) + '" x2="' + (sd0 < 0 ? x : x + pw) + '" y2="' + (bt + BR * s - 2) + '" stroke="#E8590C" stroke-width="3" stroke-dasharray="3 2"/>'; });
