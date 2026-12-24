@@ -95,7 +95,11 @@ function msgAlertNew(){
   try { var A = window.AudioContext || window.webkitAudioContext, ac = msgAlertNew.ac || (msgAlertNew.ac = new A()); [880, 1320].forEach(function(f, i){ var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.18; o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.17); }); } catch (e) {}
 }
 function msgFrom(r){ if (msgOpenPending && r && Array.isArray(r.files)){ msgOpenPending = false; setTimeout(msgOpen, 60); }
-  if (r && Array.isArray(r.msgs)){ shopMsgs = r.msgs; lsSet('shop-msgs', shopMsgs.slice(-120)); msgBadge(); msgAlertNew(); if (el('msgs') && !el('msgs').hidden){ lsSet('shop-msg-seen', Date.now()); msgBadge(); if (!msgBusy) msgRender(); } } }
+  if (r && Array.isArray(r.msgs)){ shopMsgs = r.msgs; lsSet('shop-msgs', shopMsgs.slice(-120)); msgBadge(); msgAlertNew(); if (el('msgs') && !el('msgs').hidden){ lsSet('shop-msg-seen', Date.now()); msgBadge(); if (!msgBusy) msgRefresh(); } } }
+// new messages arriving while someone is typing: the text, the cursor and the keyboard stay
+function msgRefresh(){ var t = el('msgText'), f = t && document.activeElement === t, a = t && t.selectionStart, y = window.scrollY, sg = shopMsgs.map(function(m){ return m.id; }).join(); if (t && sg === msgSig) return; msgSig = sg; msgRender();
+  if (f){ t = el('msgText'); t.focus(); try { t.setSelectionRange(a, a); } catch (e) {} window.scrollTo(0, y); } }
+var msgSig = '';
 function msgPull(){ return api('msgs').then(msgFrom, function(){}); }
 var msgBack = null;
 function msgOpen(){ if (el('msgAlert')) el('msgAlert').hidden = true; document.body.classList.remove('mtuck'); msgNoTuck = Date.now() + 700;

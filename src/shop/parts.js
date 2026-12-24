@@ -39,7 +39,7 @@ var shopParts = lsGet('shop-parts') || [], partsQty = {}, partsWho = '', partsBu
 })();
 function partsOpen(){ ['list', 'job', 'mgr', 'msgs'].forEach(function(id){ if (el(id)) el(id).hidden = true; }); el('parts').hidden = false; window.scrollTo(0, 0); partsRender(); partsPull(); }
 function partsClose(){ el('parts').hidden = true; el('list').hidden = false; window.scrollTo(0, 0); renderList(false); }
-function partsFrom(r){ if (r && Array.isArray(r.parts)){ shopParts = r.parts; lsSet('shop-parts', shopParts); partsBadge(); if (el('parts') && !el('parts').hidden && !partsBusy) partsRender(); } }
+function partsFrom(r){ if (r && Array.isArray(r.parts)){ shopParts = r.parts; lsSet('shop-parts', shopParts); partsBadge(); if (el('parts') && !el('parts').hidden && !partsBusy && !(document.activeElement && document.activeElement.closest('#partsNote,#partsJob'))) partsRender(); } }
 function partsPull(){ return api('parts').then(partsFrom, function(){}); }
 function partsOpenList(){ return shopParts.filter(function(p){ return !p.done; }); }
 function partsBadge(){ var bd = el('partsBadge'); if (!bd) return;

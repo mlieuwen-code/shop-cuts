@@ -22,8 +22,12 @@ function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replac
 var VERSION = '__BUILD__', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
-function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+var lsMem = {};   // kept in memory when the tablet's storage is full (ticks also have a copy in the database: save.js)
+function lsGet(k){ if (k in lsMem) return JSON.parse(lsMem[k]); try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function lsSet(k, v){ var j = JSON.stringify(v);
+  try { localStorage.setItem(k, j); delete lsMem[k]; return; } catch (e) {}
+  // full: message pictures are the big thing in there and come back from the backend, so they make room
+  try { if (k !== 'shop-msgs') localStorage.removeItem('shop-msgs'); localStorage.setItem(k, j); delete lsMem[k]; } catch (e) { lsMem[k] = j; } }
 
 // ---------- tablet storage for job files (so jobs open with no signal) ----------
 var dbp = null;
@@ -133,7 +137,7 @@ var prioLive = [];
 function prioNum(id){ var i = prioLive.indexOf(id); return i < 0 ? Infinity : i; }
 function applyPrio(){ jobs.sort(function(a, b){ var ra = prioRank(a.id), rb = prioRank(b.id); return ra !== rb ? (ra < rb ? -1 : 1) : b.updated - a.updated; }); }
 // newer backend actions first; if Apps Script hasn't been redeployed yet, fall back to the old ones
-function apiNew(a2, a1, extra){ return api(a2, extra).catch(function(e){ if (e && /unknown request|not available/i.test(e.message || '')) return api(a1, extra); throw e; }); }
+function apiNew(a2, a1, extra){ return pApi(a2, extra, 45000).catch(function(e){ if (e && /unknown request|not available/i.test(e.message || '')) return pApi(a1, extra, 45000); throw e; }); }
 function ring(p){
   var r = 26, c = 2 * Math.PI * r, d = Math.max(0, Math.min(1, p)) * c;
   return '<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" fill="none" stroke="#E4EBF2" stroke-width="8"/>' +
@@ -179,7 +183,7 @@ function jobStatus(s){
 function pdfBtn(f, k, have, pr){
   var on = have.indexOf(f.id) >= 0, q = lsGet('pdfsum:' + f.id), p = q && q.total ? q.done / q.total : 0;
   return '<button type="button" class="job pdfjob' + (q && q.total && q.done >= q.total ? ' done' : '') + '" data-pdf="' + k + '">' + ring(p) + '<span class="t"><b>' + (pr != null && pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + esc(f.name.replace(/\.pdf$/i, '')) + '</b>' +
-    '<span class="s">' + (q && q.total ? (q.done || !q.job ? q.done + ' of ' + q.total + ' ticked' : 'Not started') : pdfIsJob(f) ? 'Not started' : 'Cut list') + ' · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) + (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span>' + noteLine(f.id) + '</span>' + (q && q.tag ? cntHtml(q.tag) : '') + '</button>';
+    '<span class="s">' + unsentTag(f.id) + (q && q.total ? (q.done || !q.job ? q.done + ' of ' + q.total + ' ticked' : 'Not started') : pdfIsJob(f) ? 'Not started' : 'Cut list') + ' · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) + (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span>' + noteLine(f.id) + '</span>' + (q && q.tag ? cntHtml(q.tag) : '') + '</button>';
 }
 // stair sheets sit in the job list like any job (In progress or Not started); other PDF cut lists keep their own card
 function pdfIsJob(f){ var q = lsGet('pdfsum:' + f.id); return !!(q && q.job) || /\bstairs?\b/i.test(f.name); }
@@ -192,12 +196,12 @@ function pdfCard(have){
   return '<div class="prcard pdfcard"><div class="prhead"><span class="prflame" aria-hidden="true">' + PDF_ICON + '</span>Cut lists</div>' + list + '</div>';
 }
 var PDF_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-4px"><path d="M6 2h8l5 5v15H6z" fill="currentColor"/><path d="M14 2v5h5" fill="none" stroke="#fff" stroke-width="1.6"/></svg>';
-var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+var PDFJS = '';   // the PDF viewer (pdf.js 3.11.174) sits beside the app, so PDFs open with no signal from day one
 function pdfLib(){
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   return new Promise(function(ok, no){ var sc = document.createElement('script'); sc.src = PDFJS + 'pdf.min.js';
     sc.onload = function(){ try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(window.pdfjsLib); } catch (e) { no(e); } };
-    sc.onerror = function(){ no(new Error('the PDF viewer needs signal the first time')); }; document.head.appendChild(sc); });
+    sc.onerror = function(){ no(new Error('the PDF viewer didn’t load, tap Refresh list with signal and try again')); }; document.head.appendChild(sc); });
 }
 function openPdf(f){
   if (!f) return;
@@ -300,9 +304,10 @@ function pdfRender(){
 // quiet: change the tick only (several in a row); pdfToggle(null) then saves, redraws and shares them
 function pdfToggle(k, quiet){
   var v = el('pdfv'), t = nowSec(), st2 = pdfCur.st; st2.un = st2.un || {};
+  if (k != null) t = after(st2, k);
   if (k != null){ if (st2.done[k]){ delete st2.done[k]; st2.un[k] = t; } else { st2.done[k] = t; delete st2.un[k]; } }
   if (quiet) return;
-  st2.t = Date.now(); lsSet(progKey(pdfCur.f.id), encodeProg(st2)); var y = v.scrollTop; pdfRender(); v.scrollTop = y;
+  st2.t = Date.now(); st2.name = pdfCur.f.name; lsSet(progKey(pdfCur.f.id), encodeProg(st2)); markUnsent(progKey(pdfCur.f.id), pdfCur.f.id, pdfCur.f.name); var y = v.scrollTop; pdfRender(); v.scrollTop = y;
   clearTimeout(pdfTimer); pdfTimer = setTimeout(pdfSync, 800);
 }
 // ---- Stair sheets: a PDF with, for each stair, a drawing page and a cut list page (TOP RAIL / POSTS / CHANNEL / PICKETS tables).
@@ -439,18 +444,18 @@ function stairRender(v, box){
 }
 // the stair's Welded box: kept with Shop Welds' ticks for this PDF (id + '.w'), so both apps show the same
 function stairWeld(i){
-  var k = 'SW' + i, t = nowSec(), st = pdfCur.wst; st.un = st.un || {};
+  var k = 'SW' + i, st = pdfCur.wst, t = after(st, k); st.un = st.un || {};
   if (st.done[k]){ delete st.done[k]; st.un[k] = t; } else { st.done[k] = t; delete st.un[k]; }
-  st.t = Date.now(); lsSet(progKey(wId(pdfCur.f.id)), encodeProg(st)); var v = el('pdfv'), y = v.scrollTop; pdfRender(); v.scrollTop = y;
+  st.t = Date.now(); st.name = pdfCur.f.name; lsSet(progKey(wId(pdfCur.f.id)), encodeProg(st)); markUnsent(progKey(wId(pdfCur.f.id)), wId(pdfCur.f.id), pdfCur.f.name); var v = el('pdfv'), y = v.scrollTop; pdfRender(); v.scrollTop = y;
   clearTimeout(stairWT); stairWT = setTimeout(stairWSync, 800);
 }
 var stairWT = null;
 function stairWSync(){
-  if (!pdfCur || !pdfCur.stair) return; var P = pdfCur, id = wId(P.f.id), enc = function(x){ return JSON.stringify(encodeProg(x)); };
-  api('progget', { id: id }).then(function(r){ if (pdfCur !== P) return;
-    var m = mergeProg(Object.assign({ tl: [], tla: [] }, P.wst), decodeProg(r.prog ? JSON.parse(r.prog) : null)), mJ = enc(m);
-    if (mJ !== enc(P.wst)){ P.wst = m; lsSet(progKey(id), encodeProg(m)); var v = el('pdfv'), y = v ? v.scrollTop : 0; pdfRender(); if (v) v.scrollTop = y; }
-    if (mJ !== r.prog) return api('progset', { id: id, prog: mJ }); }).catch(function(){});
+  if (!pdfCur || !pdfCur.stair) return; var P = pdfCur, id = wId(P.f.id);
+  pApi('progget', { id: id }).then(function(r){ if (pdfCur !== P) return;
+    var m = mergeProg(Object.assign({ tl: [], tla: [] }, P.wst), decodeProg(r.prog ? JSON.parse(r.prog) : null));
+    if (recSig(m) !== recSig(P.wst)){ P.wst = m; lsSet(progKey(id), encodeProg(m)); var v = el('pdfv'), y = v ? v.scrollTop : 0; pdfRender(); if (v) v.scrollTop = y; }
+    }).catch(function(){});
 }
 // full screen picture of a page: pinch or the buttons to zoom, drag to move, double-tap to zoom in / back to fit
 function pdfZoom(src, label){
@@ -576,14 +581,15 @@ function miterRender(v, box){
 }
 // ticks shared between tablets the same way as a job's: merged box by box, the latest change wins
 function pdfSync(){
-  if (!pdfCur) return; var id = pdfCur.f.id, enc = function(x){ return JSON.stringify(encodeProg(x)); };
-  api('progget', { id: id }).then(function(r){
+  if (!pdfCur) return; var id = pdfCur.f.id;
+  pApi('progget', { id: id }).then(function(r){
     if (!pdfCur || pdfCur.f.id !== id) return;
-    var remote = decodeProg(r.prog ? JSON.parse(r.prog) : null), mine = pdfCur.st, m = mergeProg(Object.assign({ tl: [], tla: [] }, mine), remote), mJ = enc(m);
-    if (mJ !== enc(mine)){ pdfCur.st = m; lsSet(progKey(id), encodeProg(m)); var v = el('pdfv'), y = v ? v.scrollTop : 0; pdfRender(); if (v) v.scrollTop = y; }
-    if (mJ !== enc(remote)) return api('progset', { id: id, prog: mJ });
+    var remote = decodeProg(r.prog ? JSON.parse(r.prog) : null), mine = pdfCur.st, m = mergeProg(Object.assign({ tl: [], tla: [] }, mine), remote);
+    if (recSig(m) !== recSig(mine)){ pdfCur.st = m; lsSet(progKey(id), encodeProg(m)); var v = el('pdfv'), y = v ? v.scrollTop : 0; pdfRender(); if (v) v.scrollTop = y; }
   }).catch(function(){});
 }
+// an open PDF checks for the other tablets' ticks every 30 seconds, like an open job
+setInterval(function(){ var v = el('pdfv'); if (pdfCur && v && !v.hidden && !document.hidden){ pdfSync(); stairWSync(); } }, 30000);
 // On hold: jobs the office has ready (Ready To Fab / On Hold) but doesn't want started yet. They open to look at, with no ticking.
 function holdCard(have){
   if (WELD || !holdJobs.length) return '';
@@ -618,7 +624,7 @@ function renderList(cached){
       var info = lsGet('shop-info:' + f.id), tag = info && info.u === f.updated ? info.label : '';
       var pr = prioNum(f.id);
       return '<button type="button" class="job' + (p >= 1 || (s && s.fin) ? ' done' : '') + '" data-k="' + k + '">' + ring(p) + '<span class="t"><b>' + (pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + esc(f.name.replace(/\.xls[xm]$/i, '')) + '</b>' +
-        '<span class="s">' + jobStatus(s) + ' · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) +
+        '<span class="s">' + unsentTag(f.id) + jobStatus(s) + ' · saved ' + esc(new Date(f.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })) +
         (on ? ' · <span class="offline">✓ on tablet</span>' : '') + '</span>' + noteLine(f.id) + '</span>' + cntHtml(tag) + '</button>';
     });
     // Priority card (office's rush order), then In progress (most done first), then the rest, newest first
@@ -629,7 +635,7 @@ function renderList(cached){
     var rmCard = function(rm, i){
       var f = remakeJob(rm), s = lsGet(SUM + f.id), p = s && s.total ? s.done / s.total : 0, pr = prioNum(f.id);
       return '<button type="button" class="job rmjob" data-rm="' + i + '">' + ring(p) + '<span class="t"><b>' + (pr < Infinity ? '<span class="pri">#' + (pr + 1) + '</span>' : '') + '<span class="rmtag">' + esc(rm.tags.join(', ')) + '</span>' + esc(rm.name.replace(/\.xls[xm]$/i, '')) + '</b>' +
-        '<span class="s">' + (s && s.total ? s.done + ' of ' + s.total + ' ticked' : 'Not started') + (rm.note ? ' · <span class="rmnote">' + esc(rm.note) + '</span>' : '') + '</span></span></button>';
+        '<span class="s">' + unsentTag(f.id) + (s && s.total ? s.done + ' of ' + s.total + ' ticked' : 'Not started') + (rm.note ? ' · <span class="rmnote">' + esc(rm.note) + '</span>' : '') + '</span></span></button>';
     };
     var rmc = remakes.map(function(rm, i){ return prioRank('rm' + rm.id) < Infinity ? '' : rmCard(rm, i); }).join('');
     // the Priority card in the office's order: jobs and remakes mixed
@@ -742,12 +748,14 @@ var listFresh = false;   // once the backend has answered, the copy saved on the
 function loadList(){
   kvGet('list').then(function(l){ kvGet('donelist').then(function(d){ if (listFresh) return; if (d && !doneJobs) doneJobs = d; if (l && !jobs.length){ jobs = l; renderList(true); } }); });
   apiNew('fablist2', 'fablist', {}).then(function(r){
-    listFresh = true; if (typeof partsFrom === 'function') partsFrom(r); if (typeof msgFrom === 'function') msgFrom(r); jobs = r.files || []; doneJobs = r.done || null; if (Array.isArray(r.hold)){ holdJobs = r.hold; lsSet('shop-hold', holdJobs); } if (Array.isArray(r.pdfs)){ pdfJobs = r.pdfs; lsSet('shop-pdfs', pdfJobs); } if (r.notes && typeof r.notes === 'object'){ jobNotes = r.notes; lsSet('shop-notes', jobNotes); } if (Array.isArray(r.prio)){ prio = r.prio; lsSet('shop-prio', prio); } if (Array.isArray(r.order)){ jorder = r.order; lsSet('shop-order', jorder); } if (Array.isArray(r.remakes)){ remakes = r.remakes; lsSet('shop-remakes', remakes); } applyPrio(); kvSet('list', jobs); if (doneJobs) kvSet('donelist', doneJobs);
+    netUp(); listFresh = true; if (typeof partsFrom === 'function') partsFrom(r); if (typeof msgFrom === 'function') msgFrom(r); jobs = r.files || []; doneJobs = r.done || null; if (Array.isArray(r.hold)){ holdJobs = r.hold; lsSet('shop-hold', holdJobs); } if (Array.isArray(r.pdfs)){ pdfJobs = r.pdfs; lsSet('shop-pdfs', pdfJobs); } if (r.notes && typeof r.notes === 'object'){ jobNotes = r.notes; lsSet('shop-notes', jobNotes); } if (Array.isArray(r.prio)){ prio = r.prio; lsSet('shop-prio', prio); } if (Array.isArray(r.order)){ jorder = r.order; lsSet('shop-order', jorder); } if (Array.isArray(r.remakes)){ remakes = rmApply(r.remakes); lsSet('shop-remakes', remakes); } applyPrio(); kvSet('list', jobs); if (doneJobs) kvSet('donelist', doneJobs);
     renderList(false); if (!el('mgr').hidden) renderMgr(); msg(''); prefetch(); pullAll(); flushPending();
     if (refreshAsked){ refreshAsked = false; reloadBtn(2); toast('✓ Up to date · version ' + VERSION); }
     // forget files that are neither in Ready to Fab nor completed in the last 50 days
     fileKeys().then(function(ks){ var keep = {}; jobs.concat(completedList(), lateCand(), holdJobs, pdfJobs).forEach(function(f){ keep[f.id] = 1; }); ks.forEach(function(id){ if (!keep[id]) fileDel(id); }); });
   }, function(e){
+    if (!e.code) e = { code: 'offline', message: 'no signal' };
+    if (e.code === 'offline') netDown();
     if (refreshAsked){ refreshAsked = false; reloadBtn(0); toast('No signal, so this is the list from last time.'); }
     if (e.code === 'pin') return askPin(e.message === 'wrong PIN' ? 'That PIN didn’t work. Try again.' : 'Enter the crew PIN once on this tablet.', loadList);
     if (!jobs.length) el('jobs').innerHTML = '<div class="empty">Couldn’t reach Drive (' + esc(e.message || 'no signal') + '). Jobs opened before are still on this tablet once the list has loaded once.</div>';
@@ -1875,11 +1883,13 @@ function remakeTrim(L, tags){
   Object.keys(L.rowTap || {}).forEach(function(r){ if (!keep(+r)) delete L.rowTap[r]; });
 }
 function remakeDone(rm){
-  var next = remakes.filter(function(x){ return x.id !== rm.id; }); if (next.length === remakes.length) return;
-  remakes = next; lsSet('shop-remakes', remakes);
-  toast('✓ Remake ' + rm.tags.join(', ') + ' done');
-  api('remakeset', { remakes: next }).catch(function(){});
-  if (prio.indexOf('rm' + rm.id) >= 0){ prio = prio.filter(function(id){ return id !== 'rm' + rm.id; }); lsSet('shop-prio', prio); api('prioset', { prio: prio }).catch(function(){}); }
+  if (!remakes.some(function(x){ return x.id === rm.id; })) return;
+  var before = remakes, last = cur && cur.lastKey, d = rmDone(); d[rm.id] = Date.now(); lsSet('shop-rm-done', d);
+  remakes = rmApply(remakes); lsSet('shop-remakes', remakes);
+  // a few seconds to take back a wrong last tap before it leaves the other tablets
+  toastUndo('✓ Remake ' + rm.tags.join(', ') + ' done', function(){
+    var q = rmDone(); delete q[rm.id]; lsSet('shop-rm-done', q); remakes = before; lsSet('shop-remakes', remakes);
+    if (cur && cur.f.id === 'rm' + rm.id && last){ setTick(last, false); saveProg(); renderCur(); } else renderList(false); });
 }
 function unitOf(tag){ return String(tag == null ? '' : tag).trim().replace(/\.\d+$/, ''); }
 function readUnits(sd){
@@ -2556,7 +2566,7 @@ var KEYS_SHORT = [['CUT SHEET|c', 'C'], ['POST SHEET|c', 'P']];
 function kShort(k){ for (var i = 0; i < KEYS_SHORT.length; i++) if (k.indexOf(KEYS_SHORT[i][0]) === 0) return KEYS_SHORT[i][1] + k.slice(KEYS_SHORT[i][0].length); return k; }
 function kLong(k){ if (k.indexOf('|') >= 0) return k; for (var i = 0; i < KEYS_SHORT.length; i++) if (k.charAt(0) === KEYS_SHORT[i][1] && /^\d/.test(k.charAt(1))) return KEYS_SHORT[i][0] + k.slice(1); return k; }
 function decodeProg(p){
-  p = p || {}; var b = p.db, d = {}, u = {}, sc = p.v === 2 ? 1 : 60;
+  p = p || {}; if (p.z) p = Object.assign({}, p, { done: unpackBig(p.z.d), un: unpackBig(p.z.u) }); var b = p.db, d = {}, u = {}, sc = p.v >= 2 ? 1 : 60;
   Object.keys(p.done || {}).forEach(function(k0){ var k = kLong(k0); d[k] = b == null ? 1 : Math.max(1, (b + parseInt(p.done[k0], 36)) * sc); });   // older saves stored 1: no time (counts as oldest), any later change wins
   Object.keys(p.un || {}).forEach(function(k0){ var k = kLong(k0); u[k] = b == null ? 1 : Math.max(1, (b + parseInt(p.un[k0], 36)) * sc); });
   return { t: p.t || 0, tot: p.tot || 0, name: p.name, done: d, un: u, tl: progTl(p), tla: unpackTl(p.tlap), fin: p.fin || null, asm: p.asm || null, finX: p.finX || 0, asmX: p.asmX || 0 };
@@ -2586,15 +2596,16 @@ function mergeProg(a, b){
 }
 function curState(){ return { t: cur.t || 0, tot: cur.tot || 0, name: cur.f.name, done: cur.done, un: cur.un || {}, tl: cur.tl || [], tla: cur.tla || [], fin: cur.fin || null, asm: cur.asm || null, finX: cur.finX || 0, asmX: cur.asmX || 0 }; }
 function applyState(s){ cur.t = s.t; cur.done = s.done; cur.un = s.un; cur.tl = s.tl; cur.tla = s.tla; cur.fin = s.fin; cur.asm = s.asm; cur.finX = s.finX; cur.asmX = s.asmX; }
-function setTick(key, on){ var m = nowSec(); cur.un = cur.un || {}; if (on){ cur.done[key] = m; delete cur.un[key]; } else { delete cur.done[key]; cur.un[key] = m; } }
+function after(s, k){ return Math.max(nowSec(), ((s.done || {})[k] || 0) + 1, ((s.un || {})[k] || 0) + 1); }   // always later than the change before it, even when this tablet's clock is slow
+function setTick(key, on){ var m = after(cur, key); cur.un = cur.un || {}; if (on){ cur.done[key] = m; delete cur.un[key]; } else { delete cur.done[key]; cur.un[key] = m; } }
 function wLoad(id){ return decodeProg(lsGet(WPROG + id)); }
 function wSave(id, w){ lsSet(WPROG + id, encodeProg(w)); }
 function writeWSum(id, w, n){ var old = lsGet(WSUM + id) || {}, nn = n != null ? n : (old.n || w.tot || 0), d = Object.keys(w.done).length; lsSet(WSUM + id, { d: nn ? Math.min(d, nn) : d, n: nn, fin: w.fin || null }); }
-function setWTick(key, on){ var m = nowSec(), w = cur.w; if (on){ w.done[key] = m; delete w.un[key]; w.tl.push(Date.now()); } else { delete w.done[key]; w.un[key] = m; } }
+function setWTick(key, on){ var w = cur.w, m = after(w, key); if (on){ w.done[key] = m; delete w.un[key]; w.tl.push(Date.now()); } else { delete w.done[key]; w.un[key] = m; } }
 function saveW(){
   if (!cur) return;
   cur.w.t = Date.now(); cur.w.name = cur.f.name; cur.w.tot = weldKeys().length;
-  wSave(cur.f.id, cur.w); writeWSum(cur.f.id, cur.w, cur.w.tot);
+  wSave(cur.f.id, cur.w); writeWSum(cur.f.id, cur.w, cur.w.tot); markUnsent(WPROG + cur.f.id, wId(cur.f.id), cur.f.name);
   clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 800);
 }
 function writeSum(id, s, total){ var old = lsGet(SUM + id) || {}; lsSet(SUM + id, { done: s.dn != null ? s.dn : old.done, total: total != null ? total : old.total, fin: s.fin || null, asm: s.asm || null }); }
@@ -2606,34 +2617,36 @@ function saveLocal(){
 }
 function saveProg(){
   if (!cur) return;
-  cur.t = Date.now(); saveLocal();
+  cur.t = Date.now(); saveLocal(); markUnsent(progKey(cur.f.id), cur.f.id, cur.f.name);
   if (cur.f.remake && cur.tot && cutKeys('cut').concat(cutKeys('asm')).every(function(k){ return cur.done[k]; })) remakeDone(cur.f.remake);
   clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 800);
 }
 // pull the backend copy, merge, show any changes from the other tablet, push back what the backend is missing
 var syncing = false, syncAgain = false;
+function typingName(){ var a = document.activeElement; return !!(a && a.tagName === 'INPUT' && a.closest('#fin')); }
 function syncNow(){
   if (!cur) return;
   if (syncing){ syncAgain = true; return; }
   syncing = true; var id = cur.f.id, changed = false;
-  var live = function(){ return cur && cur.f.id === id; }, enc = function(x){ return JSON.stringify(encodeProg(x)); };
+  var live = function(){ return cur && cur.f.id === id; };
+  // sending is save.js's job (it also covers jobs that aren't open); this brings the other tablets' changes in and hands over anything missing
   // the shop's record (cutting + assembly): Shop Cuts merges both ways; Shop Welds only reads it
-  var main = api('progget', { id: id }).then(function(r){
+  var main = pApi('progget', { id: id }).then(function(r){
     if (!live()) return;
-    var remote = decodeProg(r.prog ? JSON.parse(r.prog) : null), mine = curState(), m = mergeProg(mine, remote), mJ = enc(m);
-    if (mJ !== enc(mine)){ applyState(m); saveLocal(); changed = true; }
-    if (!WELD && mJ !== enc(remote)) return api('progset', { id: id, prog: mJ });
+    var remote = decodeProg(r.prog ? JSON.parse(r.prog) : null), mine = curState(), m = mergeProg(mine, remote);
+    if (recSig(m) !== recSig(mine)){ applyState(m); saveLocal(); changed = true; }
+    if (!WELD && recSig(m) !== recSig(remote)) markMissing(progKey(id), id, m.name);
   }).catch(function(){});
   // the weld record: Shop Welds merges both ways; Shop Cuts only reads it, once the job is assembled
   var wanted = WELD || cur.asm || cur.w.fin || Object.keys(cur.w.done).length;
-  var weld = !wanted ? Promise.resolve() : api('progget', { id: wId(id) }).then(function(r){
+  var weld = !wanted ? Promise.resolve() : pApi('progget', { id: wId(id) }).then(function(r){
     if (!live()) return;
-    var remote = decodeProg(r.prog ? JSON.parse(r.prog) : null), mine = cur.w, m = mergeProg(mine, remote), mJ = enc(m);
-    if (mJ !== enc(mine)){ cur.w = m; wSave(id, m); writeWSum(id, m); changed = true; }
-    if (WELD && mJ !== enc(remote)) return api('progset', { id: wId(id), prog: mJ });
+    var remote = decodeProg(r.prog ? JSON.parse(r.prog) : null), mine = cur.w, m = mergeProg(mine, remote);
+    if (recSig(m) !== recSig(mine)){ cur.w = m; wSave(id, m); writeWSum(id, m); changed = true; }
+    if (WELD && recSig(m) !== recSig(remote)) markMissing(WPROG + id, wId(id), m.name);
   }).catch(function(){});
   Promise.all([main, weld]).then(function(){
-    if (changed && live()){ var y = window.scrollY; renderCur(); window.scrollTo(0, y); }
+    if (changed && live() && !typingName()){ var y = window.scrollY; renderCur(); window.scrollTo(0, y); }   // not while a name is being typed in: it would be wiped
     syncing = false; if (syncAgain){ syncAgain = false; syncNow(); }
   });
 }
@@ -2644,7 +2657,7 @@ document.addEventListener('visibilitychange', function(){ if (!document.hidden){
 setInterval(function(){ if (!document.hidden && !el('list').hidden && el('modal').hidden) loadList(); }, 60000);
 // the job list: pull every job's progress so the counts and sign-offs match the other tablet
 function pullW(id){
-  return api('progget', { id: wId(id) }).then(function(r){
+  return pApi('progget', { id: wId(id) }).then(function(r){
     wChecked[id] = 1; if (!r.prog) return;
     var m = mergeProg(wLoad(id), decodeProg(JSON.parse(r.prog)));
     wSave(id, m); writeWSum(id, m);
@@ -2654,7 +2667,7 @@ function mgrDone(){ return (doneJobs || []).filter(function(d){ return d.doneAt 
 function pullAll(then){
   var mgrOn = !el('mgr').hidden;
   return Promise.all(jobs.concat(WELD ? [] : remakes.map(remakeJob)).map(function(f){
-    return api('progget', { id: f.id }).then(function(r){
+    return pApi('progget', { id: f.id }).then(function(r){
       var m = decodeProg(lsGet(progKey(f.id))), remote = r.prog ? decodeProg(JSON.parse(r.prog)) : null;
       if (remote){
         m = mergeProg(m, remote);
@@ -2664,14 +2677,13 @@ function pullAll(then){
       }
       // send up anything this tablet has that the backend is missing: a sign-off or ticks whose save didn't get through
       // (e.g. Back tapped right after signing off), so the other tablet and Shop Welds see it too
-      var sig = function(x){ return JSON.stringify([x.fin, x.asm, x.finX || 0, x.asmX || 0, x.done, x.un || {}]); };
-      if (!WELD && (m.fin || m.asm || Object.keys(m.done).length) && (!remote || sig(m) !== sig(remote))) api('progset', { id: f.id, prog: JSON.stringify(encodeProg(m)) }).catch(function(){});
+      if (!WELD && (m.fin || m.asm || Object.keys(m.done).length) && (!remote || recSig(m) !== recSig(remote))) markMissing(progKey(f.id), f.id, m.name || f.name);
       // weld progress: always on the weld tablet and the manager screen; on the shop tablets only once a job is assembled
       if (WELD || mgrOn || m.asm) return pullW(f.id);
     }).catch(function(){});
   }).concat(lateCand().map(function(f){ return pullW(f.id).catch(function(){}); }), !mgrOn ? [] : mgrDone().map(function(d){
     // manager screen: jobs completed since welding started that this device hasn't got the records for yet (asked for once each)
-    return pullW(d.id).then(function(){ if (lsGet(progKey(d.id))) return; return api('progget', { id: d.id }).then(function(r){ if (r.prog) lsSet(progKey(d.id), encodeProg(decodeProg(JSON.parse(r.prog)))); }); }).catch(function(){});
+    return pullW(d.id).then(function(){ if (lsGet(progKey(d.id))) return; return pApi('progget', { id: d.id }).then(function(r){ if (r.prog) lsSet(progKey(d.id), encodeProg(decodeProg(JSON.parse(r.prog)))); }); }).catch(function(){});
   }))).then(function(){ if (!el('list').hidden) renderList(false); else if (!el('mgr').hidden) renderMgr(); catchUpCompleted(); prefetch(); if (then) then(); });
 }
 function counts(it){
@@ -2819,7 +2831,8 @@ el('sheet').addEventListener('click', function(e){
   var td = e.target.closest('td.chk'), tr = e.target.closest('tr[data-row]'), key = td ? td.getAttribute('data-key') : tr ? tr.getAttribute('data-row') : null;
   if (!key) return;
   var was = postsCutDone(), topWas = topRailsDone();
-  if (cur.done[key]) setTick(key, false); else { setTick(key, true); stamp(tickKind(key)); }
+  cur.lastKey = key;
+  if (cur.done[key]){ setTick(key, false); toastUndo('Check removed', function(){ if (!cur || cur.done[key]) return; setTick(key, true); saveProg(); var y3 = window.scrollY; renderCur(); window.scrollTo(0, y3); }); } else { setTick(key, true); stamp(tickKind(key)); }
   if (!topWas && topRailsDone() && (cur.sort === 'long' || cur.sort === 'short' || cur.sort === 'opt')){
     // every top rail is cut: he moves on to channels, so the list does too
     cur.sort = cur.sort === 'short' ? 'cshort' : 'clong'; lsSet('shop-sort:' + cur.f.id, cur.sort);
@@ -2829,8 +2842,9 @@ el('sheet').addEventListener('click', function(e){
   }
   saveProg(); var y = window.scrollY; renderCur(); window.scrollTo(0, y); blockCheck(was);
 });
+var openSeq = 0;   // two jobs tapped one after the other, or Back while one is loading: only the last tap counts
 function openJob(f){
-  msg('');
+  msg(''); var seq = ++openSeq;
   var show = function(b64, note){
     return parseBook(b64).then(function(book){
       rememberInfo(f, book);
@@ -2845,6 +2859,7 @@ function openJob(f){
         if (f.remake){ items = items.filter(function(it){ return it.sh.name === 'CUT SHEET'; }); items.forEach(function(it){ remakeTrim(it.L, f.remake.tags); }); }
         var p = loadProg(f.id), tab0 = lsGet(UI + 'tab:' + f.id);
         var cutsTab = items.map(function(it){ return it.sh.name; }).indexOf('CUT SHEET');
+        if (seq !== openSeq) throw 'moved on';
         var ds = decodeProg(p); cur = { f: f, book: book, items: items, t: ds.t, done: ds.done, un: ds.un, tl: ds.tl, tla: ds.tla, fin: ds.fin, asm: ds.asm, finX: ds.finX, asmX: ds.asmX, w: wLoad(f.id), sort: WELD ? '' : (lsGet('shop-sort:' + f.id) || ''), tab: tab0 != null && tab0 < items.length && !WELD ? tab0 : (cutsTab >= 0 ? cutsTab : 0), units: {}, open: {} };
         var inSh = book.sheets.filter(function(s){ return s.name === 'INPUT'; })[0];
         if (inSh) return parseSheet(book, inSh).then(function(sd){
@@ -2863,7 +2878,7 @@ function openJob(f){
         // pick up ticks made on the other tablet (merged, never overwritten)
         syncNow();
       });
-    }).catch(function(e){ msg('Couldn’t read that cut sheet: ' + (e && e.message ? e.message : e)); });
+    }).catch(function(e){ if (e === 'moved on' || seq !== openSeq) return; msg('Couldn’t read that cut sheet: ' + (e && e.message ? e.message : e)); });
   };
   var fid = f.src || f.id;   // a remake opens its job's file
   fileGet(fid).then(function(local){
@@ -2873,6 +2888,7 @@ function openJob(f){
       filePut({ id: fid, name: f.name, updated: f.updated, b64: r.b64 });
       return show(r.b64, local ? 'A newer version came in from the office.' : '');
     }, function(e){
+      if (seq !== openSeq) return;
       if (local) return show(local.b64, 'No signal, so this is the copy saved on the tablet.');
       if (e.code === 'pin') return askPin('Enter the crew PIN once on this tablet.', function(){ openJob(f); });
       msg('Couldn’t open it (' + (e.message || 'no signal') + '). Open it once with signal and it stays on the tablet.');
@@ -2913,7 +2929,7 @@ function stageCard(st, all, rec){
     '<button type="button" class="btn big" data-fin="other" data-st="' + k + '">Other…</button></div>' +
     '<div class="frow fother" id="other_' + k + '" hidden><select id="sel_' + k + '" aria-label="Who finished ' + st.title.toLowerCase() + '">' +
     otherNames().map(function(n){ return '<option>' + esc(n) + '</option>'; }).join('') + '<option value="__new">Someone else (type a name)</option></select>' +
-    '<input id="new_' + k + '" type="text" placeholder="Name" autocomplete="off" aria-label="Name" hidden><button type="button" class="btn pri big" data-fin="otherok" data-st="' + k + '">Done</button></div></div>';
+    '<input id="new_' + k + '" type="text" placeholder="Name" autocomplete="off" aria-label="Name" maxlength="40" hidden><button type="button" class="btn pri big" data-fin="otherok" data-st="' + k + '">Done</button><button type="button" class="btn" data-fin="forget" data-st="' + k + '" hidden>Remove this name</button></div></div>';
 }
 function renderFin(){
   var box = el('fin'), ci = cutItem(), it = cur.items[cur.tab];
@@ -2938,7 +2954,8 @@ function renderFin(){
   box.hidden = !h; box.innerHTML = h;
   (WELD ? [WSTAGE] : STAGES).forEach(function(st){
     var sel = el('sel_' + st.k), nw = el('new_' + st.k); if (!sel) return;
-    var sync = function(){ nw.hidden = sel.value !== '__new'; if (!nw.hidden) setTimeout(function(){ nw.focus(); }, 50); };
+    var fg = document.querySelector('[data-fin="forget"][data-st="' + st.k + '"]');   // names typed in by mistake can come off the list
+    var sync = function(){ if (fg) fg.hidden = (lsGet('shop-others') || []).indexOf(sel.value) < 0; nw.hidden = sel.value !== '__new'; if (!nw.hidden) setTimeout(function(){ nw.focus(); }, 50); };
     sel.onchange = sync; sync();
   });
 }
@@ -2950,28 +2967,30 @@ function signOff(k, name){
   var y = window.scrollY;
   // Welding complete is the last sign-off: it sends the hard copy and moves the job to Completed
   if (k === 'wld'){ cur.w.fin = { by: name, at: Date.now() }; saveW(); renderCur(); window.scrollTo(0, y); sendComplete(); return; }
-  cur[k] = { by: name, at: Date.now() }; saveProg(); renderCur(); window.scrollTo(0, y);
+  cur[k] = { by: name, at: Math.max(Date.now(), (cur[k + 'X'] || 0) + 1) }; saveProg(); renderCur(); window.scrollTo(0, y);
 }
 el('fin').addEventListener('click', function(e){
   var b = e.target.closest('[data-fin]'); if (!b || !cur) return;
   var a = b.getAttribute('data-fin'), k = b.getAttribute('data-st'), st = (WELD ? [WSTAGE] : STAGES).filter(function(s){ return s.k === k; })[0]; if (!st) return;
   if (a === 'name') signOff(k, b.getAttribute('data-n'));
   else if (a === 'other'){ var o = el('other_' + k); o.hidden = !o.hidden; }
+  else if (a === 'forget'){ var fs = el('sel_' + k), gone = fs.value; confirmBox('Take “' + gone + '” off the list of names on this tablet?', function(){ lsSet('shop-others', (lsGet('shop-others') || []).filter(function(n){ return n !== gone; })); renderFin(); var o2 = el('other_' + k); if (o2) o2.hidden = false; }); }
   else if (a === 'otherok'){ var sel = el('sel_' + k); if (sel.value === '__new'){ var v = el('new_' + k).value.trim(); if (!v) return el('new_' + k).focus(); signOff(k, v); } else signOff(k, sel.value); }
-  else if (a === 'undo') confirmBox('Undo ' + st.title.toLowerCase() + ' for ' + cur.f.name.replace(/\.xls[xm]$/i, '') + '?', function(){ if (k === 'wld'){ cur.w.fin = null; cur.w.finX = Date.now(); saveW(); renderCur(); unComplete(cur.f.id); } else { cur[k] = null; cur[k + 'X'] = Date.now(); saveProg(); renderCur(); } });
+  else if (a === 'undo') confirmBox('Undo ' + st.title.toLowerCase() + ' for ' + cur.f.name.replace(/\.xls[xm]$/i, '') + '?', function(){ if (k === 'wld'){ cur.w.fin = null; cur.w.finX = Date.now(); saveW(); renderCur(); unComplete(cur.f.id); } else { var was = cur[k]; cur[k] = null; cur[k + 'X'] = Math.max(Date.now(), ((was && was.at) || 0) + 1); saveProg(); renderCur(); } });
 });
 // ---------- completed jobs: PDF hard copy to Drive, file moved to Completed ----------
 // queued on the tablet when there's no signal (or Apps Script isn't updated yet) and sent next time the list loads
 function pending(){ return lsGet('shop-pending') || []; }
 function sendComplete(){
   if (!cur || !cur.w.fin) return;
+  lsSet('shop-uncomplete', uncList().filter(function(x){ return x !== cur.f.id; }));   // signed again: an earlier undo that hasn't gone through no longer counts
   var job = { id: cur.f.id, name: cur.f.name, by: cur.w.fin.by, at: cur.w.fin.at, html: printHtml() };
   lsSet('shop-pending', pending().filter(function(p){ return p.id !== job.id; }).concat([job]));
   flushPending(true);
 }
 function unComplete(id){
   lsSet('shop-pending', pending().filter(function(p){ return p.id !== id; }));
-  api('uncomplete', { id: id }).catch(function(){});
+  lsSet('shop-uncomplete', uncList().filter(function(x){ return x !== id; }).concat([id])); uncFlush();
 }
 // catch-up (Shop Welds only): a job whose Welding complete was signed off on another weld tablet
 // but is still in Ready To Fab gets its hard copy made here and is moved to Completed
@@ -2998,7 +3017,7 @@ var flushing = false;
 function flushPending(say){
   var list = pending(); if (!list.length || flushing) return; flushing = true;
   var job = list[0];
-  api('complete', { id: job.id, by: job.by, at: job.at, html: job.html }).then(function(r){
+  pApi('complete', { id: job.id, by: job.by, at: job.at, html: job.html }, 120000).then(function(r){
     lsSet('shop-pending', pending().filter(function(p){ return p.id !== job.id; }));
     if (say && !r.preview) msg('Job complete. The PDF is saved in “Shop Cuts Completed” on Drive, and the job moved to Completed.', true);
     flushing = false; if (pending().length) flushPending(false); else if (!el('list').hidden) loadList();
@@ -3089,7 +3108,13 @@ function saveNote(id, text){
   api('noteset', { id: id, note: text }).then(function(r){ if (r && r.notes){ jobNotes = r.notes; lsSet('shop-notes', jobNotes); } toast(text ? '✓ Instructions saved · the tablets show them within a minute' : '✓ Instructions removed'); renderPrio(); },
     function(e){ if (prev) jobNotes[id] = prev; else delete jobNotes[id]; lsSet('shop-notes', jobNotes); renderPrio(); toast('Couldn’t save the note (' + (e.message || 'no signal') + ')'); });
 }
+// the list behind it refreshes by itself: instructions being typed stay as they are
 function renderPrio(){
+  var ta = el('noteTa'), kp = ta && noteEdit ? { id: noteEdit, v: ta.value, f: document.activeElement === ta, a: ta.selectionStart, b: ta.selectionEnd } : null, on = renderPrio0();
+  ta = el('noteTa'); if (kp && ta && noteEdit === kp.id){ ta.value = kp.v; if (kp.f){ ta.focus(); try { ta.setSelectionRange(kp.a, kp.b); } catch (e) {} } }
+  return on;
+}
+function renderPrio0(){
   if (el('ordProg')) setTimeout(renderOrder, 0);
   if (el('rmList')) setTimeout(renderRemakes, 0);
   var ids = {}; jobs.forEach(function(f){ ids[f.id] = f; });
@@ -3268,7 +3293,7 @@ function openMgr(){
   lg.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 })();
 el('mgrBack').onclick = function(){ el('mgr').hidden = true; el('list').hidden = false; renderList(false); window.scrollTo(0, 0); };
-el('back').onclick = function(){ cur = null; try { localStorage.removeItem(UI + 'open'); } catch (e) {} el('job').hidden = true; el('list').hidden = false; msg(''); renderList(false); window.scrollTo(0, 0); loadList(); };
+el('back').onclick = function(){ cur = null; openSeq++; try { localStorage.removeItem(UI + 'open'); } catch (e) {} el('job').hidden = true; el('list').hidden = false; msg(''); renderList(false); window.scrollTo(0, 0); loadList(); };
 
 // ---------- See it in 3D (beside each unit's layout) ----------
 // The Railing 3D Builder from Rail Measure (3d/index.html) opens full screen over the job.
@@ -3293,7 +3318,7 @@ function open3d(unit){
   function close3d(){ window.removeEventListener('message', onMsg); ov.remove(); document.body.classList.remove('w3dopen'); }
   window.addEventListener('message', onMsg);
 }
-function jobFetch(f, fid){ return f.direct ? api('weldopen', { id: fid || f.id }) : apiNew('fabopen2', 'fabopen', { id: fid || f.id }); }
+function jobFetch(f, fid){ return f.direct ? pApi('weldopen', { id: fid || f.id }, 45000) : apiNew('fabopen2', 'fabopen', { id: fid || f.id }); }
 // ---------- start ----------
 if (WELD){
   document.body.classList.add('weld');
@@ -3302,12 +3327,13 @@ if (WELD){
   document.querySelector('.hello p').textContent = 'Pick a job. Tick each rail when it’s welded.';
   el('logo').innerHTML = '<svg width="52" height="52" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' + WELD_ICON + '</svg>';
 }
-(function(){
+Promise.race([restoreBackups(), new Promise(function(ok){ setTimeout(ok, 2500); })]).then(function(){
   if (!getPin()) askPin('Enter the crew PIN once on this tablet.', loadList); else loadList();
   // came back after a refresh: reopen the job that was open
   var open = null; try { open = localStorage.getItem(UI + 'open'); } catch (e) {}
   if (open) kvGet('list').then(function(l){ var f = (l || []).filter(function(x){ return x.id === open; })[0]; if (f) return openJob(f); var h = holdJobs.filter(function(x){ return x.id === open; })[0]; if (h) openJob(Object.assign({}, h, { hold: 1 })); });
-})();
+  saveSoon(1500); saveBar();
+});
 try { if (sessionStorage.getItem('shop-updated')){ sessionStorage.removeItem('shop-updated'); setTimeout(function(){ toast('✓ Updated to version ' + VERSION); }, 600); } } catch (e) {}
 if ('serviceWorker' in navigator) window.addEventListener('load', function(){
   // updates: checked when the app comes back to the front and every few minutes while it's open (a tablet that never leaves
