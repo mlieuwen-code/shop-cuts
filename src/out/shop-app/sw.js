@@ -1,6 +1,6 @@
 // Shop Cuts: keeps a full copy of the app on the tablet so it opens with no signal.
 // With signal, the app page comes fresh from the web (so updates show up straight away); after 3 seconds, or offline, the tablet's copy is used.
-const CACHE = 'shopcuts-09f345b419';
+const CACHE = 'shopcuts-f7b7b897bd';
 const CORE = ['./', 'index.html', 'app.webmanifest', 'ra-icon-192.png', 'ra-icon-512.png', 'pdf.min.js', 'pdf.worker.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('shopcuts-') && k !== CACHE   /* only ours: Rail Measure and Shop Welds keep their copies at this same address */).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
