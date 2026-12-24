@@ -2423,6 +2423,14 @@ function customPostRows(NC){
 // fascia brackets by post code (SPEC_EndTypes bracket_family, Fascia): df double flange, sf single flange, fc FC 5x3 angle flange.
 // 3x2 posts and FC angles are WELD-ON; the standard 2" bracket is screw-on.
 var FAS_BR = { E: 'df', F: 'sf', I6: 'sf', M: 'df', EC: 'df', IC: 'sf', FC: 'fc', CJ: 'df', '3X2E': 'df', '3X2FE': 'fc', '3X2IE': 'sf', '3X2M': 'df', W: 'df', T: 'df', FA: 'sf', I6A: 'sf' };
+// the POST SHEET's info block (Method, Post height…): the value beside a label
+function postInfo(re){
+  var it = cur && cur.items.filter(function(x){ return x.sh.name === 'POST SHEET'; })[0]; if (!it) return '';
+  for (var r = 1; r <= 12; r++){ var a = cellVal(it.sd, r, 1); if (re.test(String(a == null ? '' : a).trim())){ for (var c = 2; c <= 6; c++){ var x = cellVal(it.sd, r, c); if (x != null && String(x).trim() !== '') return x; } } }
+  return '';
+}
+// a weld-on job (POST SHEET Method WELD-ON, e.g. a 2" standoff: L 2x3 angles): its custom posts are welded too, not screwed (Elijah Float End Run, 24 Dec)
+function jobWeld(){ return /weld-?on/i.test(String(postInfo(/^method$/i))); }
 function fasBracket(type){
   var k = String(type || '').toUpperCase().replace(/-[LR]$/, '').replace(/\s+/g, ''), fam = FAS_BR[k] || (/M$/.test(k) ? 'df' : 'df');
   // custom post types name the bracket outright (SFR / SFL single flange, DFR / DFL double flange) or add a suffix (IC-Cen, EC-Cen, E-Off-R, Joint-Cen) (Matt, 17 Dec)
@@ -2430,7 +2438,29 @@ function fasBracket(type){
     if (/^SF/.test(k)) fam = 'sf'; else if (/^DF/.test(k)) fam = 'df'; else if (/^FC/.test(k)) fam = 'fc'; else if (FAS_BR[k2]) fam = FAS_BR[k2]; }
   var weld = /^3X2/.test(k) || fam === 'fc';
   if (/^3X2/.test(k) && !FAS_BR[k]) return { fam: 'df', weld: true, label: 'L 2x3 angle · weld-on' };   // 3x2 screen end posts
+  if (/^FL/.test(k)) return { fam: 'none', weld: false, label: 'No bracket · floats' };   // a floating post hangs past the deck edge
+  if (fam !== 'fc' && jobWeld()) return { fam: fam, weld: true, label: (fam === 'sf' ? 'Single' : 'Double') + ' L 2x3 angle · weld-on' };
   return { fam: fam, weld: weld, label: (fam === 'fc' ? 'FC 5x3 angle flange' : fam === 'sf' ? 'Single flange' : 'Double flange') + ' · ' + (weld ? 'weld-on' : 'screw-on') };
+}
+// the post a rail shares with the rail before (dir -1) or after (+1) it on the CUT SHEET: from the Custom posts tab, or for a standard rail
+// the POST SHEET's cut and block for that end code (CJ → Joints, E → Ends, M → Mids, corners → Corners)
+function railNeighbourPost(tag, dir){
+  var it = cur && cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0]; if (!it) return null;
+  var sd = it.sd, t = function(r, c){ var x = cellVal(sd, r, c); return x == null ? '' : String(x).trim(); }, hdr = null, col = {}, tags = [], rows = {}, r, c;
+  for (r = 1; r <= (sd.maxR || 200) && hdr == null; r++) if (/^rail\s*tag$/i.test(t(r, 1))) hdr = r;
+  if (hdr == null) return null;
+  for (c = 1; c <= (sd.maxC || 30); c++){ var h = t(hdr, c).toLowerCase(); if (h && !col[h]) col[h] = c; }
+  for (r = hdr + 1; r <= (sd.maxR || 200); r++){ var g = t(r, 1); if (/^\S+\.\S+$/.test(g) && !rows[g]){ tags.push(g); rows[g] = r; } }
+  var i = tags.indexOf(String(tag)), nb = tags[i + dir]; if (i < 0 || !nb) return null;
+  var cp = cur.items.filter(function(x){ return x.sh.name === 'CUSTOM POST CUT'; })[0], rl = cp ? customRails(cp.sd).filter(function(x){ return x.tag === nb; })[0] : null;
+  if (rl && rl.posts.length){ var q = rl.posts[dir < 0 ? rl.posts.length - 1 : 0]; return Object.assign({}, q, { ghost: nb, row: null }); }
+  var code = t(rows[nb], col[dir < 0 ? 'r post' : 'l post'] || 0).toUpperCase(); if (!code || /custom|—/i.test(code)) return null;
+  var cat = /^CJ|JOINT/.test(code) ? 'joints' : /^(3X2)?E$|^E-/.test(code) ? 'ends' : /^M/.test(code) ? 'mids' : 'corners';
+  var ps = cur.items.filter(function(x){ return x.sh.name === 'POST SHEET'; })[0]; if (!ps) return null;
+  var sec = 0, cut = 0, blk = 0; for (r = 1; r <= (ps.sd.maxR || 80); r++){ var a = String(cellVal(ps.sd, r, 1) == null ? '' : cellVal(ps.sd, r, 1)).trim();
+    if (/^\d+\s*·/.test(a)) sec = /block/i.test(a) ? 2 : /cut/i.test(a) ? 1 : 0;
+    else if (a.toLowerCase() === cat){ if (sec === 1 && !cut) cut = cpNum(cellVal(ps.sd, r, 4)); if (sec === 2 && !blk) blk = cpNum(cellVal(ps.sd, r, 4)); } }
+  return { n: 'Post', pos: '', type: code, mount: '', cut: cut || 0, bl: blk || 0, br: blk || 0, ghost: nb, row: null };
 }
 function cutInfo(re){
   var it = cur && cur.items.filter(function(x){ return x.sh.name === 'CUT SHEET'; })[0]; if (!it) return '';
@@ -2446,13 +2476,15 @@ function customDiagram(rail){
   // fascia jobs are drawn from outside, facing the fascia and its brackets. L and R are always named standing on the deck,
   // so from out here the rail is mirrored: the left end is on the right, and each post's left block is on its right side.
   var outside = /fascia/i.test(String((cur && cur.mount) || cutInfo(/^mount$/i) || ''));
+  // a rail that starts (or ends) on the next rail's post (CJO / Open end) lists one post fewer than it has channels: draw that post too, greyed, named by its rail
+  if (ln.ch && ln.ch.length && ln.ch.length === P.length){ var gd = /open/i.test(ln.left) || !/open/i.test(ln.right) ? -1 : 1, gp = railNeighbourPost(rail.tag, gd); if (gp) P = gd < 0 ? [gp].concat(P) : P.concat([gp]); }
   if (outside){
     P = P.slice().reverse().map(function(p){ return Object.assign({}, p, { bl: p.br, br: p.bl }); });
     ln = { ch: (ln.ch || []).slice().reverse(), top: ln.top, left: ln.right, right: ln.left };
   }
   var isFl = function(p){ return !scrRail && /^fl\b|float/i.test(p.type); };   // a screen's posts stand on the deck like any other (no float notes)
   var cuts = P.filter(function(p){ return !isFl(p) && p.cut; }).map(function(p){ return p.cut; }).sort();
-  var ref = scrRail && ctI.scrPH ? ctI.scrPH : cuts.length ? cuts[Math.floor(cuts.length / 2)] : 40.5;   // a screen's posts stand at the screen post height
+  var ref = scrRail && ctI.scrPH ? ctI.scrPH : cuts.length ? cuts[Math.floor(cuts.length / 2)] : cpNum(postInfo(/^post height$/i)) || 40.5;   // a screen's posts stand at the screen post height
   var gaps = P.slice(1).map(function(p, i){ return ln.ch.length === P.length - 1 ? ln.ch[i] : null; });
   // channel gaps drawn in proportion to each other: the shortest gets just enough room for its label, capped so long rails still fit
   var known = gaps.filter(function(g){ return g; }), gmin = known.length ? Math.min.apply(null, known) : 12, gsum = known.reduce(function(a, b){ return a + b; }, 0) || 12;
@@ -2510,7 +2542,7 @@ function customDiagram(rail){
   var cutLabs = [], noteLabs = [];
   P.forEach(function(p, i){
     var x = xs[i], cut = p.cut || ref, yb = yT + cut * s, fl = isFl(p), pw = PW[i], sfl = scrRail && /^fl\b|float/i.test(p.type);   // a floating screen post: no base plate
-    o += '<rect x="' + x + '" y="' + yT + '" width="' + pw + '" height="' + (cut * s) + '" fill="' + ink + '"/>';
+    o += '<rect x="' + x + '" y="' + yT + '" width="' + pw + '" height="' + (cut * s) + '" fill="' + (p.ghost ? '#8D9BA7' : ink) + '"/>';
     if (fas && !fl){ // fascia bracket, 5" tall, its top bh up from the post bottom: double flange (both sides), single flange (channel side),
       // or an FC 5x3 angle on a fascia end (one 3" leg along the fascia toward the channel; the other leg wraps the corner). Weld-on ones show a weld line.
       var bt = yb - bhT * s, hr = .22 * s, bk = fasBracket(p.type), inw = i === 0 ? 1 : i === P.length - 1 ? -1 : 1;
@@ -2531,7 +2563,7 @@ function customDiagram(rail){
       return '<rect x="' + bx + '" y="' + by + '" width="5" height="9" fill="#2289BB"/>' + tx(side < 0 ? x - 7 : x + pw + 7, by - (side < 0 ? 32 : 14), fmtIn(v), side < 0 ? 'end' : 'start', 12, 800, '#16445F').replace('<text ', '<text paint-order="stroke" stroke="#fff" stroke-width="4" '); };
     o += (i > 0 ? blk(p.bl, -1) : '') + (i < P.length - 1 ? blk(p.br, 1) : '');   // end posts: only the block facing the channel (nothing hangs off the outside)
     var lu = up[i] ? 30 : 0;
-    o += tx(x + pw / 2, yT - th - 42 - lu, p.n.replace(/^post\s*/i, 'Post '), 'middle', 13, 900, ink) + tx(x + pw / 2, yT - th - 28 - lu, p.type, 'middle', 12, 800, '#2289BB');
+    o += tx(x + pw / 2, yT - th - 42 - lu, p.ghost ? 'Rail ' + p.ghost + '’s' : p.n.replace(/^post\s*/i, 'Post '), 'middle', 13, 900, p.ghost ? mut : ink) + tx(x + pw / 2, yT - th - 28 - lu, p.type, 'middle', 12, 800, '#2289BB');
     var ly = Math.max(yb, fas ? yb : deck + 12) + 18, lxc = x + pw / 2;
     while (cutLabs.some(function(q){ return Math.abs(q.x - lxc) < 72 && Math.abs(q.y - ly) < 30; })) ly += 15;   // posts close together: the next cut length drops below, clear of the float note
     cutLabs.push({ x: lxc, y: ly });
@@ -2539,7 +2571,7 @@ function customDiagram(rail){
     var ny = ly + 15; while ((fl || sfl) && noteLabs.some(function(q){ return Math.abs(q.x - lxc) < 160 && Math.abs(q.y - ny) < 14; })) ny += 15;   // close posts: float notes stack instead of overlapping
     if (fl || sfl) noteLabs.push({ x: lxc, y: ny });
     if (sfl) o += tx(x + pw / 2, ny, 'FLOAT · no base plate', 'middle', 12, 900, '#C62828');
-    if (fl) o += tx(x + pw / 2, ny, cut > ref + 1 / 32 ? 'float · ' + fmtIn(cut - ref) + ' below deck' : 'float · not fastened', 'middle', 11, 700);
+    if (fl) o += tx(x + pw / 2, ny, 'float · no bracket', 'middle', 11, 700);
   });
   o += ov;   // channel bubbles and shared block labels sit over the posts in narrow sections
   var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(W) + '" xmlns="http://www.w3.org/2000/svg" font-family="Lexend,sans-serif"><defs><pattern id="cphatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9AA8B4" stroke-width="2"/></pattern></defs>' + o + '</svg>';
