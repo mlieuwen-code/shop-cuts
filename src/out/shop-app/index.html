@@ -1141,7 +1141,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.24.800', toastT = null;
+var VERSION = '12.24.1010', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 var lsMem = {};   // kept in memory when the tablet's storage is full (ticks also have a copy in the database: save.js)
@@ -5046,7 +5046,15 @@ function mpCheck(){
   if (!mpOk()) return mpState('na');
   navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription().then(function(sub){
     if (Notification.permission === 'denied') return mpState('blocked');
-    if (!sub || Notification.permission !== 'granted' || !lsGet('matt-push-on')) return mpState('off');
+    if (Notification.permission !== 'granted') return mpState('off');
+    if (!lsGet('matt-push-on')) return mpState('off');   // only the phone that turned this on (a shop tablet with notifications allowed must not get Matt's alerts)
+    // turned on before, but the phone lost its sign-up (iPhones drop it now and then): sign up again by itself,
+    // so the alerts don't quietly stop (Matt, 24 Dec: no alerts for Dave's messages)
+    if (!sub){ if (!getPin()) return mpState('off');
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: mpKey() }).then(function(s2){
+        mpTell(reg, Date.now() - 2000);
+        return api('mattpushsub', { sub: s2.toJSON() }).then(function(){ lsSet('matt-push-at', Date.now()); lsSet('matt-push-on', 1); mpState('on'); });
+      }).catch(function(){ mpState('off'); }); }
     mpState('on'); mpTell(reg, 0);
     var last = lsGet('matt-push-at') || 0;
     if (Date.now() - last > 864e5 && getPin()) api('mattpushsub', { sub: sub.toJSON() }).then(function(){ lsSet('matt-push-at', Date.now()); }, function(){});

@@ -260,7 +260,15 @@ function mpCheck(){
   if (!mpOk()) return mpState('na');
   navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription().then(function(sub){
     if (Notification.permission === 'denied') return mpState('blocked');
-    if (!sub || Notification.permission !== 'granted' || !lsGet('matt-push-on')) return mpState('off');
+    if (Notification.permission !== 'granted') return mpState('off');
+    if (!lsGet('matt-push-on')) return mpState('off');   // only the phone that turned this on (a shop tablet with notifications allowed must not get Matt's alerts)
+    // turned on before, but the phone lost its sign-up (iPhones drop it now and then): sign up again by itself,
+    // so the alerts don't quietly stop (Matt, 24 Dec: no alerts for Dave's messages)
+    if (!sub){ if (!getPin()) return mpState('off');
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: mpKey() }).then(function(s2){
+        mpTell(reg, Date.now() - 2000);
+        return api('mattpushsub', { sub: s2.toJSON() }).then(function(){ lsSet('matt-push-at', Date.now()); lsSet('matt-push-on', 1); mpState('on'); });
+      }).catch(function(){ mpState('off'); }); }
     mpState('on'); mpTell(reg, 0);
     var last = lsGet('matt-push-at') || 0;
     if (Date.now() - last > 864e5 && getPin()) api('mattpushsub', { sub: sub.toJSON() }).then(function(){ lsSet('matt-push-at', Date.now()); }, function(){});
