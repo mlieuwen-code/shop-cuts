@@ -380,7 +380,7 @@ table.sheet td.cpbrcell{font-size:15px}
 table.sheet .cpbr{font-size:19px}table.sheet .cpbr.weld{color:#B3400A}
 .diagtog{display:block;margin:14px 0 4px auto;font-family:inherit;font-size:17px;font-weight:800;line-height:1;padding:11px 16px;border-radius:10px;border:2px solid #C9D3DC;background:#fff;color:#0E1A24;cursor:pointer}
 .diagtog::before{content:'Hide diagrams'}body.nodiag .diagtog::before{content:'Show diagrams'}body.nodiag .cpbelow,body.nodiag .scrbelow{display:none}
-table.sheet .cpso{display:block;font-size:17px;font-weight:900;color:#0E1A24;margin-top:3px}table.sheet .cpso.cpsojob{font-size:14px;font-weight:700;color:#5B6B78}table.sheet .cpbktop{display:block;font-size:13px;font-weight:800;color:#5B6B78;margin-top:2px}
+table.sheet .cpso{display:table;margin-left:auto;margin-right:auto;font-size:19px;font-weight:900;color:#0E1A24;background:#E3EAF0;border:2px solid #9FB1C1;border-radius:8px;padding:4px 12px;margin-top:6px}table.sheet .cpso i{font-style:normal;font-size:13px;font-weight:700;color:#5B6B78;margin-left:6px}table.sheet .cpbktop{display:block;font-size:13px;font-weight:800;color:#5B6B78;margin-top:2px}
 table.sheet .cpnote{display:inline-block;background:#16445F;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:800}
 .rmtag.pdftag{background:#7048E8}
 .pdfcard{background:#F1ECFF;border-color:#7048E8;margin-top:6px}.pdfcard .prhead{color:#3F2A8C}.pdfcard .prhead span:not(.prflame){color:#5A37C9}
@@ -1141,7 +1141,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.24.749', toastT = null;
+var VERSION = '12.24.800', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 var lsMem = {};   // kept in memory when the tablet's storage is full (ticks also have a copy in the database: save.js)
@@ -3538,7 +3538,7 @@ function customPostRows(NC){
   var h = sec('2b · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
   parts.block = h; h = '';
   if (fas) h += sec('3b · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type, p.so, p.dfsf).label + '|' + (p.so || '') + '|' + (p.bkTop || ''); }).map(function(g, i){ var b = fasBracket(g.p.type, g.p.so, g.p.dfsf);
-    return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>' + (b.fam !== 'none' && cpSo(g.p) ? '<small class="cpso' + (g.p.so ? '' : ' cpsojob') + '">' + esc(cpSo(g.p)) + '</small>' : '') + (g.p.bkTop ? '<small class="cpbktop">top ' + esc(fmtIn(g.p.bkTop)) + ' down from the post top</small>' : ''), 10); }).join('');
+    return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>' + (b.fam !== 'none' && cpSo(g.p) ? '<small class="cpso">' + esc(cpSo(g.p).replace(/ \(job\)$/, '')) + (g.p.so ? '' : '<i>(job)</i>') + '</small>' : '') + (g.p.bkTop ? '<small class="cpbktop">top ' + esc(fmtIn(g.p.bkTop)) + ' down from the post top</small>' : ''), 10); }).join('');
   parts.bracket = h;
   return parts;
 }
@@ -3567,7 +3567,7 @@ function fasBracket(type, so, dfsf){
   if (/^FL/.test(k)) return { fam: 'none', weld: false, label: 'No bracket · floats' };   // a floating post hangs past the deck edge
   // a 1/4" or 3/8" standoff is a 5x5 plate, 3/8" thick (Matt, 24 Dec; the template counts 5x5 plates at 1/4" and 3/8" too). A blank custom standoff takes the job's.
   var sov = so || cpNum(postInfo(/^standoff:?$/i)) || 0;
-  if (fam !== 'fc' && sov > 0 && sov <= .375 + 1e-6) return { fam: fam, weld: false, plate: true, label: '5x5 plate' };
+  if (fam !== 'fc' && sov > 0 && sov <= .375 + 1e-6) return { fam: fam, weld: false, plate: true, label: sov < .3 ? 'Plate · 5x5 or 4x4' : '5x5 plate' };   // a 1/4" standoff can be a 4x4 plate too (Matt, 24 Dec)
   if (fam !== 'fc' && jobWeld()) return { fam: fam, weld: true, label: (fam === 'sf' ? 'Single' : 'Double') + ' L 2x3 angle · weld-on' };
   return { fam: fam, weld: weld, label: (fam === 'fc' ? 'FC 5x3 angle flange' : fam === 'sf' ? 'Single flange' : 'Double flange') + ' · ' + (weld ? 'weld-on' : 'screw-on') };
 }

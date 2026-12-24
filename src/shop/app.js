@@ -2416,7 +2416,7 @@ function customPostRows(NC){
   var h = sec('2b · CUSTOM POST BLOCKING') + head('Post type', 'Block height') + group(function(p){ return p.type + '|' + blk(p); }).map(function(g, i){ return row(g, i, blkHtml(g.p), 8); }).join('');
   parts.block = h; h = '';
   if (fas) h += sec('3b · CUSTOM POST BRACKETING') + head('Post type', 'Bracket') + group(function(p){ return p.type + '|' + fasBracket(p.type, p.so, p.dfsf).label + '|' + (p.so || '') + '|' + (p.bkTop || ''); }).map(function(g, i){ var b = fasBracket(g.p.type, g.p.so, g.p.dfsf);
-    return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>' + (b.fam !== 'none' && cpSo(g.p) ? '<small class="cpso' + (g.p.so ? '' : ' cpsojob') + '">' + esc(cpSo(g.p)) + '</small>' : '') + (g.p.bkTop ? '<small class="cpbktop">top ' + esc(fmtIn(g.p.bkTop)) + ' down from the post top</small>' : ''), 10); }).join('');
+    return row(g, i, '<b class="cpbr' + (b.weld ? ' weld' : '') + '">' + esc(b.label) + '</b>' + (b.fam !== 'none' && cpSo(g.p) ? '<small class="cpso">' + esc(cpSo(g.p).replace(/ \(job\)$/, '')) + (g.p.so ? '' : '<i>(job)</i>') + '</small>' : '') + (g.p.bkTop ? '<small class="cpbktop">top ' + esc(fmtIn(g.p.bkTop)) + ' down from the post top</small>' : ''), 10); }).join('');
   parts.bracket = h;
   return parts;
 }
@@ -2445,7 +2445,7 @@ function fasBracket(type, so, dfsf){
   if (/^FL/.test(k)) return { fam: 'none', weld: false, label: 'No bracket · floats' };   // a floating post hangs past the deck edge
   // a 1/4" or 3/8" standoff is a 5x5 plate, 3/8" thick (Matt, 24 Dec; the template counts 5x5 plates at 1/4" and 3/8" too). A blank custom standoff takes the job's.
   var sov = so || cpNum(postInfo(/^standoff:?$/i)) || 0;
-  if (fam !== 'fc' && sov > 0 && sov <= .375 + 1e-6) return { fam: fam, weld: false, plate: true, label: '5x5 plate' };
+  if (fam !== 'fc' && sov > 0 && sov <= .375 + 1e-6) return { fam: fam, weld: false, plate: true, label: sov < .3 ? 'Plate · 5x5 or 4x4' : '5x5 plate' };   // a 1/4" standoff can be a 4x4 plate too (Matt, 24 Dec)
   if (fam !== 'fc' && jobWeld()) return { fam: fam, weld: true, label: (fam === 'sf' ? 'Single' : 'Double') + ' L 2x3 angle · weld-on' };
   return { fam: fam, weld: weld, label: (fam === 'fc' ? 'FC 5x3 angle flange' : fam === 'sf' ? 'Single flange' : 'Double flange') + ' · ' + (weld ? 'weld-on' : 'screw-on') };
 }
