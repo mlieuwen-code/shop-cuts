@@ -1138,7 +1138,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.24.559', toastT = null;
+var VERSION = '12.24.606', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 var lsMem = {};   // kept in memory when the tablet's storage is full (ticks also have a copy in the database: save.js)
@@ -3627,6 +3627,8 @@ function customDiagram(rail){
   // fascia: the deck's top is just above the brackets and its edge runs down behind the posts past the brackets
   if (fas && /FE\b|^FC/i.test(P[0].type)) dL = xs[0] + PW[0] / 2;
   if (fas && P.length > 1 && /FE\b|^FC/i.test(P[P.length - 1].type)) dR = xs[P.length - 1] + PW[P.length - 1] / 2;
+  // the bracket sits the same distance down from the post top on every post (top rail and fascia line up), so a longer post hangs past it (Matt, 24 Dec)
+  var jobPH = cpNum(postInfo(/^post height$/i)) || 0;
   var bhT = bh || BR;   // bracket height: the top of the bracket, measured up from the post bottom
   if (fas){ deck = yT + (ref - bhT - .5) * s; o += '<rect x="' + dL + '" y="' + deck + '" width="' + (dR - dL) + '" height="' + ((bhT + .5) * s + 3) + '" fill="url(#cphatch)" stroke="#9AA8B4"/>' + tx(dR - 6, deck + 14, 'FASCIA', 'end', 10); }
   else o += '<rect x="' + dL + '" y="' + deck + '" width="' + (dR - dL) + '" height="12" fill="#C9D3DC"/>';
@@ -3664,7 +3666,7 @@ function customDiagram(rail){
     o += '<rect x="' + x + '" y="' + yT + '" width="' + pw + '" height="' + (cut * s) + '" fill="' + (p.ghost ? '#8D9BA7' : ink) + '"/>';
     if (fas && !fl){ // fascia bracket, 5" tall, its top bh up from the post bottom: double flange (both sides), single flange (channel side),
       // or an FC 5x3 angle on a fascia end (one 3" leg along the fascia toward the channel; the other leg wraps the corner). Weld-on ones show a weld line.
-      var bt = yb - bhT * s, hr = .22 * s, bk = fasBracket(p.type), inw = i === 0 ? 1 : i === P.length - 1 ? -1 : 1;
+      var bt = (jobPH && !p.bkTop ? yT + (Math.min(jobPH, cut) - bhT) * s : yb - bhT * s), hr = .22 * s, bk = fasBracket(p.type), inw = i === 0 ? 1 : i === P.length - 1 ? -1 : 1;
       var flg = function(fx, fw){ return '<rect x="' + fx + '" y="' + bt + '" width="' + fw + '" height="' + (BR * s) + '" rx="2" fill="#8A9BA8" stroke="#5B6B78" stroke-width="1.5"/>' + [.5, 4.5].map(function(hy){ return '<circle cx="' + (fx + fw / 2) + '" cy="' + (bt + hy * s) + '" r="' + hr + '" fill="#fff" stroke="#3B4A56"/>'; }).join(''); };
       var sides = bk.fam === 'df' ? [-1, 1] : [inw], fw = (bk.fam === 'fc' ? 3 : 1.41) * s;
       sides.forEach(function(sd0){ o += flg(sd0 < 0 ? x - fw : x + pw, fw); if (bk.weld) o += '<line x1="' + (sd0 < 0 ? x : x + pw) + '" y1="' + (bt + 2) + '" x2="' + (sd0 < 0 ? x : x + pw) + '" y2="' + (bt + BR * s - 2) + '" stroke="#E8590C" stroke-width="3" stroke-dasharray="3 2"/>'; });
@@ -3695,7 +3697,7 @@ function customDiagram(rail){
   o += ov;   // channel bubbles and shared block labels sit over the posts in narrow sections
   var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(W) + '" xmlns="http://www.w3.org/2000/svg" font-family="Lexend,sans-serif"><defs><pattern id="cphatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9AA8B4" stroke-width="2"/></pattern></defs>' + o + '</svg>';
   var caps = '<b>Rail ' + esc(rail.tag) + (scrRail ? ' · screen' : '') + ' · side view</b>' + (outside ? '<span>Seen from outside, facing the fascia, so the left end (standing on the deck) is on the right. Drawn to scale.</span>' : '<span>Seen from the deck side, left end on the left. Drawn to scale.</span>') + '' +
-    '<span><i class="k pst"></i>Post, cut length under it</span><span><i class="k blk"></i>Block, height from the post top</span><span><i class="k chn"></i>Bottom channel, length in the bubble</span>' + (fas ? '<span><i class="k brk"></i>Fascia bracket, 5&quot; tall' + (bh ? ', ' + esc(fmtIn(bh)) + ' from the post bottom to its top' : '') + '</span><span><i class="k wld"></i>Weld line (weld-on bracket)</span>' : '') + (scrRail ? (ctI.scrDD ? '<span><i class="k dbl"></i>Double channel, ' + esc(fmtIn(ctI.scrDD)) + ' down from the post top</span>' : '') + '<span><i class="k gls"></i>Glass (privacy screen)</span>' : glassJob ? '<span><i class="k gls"></i>Glass</span>' : '<span><i class="k pkt"></i>Pickets, 3/4&quot; wide, gaps under 4&quot;</span>') + '';
+    '<span><i class="k pst"></i>Post, cut length under it</span><span><i class="k blk"></i>Block, height from the post top</span><span><i class="k chn"></i>Bottom channel, length in the bubble</span>' + (fas ? '<span><i class="k brk"></i>Fascia bracket, 5&quot; tall' + (bh && jobPH ? ', its top ' + esc(fmtIn(jobPH - bh)) + ' down from the post top' : bh ? ', ' + esc(fmtIn(bh)) + ' from the post bottom to its top' : '') + '</span><span><i class="k wld"></i>Weld line (weld-on bracket)</span>' : '') + (scrRail ? (ctI.scrDD ? '<span><i class="k dbl"></i>Double channel, ' + esc(fmtIn(ctI.scrDD)) + ' down from the post top</span>' : '') + '<span><i class="k gls"></i>Glass (privacy screen)</span>' : glassJob ? '<span><i class="k gls"></i>Glass</span>' : '<span><i class="k pkt"></i>Pickets, 3/4&quot; wide, gaps under 4&quot;</span>') + '';
   return '<figure class="cpfig">' + svg + '<figcaption>' + caps + '</figcaption></figure>';
 }
 // ---------- a job ----------
