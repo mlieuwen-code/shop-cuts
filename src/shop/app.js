@@ -2360,7 +2360,7 @@ function customRails(sd){
   var hdr = null, col = {}, rails = [], r, c, t = function(r, c){ var x = cellVal(sd, r, c); return x == null ? '' : String(x).trim(); };
   for (r = 1; r <= (sd.maxR || 80) && hdr == null; r++) if (/^post\s*#$/i.test(t(r, 1))) hdr = r;
   if (hdr == null) return rails;
-  for (c = 1; c <= 12; c++){ var h = t(hdr, c).toLowerCase(); if (h) col[h] = c; }
+  for (c = 1; c <= Math.max(20, sd.maxC || 0); c++){ var h = t(hdr, c).toLowerCase(); if (h && col[h] == null) col[h] = c; }
   var get = function(r, k){ return col[k] ? cellVal(sd, r, col[k]) : null; };
   for (r = hdr + 1; r <= (sd.maxR || 80); r++){
     var a = t(r, 1), m = /^(?:Rail\s+)?(.+?)\s*·/.exec(a);   // a rail tag can be words too ("Common LH.2")

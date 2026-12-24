@@ -1139,7 +1139,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.24.607', toastT = null;
+var VERSION = '12.24.616', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 var lsMem = {};   // kept in memory when the tablet's storage is full (ticks also have a copy in the database: save.js)
@@ -3480,7 +3480,7 @@ function customRails(sd){
   var hdr = null, col = {}, rails = [], r, c, t = function(r, c){ var x = cellVal(sd, r, c); return x == null ? '' : String(x).trim(); };
   for (r = 1; r <= (sd.maxR || 80) && hdr == null; r++) if (/^post\s*#$/i.test(t(r, 1))) hdr = r;
   if (hdr == null) return rails;
-  for (c = 1; c <= 12; c++){ var h = t(hdr, c).toLowerCase(); if (h) col[h] = c; }
+  for (c = 1; c <= Math.max(20, sd.maxC || 0); c++){ var h = t(hdr, c).toLowerCase(); if (h && col[h] == null) col[h] = c; }
   var get = function(r, k){ return col[k] ? cellVal(sd, r, col[k]) : null; };
   for (r = hdr + 1; r <= (sd.maxR || 80); r++){
     var a = t(r, 1), m = /^(?:Rail\s+)?(.+?)\s*·/.exec(a);   // a rail tag can be words too ("Common LH.2")
