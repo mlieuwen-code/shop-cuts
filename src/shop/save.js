@@ -114,7 +114,7 @@ function saveBar(){
   var b = el('savebar'); if (!b) return;
   var u = unsentAll(), now = Date.now(), ks = Object.keys(u).filter(function(k){ return !u[k].ok; }), n = 0, first = now;
   ks.forEach(function(k){ n += unsentCount(k, u[k]); first = Math.min(first, u[k].at); });
-  var late = ks.length && (now - first > 8000 || saveErr || netBad && now - netBad > 2500), off = netBad && now - netBad > 6000, st = '', h = '';
+  var late = ks.length && (b.getAttribute('data-st') === 'bad' || now - first > 8000 || saveErr || netBad && now - netBad > 2500), off = netBad && now - netBad > 6000, st = '', h = '';
   var tm = function(t){ return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }, c = n + (n === 1 ? ' check' : ' checks');
   if (late){
     st = 'bad'; h = '<b>' + c + ' not saved yet</b><span>' + (saveErr === 'pin' ? 'This tablet needs the crew PIN before it can save.' : saveErr ? 'Google turned the save down (' + esc(saveErr) + '). Tell Matt.' : (netBad ? 'No connection since ' + tm(netBad) + '. ' : 'Still trying. ') + 'Kept on this tablet, and sent as soon as it can. The other tablets can’t see this until the red bar is gone.') + '</span><button type="button" data-sv="1">' + (saveErr === 'pin' ? 'Enter PIN' : saving ? 'Trying…' : 'Try now') + '</button>';

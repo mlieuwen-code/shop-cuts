@@ -1138,7 +1138,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.23.606', toastT = null;
+var VERSION = '12.23.608', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 var lsMem = {};   // kept in memory when the tablet's storage is full (ticks also have a copy in the database: save.js)
@@ -4530,7 +4530,7 @@ function saveBar(){
   var b = el('savebar'); if (!b) return;
   var u = unsentAll(), now = Date.now(), ks = Object.keys(u).filter(function(k){ return !u[k].ok; }), n = 0, first = now;
   ks.forEach(function(k){ n += unsentCount(k, u[k]); first = Math.min(first, u[k].at); });
-  var late = ks.length && (now - first > 8000 || saveErr || netBad && now - netBad > 2500), off = netBad && now - netBad > 6000, st = '', h = '';
+  var late = ks.length && (b.getAttribute('data-st') === 'bad' || now - first > 8000 || saveErr || netBad && now - netBad > 2500), off = netBad && now - netBad > 6000, st = '', h = '';
   var tm = function(t){ return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }, c = n + (n === 1 ? ' check' : ' checks');
   if (late){
     st = 'bad'; h = '<b>' + c + ' not saved yet</b><span>' + (saveErr === 'pin' ? 'This tablet needs the crew PIN before it can save.' : saveErr ? 'Google turned the save down (' + esc(saveErr) + '). Tell Matt.' : (netBad ? 'No connection since ' + tm(netBad) + '. ' : 'Still trying. ') + 'Kept on this tablet, and sent as soon as it can. The other tablets can’t see this until the red bar is gone.') + '</span><button type="button" data-sv="1">' + (saveErr === 'pin' ? 'Enter PIN' : saving ? 'Trying…' : 'Try now') + '</button>';

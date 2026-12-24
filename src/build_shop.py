@@ -79,6 +79,9 @@ var pvOff = false;
 function pvServer(action, extra){
   if (pvOff) return new Promise(function(ok, bad){ setTimeout(function(){ bad({ code: 'offline', message: 'no signal' }); }, 400); });
   var S = lsGet('pv-server') || {};
+  // Shop Welds' preview: a job nobody has touched counts as assembled, so there's something to weld
+  if (WELD && action === 'progget' && !/\.w$/.test(extra.id) && extra.id !== 'ping' && !S[extra.id]){ S[extra.id] = JSON.stringify({ v: 2, t: Date.now(), done: {}, un: {}, asm: { by: 'Preview', at: Date.now() - 36e5 } }); lsSet('pv-server', S); }
+  if (action === 'weldlist') return Promise.resolve({ ok: true, files: [], done: [] });
   if (action === 'progget') return new Promise(function(ok){ setTimeout(function(){ ok({ ok: true, prog: (lsGet('pv-server') || {})[extra.id] || null }); pvShow(); }, 300); });
   if (action === 'progset'){ if (extra.prog.length > 8500) return Promise.reject({ code: 'script', message: 'Progress too large' }); S[extra.id] = extra.prog; lsSet('pv-server', S); setTimeout(pvShow, 50); return Promise.resolve({ ok: true }); }
   if (action === 'weldremakes') return Promise.resolve({ ok: true, remakes: lsGet('pv-remakes') || [], gone: [] });
@@ -151,6 +154,7 @@ for _o, _n in (("if (!/[?&]embed=1/.test(location.search)) return;", ""),
 open(D+'shop-artifact-3d.html', 'w', encoding='utf-8').write(_v3)
 art_override += "\nPDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';\n"
 art_override += "\nV3D_SRC = '3d/index.html';\n"
+open(D+'shop-artifact-override.js','w',encoding='utf-8').write(art_override)   # Shop Welds' preview uses the same one
 i = a2.rstrip().rfind('})();'); a2 = a2[:i] + art_override + a2[i:]
-open(D+'shop-artifact.html','w',encoding='utf-8').write(head+body+jszip+'\n<script>\n'+a2+'\n</script>\n')
+open(D+'shop-artifact.html','w',encoding='utf-8').write('<meta charset="utf-8">\n'+head+body+jszip+'\n<script>\n'+a2+'\n</script>\n')
 print('artifact built')
