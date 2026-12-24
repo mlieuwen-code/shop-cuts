@@ -378,7 +378,7 @@ table.sheet td.cpblk2{white-space:pre-line;line-height:1.5}
 table.sheet tr.cprow td.cpsee{font-size:12px;font-weight:700;color:#5B6B78}
 table.sheet td.cpbrcell{font-size:15px}
 table.sheet .cpbr{font-size:19px}table.sheet .cpbr.weld{color:#B3400A}
-.diagtog{display:block;margin:14px 0 4px auto;font:800 15px/1 inherit;font-family:inherit;padding:11px 16px;border-radius:10px;border:2px solid #C9D3DC;background:#fff;color:#0E1A24;cursor:pointer}
+.diagtog{display:block;margin:14px 0 4px auto;font-family:inherit;font-size:17px;font-weight:800;line-height:1;padding:11px 16px;border-radius:10px;border:2px solid #C9D3DC;background:#fff;color:#0E1A24;cursor:pointer}
 .diagtog::before{content:'Hide diagrams'}body.nodiag .diagtog::before{content:'Show diagrams'}body.nodiag .cpbelow,body.nodiag .scrbelow{display:none}
 table.sheet .cpso{display:block;font-size:17px;font-weight:900;color:#0E1A24;margin-top:3px}table.sheet .cpso.cpsojob{font-size:14px;font-weight:700;color:#5B6B78}table.sheet .cpbktop{display:block;font-size:13px;font-weight:800;color:#5B6B78;margin-top:2px}
 table.sheet .cpnote{display:inline-block;background:#16445F;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:800}
@@ -1141,7 +1141,7 @@ function wId(id){ return id + '.w'; }
 var el = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // a short notice at the bottom of the screen
-var VERSION = '12.24.707', toastT = null;
+var VERSION = '12.24.708', toastT = null;
 function toast(t){ var b = el('toast'); b.textContent = t; b.hidden = false; b.classList.remove('out'); clearTimeout(toastT); toastT = setTimeout(function(){ b.classList.add('out'); setTimeout(function(){ b.hidden = true; }, 400); }, 3200); }
 function msg(t, ok){ var m = el('msg'); m.hidden = !t; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t || ''; }
 var lsMem = {};   // kept in memory when the tablet's storage is full (ticks also have a copy in the database: save.js)
