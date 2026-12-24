@@ -1771,7 +1771,12 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
       ch.forEach(function (Lc, ci) {
         if (Lc > cl * 2 + 0.1) {
           add('toprail', xs + cl, xs + Lc - cl, railW, zt, -sdrop, 'Top rail segment, top ' + fmtIn(sdrop) + ' below the post top', Lc - cl * 2);
-          add('clip', xs, xs + cl, Math.min(railW, 2), zt + 0.25, -sdrop - 0.25, 'Top rail clip ' + fmtIn(cl), cl); add('clip', xs + Lc - cl, xs + Lc, Math.min(railW, 2), zt + 0.25, -sdrop - 0.25, 'Top rail clip ' + fmtIn(cl), cl);
+          // clip (Matt, Dec 22): "usually just a 3x4 clip with two holes under the top rail, like a sleeve clip without the sleeve", sized to the rail.
+          // Drawn as a 3/16 angle, as wide as the rail: a 3 in leg down the post face in the clip gap, a 4 in leg under the rail with two screw holes.
+          [[xs, 1], [xs + Lc, -1]].forEach(function (e) { var px = e[0], d = e[1], cw = Math.round(railW * 8) / 8, lab = 'Top rail clip ' + fmtIn(cw) + ' wide, 3 × 4 angle, two holes under the rail';
+            add('clip', Math.min(px, px + d * cl), Math.max(px, px + d * cl), cw, zt - 3, zt, lab, 4);
+            add('clip', Math.min(px + d * cl, px + d * (cl + 4)), Math.max(px + d * cl, px + d * (cl + 4)), cw, zt - cl, zt, lab, 4);
+            parts[parts.length - 1].holes = [px + d * (cl + 1.25), px + d * (cl + 3)]; parts[parts.length - 1].gid = 'clip:' + sec.tag + ':' + ci + ':' + d; parts[parts.length - 2].gid = parts[parts.length - 1].gid; });
         }
         xs += Lc + (ci < ch.length - 1 ? midW : 0);
       });
@@ -2328,6 +2333,10 @@ function v3dBuild(){
         mesh = v3dTrueMesh(q, job, tk, mat);   // the mill's own cross-section (Josh's STEP models)
       } else if (q.kind === 'sleeve' && q.poly && q.poly.length === 4 && !job.flat){
         mesh = new THREE.Mesh(v3dSleeveGeo(q), mat);   // arched like the rail it wraps, not a flat-topped block
+      } else if (q.kind === 'clip' && q.holes){   // the clip leg under the rail, with its two screw holes
+        var csh = new THREE.Shape(); csh.moveTo(q.x0, -q.w / 2); csh.lineTo(q.x1, -q.w / 2); csh.lineTo(q.x1, q.w / 2); csh.lineTo(q.x0, q.w / 2);
+        q.holes.forEach(function(hx){ var h = new THREE.Path(); h.absarc(hx, q.y || 0, 0.14, 0, Math.PI * 2, false); csh.holes.push(h); });
+        mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(csh, { depth: q.z1 - q.z0, bevelEnabled: false, curveSegments: 10 }), mat); mesh.position.z = q.z0;
       } else if (q.poly){
         var sh = new THREE.Shape(); q.poly.forEach(function(pt, i){ if (i) sh.lineTo(pt[0], pt[1]); else sh.moveTo(pt[0], pt[1]); });
         mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: q.z1 - q.z0, bevelEnabled: false }), mat); mesh.position.z = q.z0;
