@@ -262,6 +262,7 @@ function mpCheck(){
     if (Date.now() - last > 864e5 && getPin()) api('mattpushsub', { sub: sub.toJSON() }).then(function(){ lsSet('matt-push-at', Date.now()); }, function(){});
   }); }).catch(function(){});
 }
+window.addEventListener('crewpin', function(){ if (lsGet('matt-push-on')) mpCheck(); });   // the notifications helper keeps its own copy of the PIN
 function mpTurnOn(){
   Notification.requestPermission().then(function(p){
     if (p !== 'granted'){ mpState(p === 'denied' ? 'blocked' : 'off'); throw { message: p === 'denied' ? 'notifications are blocked' : 'notifications weren’t allowed' }; }

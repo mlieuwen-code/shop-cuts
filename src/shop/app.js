@@ -45,10 +45,36 @@ function kvSet(k, v){ return store('kv', 'readwrite', function(s){ return s.put(
 
 // ---------- talking to the Google script ----------
 function getPin(){ try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } }
-function setPin(p){ try { if (p) localStorage.setItem(PIN_KEY, p); else localStorage.removeItem(PIN_KEY); } catch (e) {} }
+function setPin(p){ try { if (p) localStorage.setItem(PIN_KEY, p); else localStorage.removeItem(PIN_KEY); } catch (e) {} if (p){ pinChanged = false; window.dispatchEvent(new Event('crewpin')); } }
+// ---------- crew PIN sign-in (this block is the same in Rail Measure, Shop Cuts / Shop Welds and Handrail Wizard) ----------
+// When the crew PIN is changed, a device that has the old PIN and the Crew Board's crew code saved gets the new PIN by itself.
+// Anything else is asked for the new PIN once. 'ridgeway-dev' is the pass the script gives a device that has been in.
+var pinChanged = false, pinSwap = null, PIN_CHANGED = 'The crew PIN has changed. Enter the new one once on this device. Ask Matt if you don’t have it.';
+function pinLs(k, v){ try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return ''; }
+function crewFetch(body){
+  var dev = pinLs('ridgeway-dev'); if (dev) body.dev = dev;
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(function(r){ return r.json(); }, function(){ throw { code: 'offline', message: 'no signal' }; })
+    .then(function(res){ if (res && res.dev) pinLs('ridgeway-dev', res.dev); return res; });
+}
+function crewSend(body){
+  return crewFetch(body).then(function(res){
+    if (!res || !(res.swap || res.error === 'bad pin')) return res;
+    var now = getPin();
+    if (now && now !== body.pin){ body.pin = now; return crewFetch(body); }   // another request or app already has the new PIN
+    if (!res.swap) return res;
+    var code = pinLs('cjb-code'), done = function(){ pinSwap = null; };
+    if (!pinSwap){ pinSwap = code ? crewFetch({ action: 'swappin', pin: body.pin, code: code }) : Promise.resolve(null); pinSwap.then(done, done); }
+    return pinSwap.then(function(r){
+      if (r && r.ok && r.pin){ if (getPin() !== r.pin) setPin(r.pin); body.pin = r.pin; return crewFetch(body); }
+      if (r && r.error !== 'bad pin') return r;   // locked or the script is busy: keep the PIN and try again later
+      pinChanged = true; return { ok: false, error: 'bad pin' };
+    });
+  });
+}
 function askPin(why, then){
   var m = el('modal'), inp = el('modalInput');
-  el('modalText').textContent = why || 'Enter the crew PIN once on this tablet.';
+  el('modalText').textContent = pinChanged ? PIN_CHANGED : why || 'Enter the crew PIN once on this tablet.';
   inp.hidden = false; inp.value = ''; m.hidden = false; setTimeout(function(){ inp.focus(); }, 150);
   el('modalNo').onclick = function(){ m.hidden = true; inp.hidden = true; };
   el('modalYes').onclick = function(){ var v = inp.value.trim(); if (!v) return inp.focus(); setPin(v); m.hidden = true; inp.hidden = true; if (then) then(); };
@@ -58,9 +84,7 @@ function api(action, extra){
   var pin = getPin();
   if (!pin) return Promise.reject({ code: 'pin' });
   var body = { action: action, pin: pin }; for (var k in extra) body[k] = extra[k];
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
-    .then(function(r){ return r.json(); }, function(){ throw { code: 'offline', message: 'no signal' }; })
-    .then(function(res){
+  return crewSend(body).then(function(res){
       if (res && res.ok) return res;
       if (res && res.error === 'bad pin'){ setPin(''); throw { code: 'pin', message: 'wrong PIN' }; }
       throw { code: 'script', message: res && res.error ? res.error : 'no reply' };
