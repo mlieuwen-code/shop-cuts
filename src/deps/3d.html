@@ -1813,7 +1813,11 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
             add('glass', x + (L - gw) / 2, x + (L + gw) / 2, 0.25, -D + 0.3, -D + 0.3 + hTop, 'Top glass ' + fmtIn(gw) + ' × ' + fmtIn(hTop), gw);
             add('glass', x + (L - gw) / 2, x + (L + gw) / 2, 0.25, -block, -block + hBot, 'Bottom glass ' + fmtIn(gw) + ' × ' + fmtIn(hBot), gw);
           } else
-          if (gw > 0.5) add('glass', x + (L - gw) / 2, x + (L + gw) / 2, 0.25, -block, -block + gh, 'Glass ' + fmtIn(gw) + ' × ' + fmtIn(gh), gw);
+          // Matt, Dec 25: the glass always runs up into the top rail. A section whose bottom channel drops (its own block, e.g. a channel block drop)
+          // still gets glass to the rail, even when the glass order lists the job's standard height.
+          var gFull = block + 0.1875, gShort = go && gh < gFull - 0.5;
+          if (gShort) gh = gFull;
+          if (gw > 0.5) add('glass', x + (L - gw) / 2, x + (L + gw) / 2, 0.25, -block, -block + gh, 'Glass ' + fmtIn(gw) + ' × ' + fmtIn(gh) + (gShort ? ' (the glass order lists ' + fmtIn(go.h) + ')' : ''), gw);
         }
       }
       x += L;
@@ -1916,6 +1920,10 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
     // 4 per joint sleeve, 2 per loose (drop-on) corner
     var tz = railHt(job) * 0.5;
     function stek(list, tag, x, y, dx) { var S = V3D_SCREWS.tek12; list.push({ kind: 'screw', st: 'tek12', p: [x, y, tz], d: dx ? [dx, 0, 0] : [0, y > 0 ? -1 : 1, 0], x0: x - 0.2, x1: x + 0.2, w: 0.4, z0: tz - 0.2, z1: tz + 0.2, tag: tag, label: S.n, size: S.L }); }
+    // Matt, Dec 25: a sleeve that keeps its bottom lips (built-in corner, joint) is screwed up through those tabs on its underside into the top rail.
+    // HS-012 lips run 0.76 to 1.14 off the rail's centre, HS-012N (flat) about 0.66 to 0.9; the tek's head sits under the lip.
+    var lipY = job.flat ? 0.78 : 0.95, lipZ = railHt(job) + 0.09 - (job.flat ? 1.71 : 2.18);
+    function utek(list, tag, x, y) { var S = V3D_SCREWS.tek12; list.push({ kind: 'screw', st: 'tek12', p: [x, y, lipZ], d: [0, 0, 1], x0: x - 0.2, x1: x + 0.2, w: 0.4, z0: lipZ - 0.2, z1: lipZ + 0.2, tag: tag, label: S.n + ', up through the sleeve tab', size: S.L }); }
     var pose = { x: 0, y: 0, th: 0 }, run = 0, prev = null;
     function w(p, lx, ly) { var c = Math.cos(p.th), s = Math.sin(p.th); return { x: p.x + lx * c - ly * s, y: p.y + lx * s + ly * c }; }
     secs.forEach(function (sec) {
@@ -1970,8 +1978,8 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
             var pm = pk90 && Math.abs(t) === 1 ? { k: pk90, c: [xa, 0], u: [-1, 0], v: [0, t] } : null;
             prev.built.parts.push(Object.assign({ tag: prev.sec.tag, pm: pm, poly: [[xa - LEG, -hw], [xa + t * hw * tn, -hw], [xa - t * hw * tn, hw], [xa - LEG, hw]] }, zs));
             var built = type === 'corner';   // one-post corner (EC / IC / FC): built-in, 4 teks; two-post (F): loose, 2
-            stek(prev.built.parts, prev.sec.tag, xa - LEG / 2, -hw); stek(b.parts, sec.tag, xb + LEG / 2, -hw);
-            if (built) { stek(prev.built.parts, prev.sec.tag, xa - LEG / 2, hw); stek(b.parts, sec.tag, xb + LEG / 2, hw); }
+            if (built) [-lipY, lipY].forEach(function (yy) { utek(prev.built.parts, prev.sec.tag, xa - LEG / 2, yy); utek(b.parts, sec.tag, xb + LEG / 2, yy); });
+            else { stek(prev.built.parts, prev.sec.tag, xa - LEG / 2, -hw); stek(b.parts, sec.tag, xb + LEG / 2, -hw); }   // drop-on: its lips are ripped out, so through the side
             b.parts.push(Object.assign({ tag: sec.tag, pmSkip: pm ? pm.k : null, poly: [[xb - t * hw * tn, -hw], [xb + LEG, -hw], [xb + LEG, hw], [xb + t * hw * tn, hw]] }, zs));
           }
           // joint sleeve: a straight 7 in piece of the same profile, centred over the joint post
@@ -1981,7 +1989,7 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
             var xj = prev.sec.M - A.ded + A.pw / 2;
             prev.built.parts.push({ tag: prev.sec.tag, kind: 'sleeve', gid: 'slv:' + prev.sec.tag + '>' + sec.tag, label: isT ? 'T sleeve, across the straight side' : 'Joint sleeve', size: 7, z0: -0.04, z1: 2.0, pm: isT ? null : { k: 'joint', c: [xj, 0], u: [1, 0], v: [0, 1] },
               poly: [[xj - 3.5, -1.27], [xj + 3.5, -1.27], [xj + 3.5, 1.27], [xj - 3.5, 1.27]] });
-            if (!isT) [[-2.25, -1.27], [2.25, -1.27], [-2.25, 1.27], [2.25, 1.27]].forEach(function (h) { stek(prev.built.parts, prev.sec.tag, xj + h[0], h[1]); });
+            if (!isT) [[-2.25, -lipY], [2.25, -lipY], [-2.25, lipY], [2.25, lipY]].forEach(function (h) { utek(prev.built.parts, prev.sec.tag, xj + h[0], h[1]); });
             if (isT) prev.built.parts.push({ tag: prev.sec.tag, kind: 'sleeve', gid: 'slv:' + prev.sec.tag + '>' + sec.tag, label: 'T sleeve, branch for the third rail', size: 3.5, tee: true, z0: -0.04, z1: 2.0,
               poly: [[xj - 1.27, -3.5], [xj - 1.27, -1.27], [xj + 1.27, -1.27], [xj + 1.27, -3.5]] });   // point order: p0→p1 and p3→p2 are the two long edges (v3dSleeveGeo arches across them)
           }
@@ -2004,8 +2012,8 @@ var MOUNTS = ['Fascia','Inside','Top'], MOUNT_COLOR = { Fascia:'#163E6B', Inside
         var own = [[xc + d * hw, -hw * f], [xc + d * LEG, -hw * f], [xc + d * LEG, hw * f], [xc - d * hw, hw * f]];
         var leg = [[xc + d * hw, -LEG * f], [xc + d * hw, -hw * f], [xc - d * hw, hw * f], [xc - d * hw, -LEG * f]];
         p.built.parts.push(Object.assign({ poly: own, pm: { k: 'builtin90', c: [xc, 0], u: [d, 0], v: [0, -f] } }, zs)); p.built.parts.push(Object.assign({ poly: leg, pmSkip: 'builtin90' }, zs));
-        stek(p.built.parts, p.sec.tag, xc + d * (hw + LEG) / 2, -hw); stek(p.built.parts, p.sec.tag, xc + d * (hw + LEG) / 2, hw);   // built-in corner: 4 teks, 2 on this rail's leg
-        stek(p.built.parts, p.sec.tag, xc - hw, -f * (hw + LEG) / 2, 1); stek(p.built.parts, p.sec.tag, xc + hw, -f * (hw + LEG) / 2, -1);   // and 2 on the leg the other rail takes
+        utek(p.built.parts, p.sec.tag, xc + d * (hw + LEG) / 2, -lipY); utek(p.built.parts, p.sec.tag, xc + d * (hw + LEG) / 2, lipY);   // built-in corner: 4 teks up through its tabs, 2 on this rail's leg
+        utek(p.built.parts, p.sec.tag, xc - lipY, -f * (hw + LEG) / 2); utek(p.built.parts, p.sec.tag, xc + lipY, -f * (hw + LEG) / 2);   // and 2 on the leg the other rail takes
       }
       var first = !out[n - 1] || out[n - 1].run !== p.run || !joinedL[p.sec.tag], last = !joinedR[p.sec.tag];
       if (first && !joinedL[p.sec.tag]) stub(p.built.eL, true);
